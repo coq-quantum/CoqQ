@@ -1,15 +1,12 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra perm fingroup.
-From mathcomp.analysis Require Import -(notations)forms.
-From quantum.external Require Import spectral.
-From mathcomp.analysis Require Import reals.
-From mathcomp.classical Require Import classical_sets.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect perm fingroup all_algebra
+  sesquilinear spectral.
 From quantum.external Require Import complex.
 From mathcomp.real_closed Require Import mxtens.
-
-Require Import mcextra mcaextra notation mxpred svd mxnorm hermitian ctopology quantum hspace.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import classical_sets.
+Require Import notation mcextra mcaextra mxpred svd mxnorm hermitian ctopology
+  lfpred quantum hspace.
 Import Order.LTheory GRing.Theory Num.Theory.
 Import VectorInternalTheory.
 Local Notation C := hermitian.C.
@@ -129,8 +126,8 @@ Definition ddotp (x y : H) := dotmx (v2r x)^*m (v2r y)^*m.
 
 #[local] Lemma ddotpE x y : ddotp x y = \sum_i ((v2r x) 0 i)^* * ((v2r y) 0 i).
 Proof.
-rewrite /ddotp /dotmx /form /= mulmx1 /mxtrace mxE;
-apply eq_bigr=>i _; by rewrite !mxE /conjCfun conjCK.
+rewrite /ddotp dotmxE mxE;
+apply eq_bigr=>i _; by rewrite !mxE conjCK.
 Qed.
 
 #[local] Lemma ge0_ddotp v : 0 <= ddotp v v.
@@ -319,7 +316,7 @@ apply/h2mx_inj/matrixP=>i j; rewrite h2mx_comp !mx2hK !mxE /funf_comp.
 under eq_bigr do rewrite !mxE. symmetry. apply: reindex. apply bij_enum_ord. 
 Qed.
 Lemma mx2tf_adj (f : T -> T -> C) : (mx2tf f)^A = mx2tf (funf_adj f).
-Proof. by apply/h2mx_inj/matrixP=>i j; rewrite adj_lfun.unlock !mx2hK !mxE. Qed.
+Proof. by apply/h2mx_inj/matrixP=>i j; rewrite !adj_lfunE !mx2hK !mxE. Qed.
 Lemma mx2tf_tr (f : T -> T -> C) : ((mx2tf f)^T)%VF = mx2tf (funf_tr f).
 Proof. by apply/h2mx_inj/matrixP=>i j; rewrite tr_lfun.unlock !mx2hK !mxE. Qed.
 Lemma mx2tf_conj (f : T -> T -> C) : (mx2tf f)^C = mx2tf (funf_conj f).
@@ -405,7 +402,7 @@ Lemma deltaftM (t1 t2 t3 t4 : T) :
 Proof. by rewrite /deltaft outp_comp t2tv_dot. Qed.
 
 Lemma deltaft_adj (t1 t2 : T) : (deltaft t1 t2)^A = deltaft t2 t1.
-Proof. by rewrite /delta_lf adj_outp. Qed.
+Proof. by rewrite /deltaft adj_outp. Qed.
 Lemma deltaft_tr (t1 t2 : T) : (deltaft t1 t2)^T = deltaft t2 t1.
 Proof. by rewrite /deltaft tr_outp !t2tv_conj. Qed.
 Lemma deltaft_conj (t1 t2 : T) : (deltaft t1 t2)^C = deltaft t1 t2.
@@ -511,7 +508,7 @@ Lemma tentv_ponb (F G : finType) (f : 'PONB(F;'Hs T1)) (g : 'PONB(G;'Hs T2)) i j
   [< tentv_fun f g i ; tentv_fun f g j >] = (i == j)%:R.
 Proof.
 case: i; case: j=>i i' j j'.
-rewrite /tentv_fun/= tentv_dot !ponb_dot -pair_eqE/=.
+rewrite /tentv_fun/= tentv_dot !onb_dot -pair_eqE/=.
 by do 2 case: eqP=>_; rewrite ?mulr1 ?mulr0.
 Qed.
 HB.instance Definition _ (F G : finType) (f : 'PONB(F;'Hs T1)) (g : 'PONB(G;'Hs T2)) := 
@@ -540,15 +537,15 @@ Lemma tentv_conj u v : (tentv u v)^*v = tentv (u^*v) (v^*v).
 Proof. by apply/h2c_inj/matrixP=>i j; rewrite conjv.unlock !c2hK !mxE rmorphM. Qed.
 
 Lemma tentv_ps (u : 'PS('Hs T1)) (v : 'PS('Hs T2)) :
-  [< tentv u v ; tentv u v >] <= 1%:R.
+  [< tentv (PartialState.sort u) (PartialState.sort v) ; tentv (PartialState.sort u) (PartialState.sort v) >] <= 1%:R.
 Proof. by rewrite tentv_dot -[1]mul1r ler_pM// ?ps_dot// ge0_dotp. Qed.
 HB.instance Definition _ (u : 'PS('Hs T1)) (v : 'PS('Hs T2)) :=
-  isPartialState.Build ('Hs(T1 * T2)%type) (tentv u v) (tentv_ps u v).
+  isPartialState.Build ('Hs(T1 * T2)%type) (tentv (PartialState.sort u) (PartialState.sort v)) (tentv_ps u v).
 Lemma tentv_ns (u : 'NS('Hs T1)) (v : 'NS('Hs T2)) :
-  [< tentv u v ; tentv u v >] = 1%:R.
+  [< tentv (NormalState.sort u) (NormalState.sort v) ; tentv (NormalState.sort u) (NormalState.sort v) >] = 1%:R.
 Proof. by rewrite tentv_dot !ns_dot mulr1. Qed.
 HB.instance Definition _ (u : 'NS('Hs T1)) (v : 'NS('Hs T2)) :=
-  Partial_isNormalState.Build ('Hs(T1 * T2)%type) (tentv u v) (@tentv_ns u v).
+  Partial_isNormalState.Build ('Hs(T1 * T2)%type) (tentv (NormalState.sort u) (NormalState.sort v)) (@tentv_ns u v).
 
 Lemma tentv_eq0 u v : tentv u v == 0 = (u == 0) || (v == 0).
 Proof. by rewrite -!dotp_eq0 tentv_dot mulf_eq0. Qed.
@@ -644,7 +641,7 @@ exists (c2h (castmx (dim_proper_cast, erefl) mv)).
   rewrite hnorm_l2norm c2hK; move: mv Pv1 {Pv2}; clear.
   by move: (@dim_proper_cast U)=>P; move: P {+}P=>/esym P; 
     case: _ / P => P mv; rewrite castmx_id.
-rewrite hnorm_l2norm /i2fnorm applyfh !c2hK.
+rewrite hnorm_l2norm  !opfnorm_h2mx_i2  applyfh !c2hK.
 move: mv {Pv1} Pv2; rewrite /mA; clear; set mA := h2mx A; move: mA.
 move: (@dim_proper_cast U) (@dim_proper_cast V)=>PU PV;
 move: PU {+}PU PV {+}PV=>/esym PU + /esym PV;
@@ -670,7 +667,7 @@ HB.instance Definition _ U V dc := isGisoLf.Build _ _ _ (@default_iso_giso U V d
 Lemma default_iso_adj (U V : chsType) (dc : dim U = dim V) :
   (default_iso dc)^A = default_iso (esym dc).
 Proof.
-rewrite /default_iso adj_lfun.unlock mx2hK castmx_funE/= adjmx1. f_equal.
+rewrite /default_iso !adj_lfunE mx2hK castmx_funE/= adjmx1. f_equal.
 by move: dc {+}dc=>P1; case: _ / P1=>dc; rewrite !castmx_id.
 Qed.
 
@@ -783,13 +780,13 @@ Qed.
 Lemma tentf_norm (T3 T4 : ihbFinType) (f : 'Hom[T1,T3]) (g : 'Hom[T2,T4]) :
   `|f ⊗f g| = `|f| * `|g|.
 Proof.
-rewrite /Num.norm/= /trfnorm h2mx_tentf schnormUr ?schnormUl_cond ?schnorm_tens//.
+rewrite /Num.norm/=  schfnorm.unlock  h2mx_tentf schnormUr ?schnormUl_cond ?schnorm_tens//.
 all: apply/tentv_mxU_adj_unitarymx.
 Qed.
 Lemma tentf_i2fnorm (T3 T4 : ihbFinType) (f : 'Hom[T1,T3]) (g : 'Hom[T2,T4]) :
   i2fnorm (f ⊗f g) = i2fnorm f * i2fnorm g.
 Proof.
-rewrite /Num.norm/= /i2fnorm h2mx_tentf i2normUr ?i2normUl_cond ?i2norm_tens//.
+rewrite /Num.norm/=  !opfnorm_h2mx_i2  h2mx_tentf i2normUr ?i2normUl_cond ?i2norm_tens//.
 all: apply/tentv_mxU_adj_unitarymx.
 Qed.
 
@@ -845,7 +842,11 @@ Lemma tentf_giso (T3 T4 : ihbFinType) (f : 'FGI('Hs T1, 'Hs T3))
 Proof. by rewrite gisolfE tentf_adj !tentf_comp !gisofEl !gisofEr !tentf11 !eqxx. Qed.
 HB.instance Definition _ (T3 T4 : ihbFinType) (f : 'FGI('Hs T1, 'Hs T3))
   (g : 'FGI('Hs T2, 'Hs T4)) :=
-  Iso_isGisoLf.Build 'Hs(T1 * T2)%type 'Hs(T3 * T4)%type (f ⊗f g) (tentf_giso f g).
+  Bound1_isIsovLf.Build 'Hs(T1 * T2)%type 'Hs(T3 * T4)%type
+    (f ⊗f g) (gisolf_isov (tentf_giso f g)).
+HB.instance Definition _ (T3 T4 : ihbFinType) (f : 'FGI('Hs T1, 'Hs T3))
+  (g : 'FGI('Hs T2, 'Hs T4)) :=
+  GisoLf.Class (IsoLf.on (f ⊗f g)) (IsovLf.on (f ⊗f g)).
 
 End TypeTensorTheory.
 
@@ -871,7 +872,7 @@ Lemma tentvMNnl (v: 'Hs T2) (u: 'Hs T1) n : tentv (u *- n) v = (tentv u v) *- n.
 Proof. exact: linearMNnl. Qed.
 Lemma tentv_suml L r (P : pred L) (F: L -> 'Hs T1) (u: 'Hs T2) : 
   (\sum_(i <- r | P i) F i) ⊗t u = \sum_(i <- r | P i) ((F i) ⊗t u).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 Lemma tentvNr (u: 'Hs T1) (v: 'Hs T2) : u ⊗t (-v) = - (u ⊗t v).
 Proof. exact: linearNr. Qed.
 Lemma tentvBr (w: 'Hs T1) (u v: 'Hs T2) : w ⊗t (u-v) = w ⊗t u - w ⊗t v.
@@ -929,7 +930,7 @@ Lemma tentfMNnr f g n : f ⊗f (g *- n) = (f ⊗f g) *- n.
 Proof. exact: linearMNnr. Qed.
 Lemma tentf_suml g I r (P: pred I) (E: I -> 'Hom[T1,T2]) :
  (\sum_(i <- r | P i) E i) ⊗f g = \sum_(i <- r | P i) (E i ⊗f g).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 Lemma tentf_sumr f I r (P: pred I) (E: I -> 'Hom[T3,T4]) :
  f ⊗f (\sum_(i <- r | P i) E i) = \sum_(i <- r | P i) (f ⊗f E i).
 Proof. exact: linear_sumr. Qed.
@@ -1125,7 +1126,7 @@ Lemma tentv_tuple_dot (u v : 'I_n -> ('Hs T)) :
   [< tentv_tuple u ; tentv_tuple v >] = \prod_i [< u i ; v i >].
 Proof.
 rewrite dotp_mulmx !c2hK mxE.
-under eq_bigr do rewrite !mxE rmorph_prod -big_split/=.
+under [LHS]eq_bigr do rewrite !mxE rmorph_prod -big_split/=.
 under [RHS]eq_bigr do rewrite dotp_mulmx mxE.
 rewrite bigA_distr_bigA/= (reindex (fun i=>[ffun j => idx_tuplei i j])).
 exists (fun i : {ffun 'I_n -> _}=> idx_tuple i)=>x _.
@@ -1168,18 +1169,18 @@ by rewrite !tentv_tuple_dot -big_split/=; apply eq_bigr=>j _; rewrite dotpZr.
 Qed.
 
 Lemma tentv_tuple_ps (t : 'I_n -> 'PS('Hs T)) :
-  [< tentv_tuple t ; tentv_tuple t >] <= 1.
+  [< tentv_tuple (fun i => PartialState.sort (t i)) ; tentv_tuple (fun i => PartialState.sort (t i)) >] <= 1.
 Proof.
 rewrite tentv_tuple_dot; apply: prodr_le1=>/= i _.
 by rewrite ps_dot ge0_dotp.
 Qed.
 HB.instance Definition _ (t : 'I_n -> 'PS('Hs T)) := isPartialState.Build
-  'Hs(n.-tuple T) (tentv_tuple t) (tentv_tuple_ps t).
+  'Hs(n.-tuple T) (tentv_tuple (fun i => PartialState.sort (t i))) (tentv_tuple_ps t).
 Lemma tentv_tuple_ns (t : 'I_n -> 'NS('Hs T)) :
-  [< tentv_tuple t ; tentv_tuple t >] = 1.
+  [< tentv_tuple (fun i => NormalState.sort (t i)) ; tentv_tuple (fun i => NormalState.sort (t i)) >] = 1.
 Proof. by rewrite tentv_tuple_dot big1// =>i _; rewrite ns_dot. Qed.
 HB.instance Definition _ (t : 'I_n -> 'NS('Hs T)) := 
-  Partial_isNormalState.Build 'Hs(n.-tuple T) (tentv_tuple t) (tentv_tuple_ns t).
+  Partial_isNormalState.Build 'Hs(n.-tuple T) (tentv_tuple (fun i => NormalState.sort (t i))) (tentv_tuple_ns t).
 
 Definition tentv_tuple_fun (G : finType) (f : 'I_n -> G -> 'Hs T) :=
   (fun i : n.-tuple G => tentv_tuple (fun k => f k (i ~_ k))).
@@ -1188,7 +1189,7 @@ Lemma tentv_tuple_ponb (G : finType) (f : 'I_n -> 'PONB(G;'Hs T)) i j :
 Proof.
 rewrite/tentv_tuple_fun tentv_tuple_dot.
 case: eqP=>[->|/eqP]; first by rewrite big1// =>k _; rewrite ns_dot.
-by move=>/tuple_neqP[k/negPf nk]; rewrite (bigD1 k)//= ponb_dot nk mul0r.
+by move=>/tuple_neqP[k/negPf nk]; rewrite (bigD1 k)//= onb_dot nk mul0r.
 Qed.
 HB.instance Definition _ (G : finType) (f : 'I_n -> 'PONB(G;'Hs T)) := 
   isPONB.Build _ (n.-tuple G) (tentv_tuple_fun f) (tentv_tuple_ponb f).
@@ -1245,22 +1246,22 @@ Qed.
 Lemma tentf_tuple_adj T1 T2 n (f : 'I_n -> ('Hom[T1,T2])) :
   (tentf_tuple f)^A = tentf_tuple (fun i=> (f i)^A).
 Proof.
-by apply/h2mx_inj/matrixP=>i j; rewrite adj_lfun.unlock !mx2hK !mxE rmorph_prod;
-apply eq_bigr => k _; rewrite mx2hK !mxE.
+by apply/h2mx_inj/matrixP=>i j; rewrite !adj_lfunE !mx2hK !mxE rmorph_prod;
+apply eq_bigr => k _; rewrite h2mx_adj !mxE.
 Qed.
 
 Lemma tentf_tuple_conj T1 T2 n (f : 'I_n -> ('Hom[T1,T2])) :
   (tentf_tuple f)^C = tentf_tuple (fun i=> (f i)^C).
 Proof.
 apply/h2mx_inj/matrixP=>i j; rewrite conj_lfun.unlock /= !mx2hK !mxE rmorph_prod; 
-by apply eq_bigr => k _; rewrite mx2hK !mxE.
+by apply eq_bigr => k _; rewrite ?mx2hK ?mxE.
 Qed.
 
 Lemma tentf_tuple_tr T1 T2 n (f : 'I_n -> ('Hom[T1,T2])) :
   (tentf_tuple f)^T = tentf_tuple (fun i=> (f i)^T).
 Proof.
 apply/h2mx_inj/matrixP=>i j; rewrite tr_lfun.unlock /= !mx2hK !mxE; 
-by apply eq_bigr => k _; rewrite mx2hK !mxE.
+by apply eq_bigr => k _; rewrite ?mx2hK ?mxE.
 Qed.
 
 Lemma tentf_tuple_comp T1 T2 T3 n (f : 'I_n -> ('Hom[T1,T2])) (g : 'I_n -> ('Hom[T3,T1])) :
@@ -1420,9 +1421,9 @@ Proof.
 rewrite -gisolf_adj; apply/isolf_giso_dim; last first.
   by rewrite -!ihb_dim_cast card_prod !card_tuple expnS.
 apply/isolfP; rewrite adjfK /tentv_tuple_tensU adjf_sum.
-rewrite -tentf11 -(sumonb_out t2tv) !linear_suml/=; apply eq_bigr=>i _. 
+rewrite -tentf11 -(sumonb_out t2tv) !linear_sumlz/=; apply eq_bigr=>i _. 
 rewrite linear_sumr/= (bigD1 i)//= [X in _ + X]big1=>[j /negPf nji|];
-rewrite adjf_sum linear_suml/=.
+rewrite adjf_sum linear_sumlz/=.
   rewrite big1// =>a _; rewrite linear_sumr big1// =>b _ /=;
   by rewrite adj_outp outp_comp tentv_tuple_dot big_ord_recl 
     !fcons0 onb_dot eq_sym nji mul0r scale0r.
@@ -1467,7 +1468,7 @@ Lemma tentf_tuple_norm n T T' (f : 'I_n -> 'Hom[T, T']) :
   `|tentf_tuple f| = \prod_i `|f i|.
 Proof.
 elim: n f.
-  move=>f; rewrite big_ord0 /Num.norm/= /trfnorm mx2hK.
+  move=>f; rewrite big_ord0 /Num.norm/=  schfnorm.unlock  mx2hK.
   under eq_mx do rewrite big_ord0.
   have P1: 1 = dim 'Hs (0.-tuple T') by rewrite -ihb_dim_cast card_tuple expn0.
   have P2: 1 = dim 'Hs (0.-tuple T) by rewrite -ihb_dim_cast card_tuple expn0.
@@ -1477,14 +1478,14 @@ elim: n f.
   by rewrite schnorm.unlock svd_d1 lpnorm11 mxE normr1.
 move=>n IH f; case: (fconsP f)=>x g.
 rewrite big_ord_recl/= fcons0. under eq_bigr do rewrite fconsE.
-by rewrite -IH -tentf_norm -tentf_tuple_cons trfnormUr trfnormUl.
+by rewrite -IH -tentf_norm -tentf_tuple_cons !trfnormE trfnormUr trfnormUl.
 Qed.
 
 Lemma tentf_tuple_i2fnorm n T T' (f : 'I_n -> 'Hom[T, T']) :
   i2fnorm (tentf_tuple f) = \prod_i i2fnorm (f i).
 Proof.
 elim: n f.
-  move=>f; rewrite big_ord0 /i2fnorm mx2hK.
+  move=>f; rewrite big_ord0  !opfnorm_h2mx_i2  mx2hK.
   under eq_mx do rewrite big_ord0.
   have P1: 1 = dim 'Hs (0.-tuple T') by rewrite -ihb_dim_cast card_tuple expn0.
   have P2: 1 = dim 'Hs (0.-tuple T) by rewrite -ihb_dim_cast card_tuple expn0.
@@ -1602,8 +1603,10 @@ under eq_tentf_tuple do rewrite gisofEl; rewrite tentf_tuple1.
 by under eq_tentf_tuple do rewrite gisofEr; rewrite tentf_tuple1 !eqxx.
 Qed.
 HB.instance Definition _ (T' : ihbFinType) (f : 'I_n -> 'FGI('Hs T, 'Hs T')) :=
-  Iso_isGisoLf.Build 'Hs (n.-tuple T) 'Hs (n.-tuple T') (tentf_tuple f) 
-    (tentf_tuple_giso f).
+  Bound1_isIsovLf.Build 'Hs (n.-tuple T) 'Hs (n.-tuple T') (tentf_tuple f)
+    (gisolf_isov (tentf_tuple_giso f)).
+HB.instance Definition _ (T' : ihbFinType) (f : 'I_n -> 'FGI('Hs T, 'Hs T')) :=
+  GisoLf.Class (IsoLf.on (tentf_tuple f)) (IsovLf.on (tentf_tuple f)).
 
 End TentfTuplePred.
 
@@ -1651,7 +1654,7 @@ Lemma tentv_dffun_dot (u v : forall i : F, 'Hs (TF i)) :
   [< tentv_dffun u ; tentv_dffun v >] = \prod_i [< u i ; v i >].
 Proof.
 rewrite dotp_mulmx !c2hK mxE.
-under eq_bigr do rewrite !mxE rmorph_prod -big_split/=.
+under [LHS]eq_bigr do rewrite !mxE rmorph_prod -big_split/=.
 under [RHS]eq_bigr do rewrite dotp_mulmx mxE.
 rewrite big_distr_dffun/= (reindex idx_dffun).
 by exists (idx_dffuni)=>x _; rewrite ?idx_dffuniK// idx_dffunK.
@@ -1692,15 +1695,15 @@ by rewrite dotpZr.
 Qed.
 
 Lemma tentv_dffun_ps (t : forall i, 'PS('Hs (TF i))) :
-  [< tentv_dffun t ; tentv_dffun t >] <= 1.
+  [< tentv_dffun (fun i => PartialState.sort (t i)) ; tentv_dffun (fun i => PartialState.sort (t i)) >] <= 1.
 Proof. by rewrite tentv_dffun_dot prodr_le1// =>i _; rewrite ps_dot ge0_dotp. Qed.
 HB.instance Definition _ (t : forall i, 'PS('Hs (TF i))) :=
-  isPartialState.Build ('Hs TH) (tentv_dffun t) (tentv_dffun_ps t).
+  isPartialState.Build ('Hs TH) (tentv_dffun (fun i => PartialState.sort (t i))) (tentv_dffun_ps t).
 Lemma tentv_dffun_ns (t : forall i, 'NS('Hs (TF i))) :
-  [< tentv_dffun t ; tentv_dffun t >] = 1.
+  [< tentv_dffun (fun i => NormalState.sort (t i)) ; tentv_dffun (fun i => NormalState.sort (t i)) >] = 1.
 Proof. by rewrite tentv_dffun_dot big1// =>i _; rewrite ns_dot. Qed.
 HB.instance Definition _ (t : forall i, 'NS('Hs (TF i))) :=
-  Partial_isNormalState.Build ('Hs TH) (tentv_dffun t) (tentv_dffun_ns t).
+  Partial_isNormalState.Build ('Hs TH) (tentv_dffun (fun i => NormalState.sort (t i))) (tentv_dffun_ns t).
 
 Definition tentv_dffun_fun (G : F -> finType) (f : forall i : F, G i -> 'Hs (TF i)) :=
   (fun i : {dffun forall i : F, G i} => tentv_dffun (fun k=> f k (i k))).
@@ -1709,7 +1712,7 @@ Lemma tentv_dffun_ponb (G : F -> finType) (f : forall i : F, 'PONB(G i;'Hs (TF i
 Proof.
 rewrite/tentv_dffun_fun tentv_dffun_dot.
 case: eqP=>[->|/eqP]; first by rewrite big1// =>k _; rewrite ns_dot.
-by move=>/dffun_neqP[k/negPf nk]; rewrite (bigD1 k)//= ponb_dot nk mul0r.
+by move=>/dffun_neqP[k/negPf nk]; rewrite (bigD1 k)//= onb_dot nk mul0r.
 Qed.
 HB.instance Definition _ (G : F -> finType) (f : forall i : F, 'PONB(G i;'Hs (TF i))) :=
   isPONB.Build ('Hs TH) {dffun forall i : F, G i} (tentv_dffun_fun f) (tentv_dffun_ponb f).
@@ -1768,7 +1771,7 @@ Lemma tentf_dffun_conj f :
   (tentf_dffun f)^C = tentf_dffun (fun i=> (f i)^C).
 Proof.
 apply/h2mx_inj/matrixP=>i j; rewrite conj_lfun.unlock !mx2hK !mxE rmorph_prod; 
-by apply eq_bigr => k _; rewrite mx2hK !mxE.
+by apply eq_bigr => k _; rewrite ?mx2hK ?mxE.
 Qed.
 
 End TentfDffun.
@@ -1782,7 +1785,7 @@ Lemma tentf_dffun_tr TF TF' (f : DF TF TF') :
   (tentf_dffun f)^T = tentf_dffun (fun i=> (f i)^T).
 Proof.
 apply/h2mx_inj/matrixP=>i j; rewrite tr_lfun.unlock !mx2hK !mxE; 
-by apply eq_bigr => k _; rewrite mx2hK !mxE.
+by apply eq_bigr => k _; rewrite ?mx2hK ?mxE.
 Qed.
 
 Lemma tentf_dffun_adj TF TF' (f : DF TF TF') :
@@ -1900,7 +1903,7 @@ rewrite -gisolf_adj; apply/isolf_giso_dim; last first.
   by rewrite -!ihb_dim_cast card_prod !card_dffun 
     (big_sig _ _ (fun i : F => #|T i|))/= [RHS](bigD1 x).
 apply/isolfP; rewrite adjfK adjf_sum.
-rewrite -tentf11 -(sumonb_out t2tv) -(sumonb_out t2tv) !linear_suml/=.
+rewrite -tentf11 -(sumonb_out t2tv) -(sumonb_out t2tv) !linear_sumlz/=.
 under eq_bigr do rewrite linear_sumr/=.
 transitivity (\sum_(i : {dffun forall i, T i}) 
   [> ''(i x) ⊗t tentv_dffun (fun i1 : {j | j != x} => ''(i (val i1))); 
@@ -1962,7 +1965,7 @@ Lemma tentf_dffun_norm (F : finType) (T T' : F -> ihbFinType) (f : forall i, 'Ho
 Proof.
 set n := #|F|; have: #|F| = n by [].
 move: n=>n Pn; elim: n F Pn T T' f =>[F PF T T' f|n IH F PF T T' f].
-  rewrite /Num.norm/= /trfnorm mx2hK (big_card0 _ PF).
+  rewrite /Num.norm/=  schfnorm.unlock  mx2hK (big_card0 _ PF).
   under eq_mx do rewrite (big_card0 _ PF).
   have P1: 1 = dim 'Hs {dffun forall i, T i} 
     by rewrite -ihb_dim_cast card_dffun (big_card0 _ PF).
@@ -1973,7 +1976,7 @@ move: n=>n Pn; elim: n F Pn T T' f =>[F PF T T' f|n IH F PF T T' f].
   have ->: t = 1%:M by apply/matrixP=>i j; rewrite /t !mxE !ord1 eqxx.
   by rewrite schnorm.unlock lpnorm11 svd_d_scale mxE !normr1.
 have /card_gt0P [x _]: (0 < #|F|)%N by rewrite PF.
-rewrite -(tentf_dffun_consV x) trfnormUr trfnormUl tentf_norm IH/= ?test ?PF//.
+rewrite -(tentf_dffun_consV x) !trfnormE trfnormUr trfnormUl -!trfnormE tentf_norm IH/= ?test ?PF//.
 under eq_bigr do rewrite ffunE.
 by rewrite [RHS](bigD1 x)//= -[in RHS]big_sig/=.
 Qed.
@@ -1983,7 +1986,7 @@ Lemma tentf_dffun_i2fnorm (F : finType) (T T' : F -> ihbFinType) (f : forall i, 
 Proof.
 set n := #|F|; have: #|F| = n by [].
 move: n=>n Pn; elim: n F Pn T T' f =>[F PF T T' f|n IH F PF T T' f].
-  rewrite /i2fnorm mx2hK (big_card0 _ PF).
+  rewrite  !opfnorm_h2mx_i2  mx2hK (big_card0 _ PF).
   under eq_mx do rewrite (big_card0 _ PF).
   have P1: 1 = dim 'Hs {dffun forall i, T i} 
     by rewrite -ihb_dim_cast card_dffun (big_card0 _ PF).
@@ -2132,8 +2135,10 @@ under eq_tentf_dffun do rewrite gisofEl; rewrite tentf_dffun1.
 by under eq_tentf_dffun do rewrite gisofEr; rewrite tentf_dffun1 !eqxx.
 Qed.
 HB.instance Definition _ TF' (f : forall i : F, 'FGI('Hs (TF i), 'Hs (TF' i))) :=
-  Iso_isGisoLf.Build ('Hs {dffun forall i : F, TF i}) ('Hs {dffun forall i : F, TF' i}) 
-    (tentf_dffun f) (tentf_dffun_giso f).
+  Bound1_isIsovLf.Build ('Hs {dffun forall i : F, TF i}) ('Hs {dffun forall i : F, TF' i})
+    (tentf_dffun f) (gisolf_isov (tentf_dffun_giso f)).
+HB.instance Definition _ TF' (f : forall i : F, 'FGI('Hs (TF i), 'Hs (TF' i))) :=
+  GisoLf.Class (IsoLf.on (tentf_dffun f)) (IsovLf.on (tentf_dffun f)).
 
 End TentfDffunPred.
 
@@ -2169,9 +2174,9 @@ Lemma tentv_ffunZ (v : F -> 'Hs T) (fc : F -> C) :
 Proof. exact: tentv_dffunZ. Qed.
 
 HB.instance Definition _ (t : F -> 'PS('Hs T)) :=
-  PartialState.on (tentv_ffun t).
+  PartialState.on (tentv_ffun (fun i => PartialState.sort (t i))).
 HB.instance Definition _ (t : F -> 'NS('Hs T)) :=
-  NormalState.on (tentv_ffun t).
+  NormalState.on (tentv_ffun (fun i => NormalState.sort (t i))).
 
 (* if G is dependent on F, using tentv_dffun_fun instead *)
 Definition tentv_ffun_fun (G : finType) (f : F -> G -> 'Hs T) :=
@@ -2348,3 +2353,10 @@ HB.instance Definition _ T' (f : F -> 'FGI('Hs T, 'Hs T')) := GisoLf.on (tentf_f
 
 End TentfFfunPred.
 
+
+(* Newer names for the induced 2-norm API. *)
+Definition opfnorm_exist := @i2fnorm_exist.
+Definition tentf_opfnorm := @tentf_i2fnorm.
+Definition tentf_tuple_opfnorm := @tentf_tuple_i2fnorm.
+Definition tentf_dffun_opfnorm := @tentf_dffun_i2fnorm.
+Definition tentf_ffun_opfnorm := @tentf_ffun_i2fnorm.

@@ -1,6 +1,6 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
+From mathcomp Require Import all_ssreflect.
+From Stdlib Require Bool Setoid.
 
 (****************************************************************************)
 (*                     Module for orthomodular lattice                      *)
@@ -44,6 +44,7 @@ Import Order Order.LTheory.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.
 
 Local Open Scope order_scope.
 
@@ -51,14 +52,14 @@ Local Open Scope order_scope.
 
 (* complement top bottom lattice *)
 
-HB.mixin Record has_ocompl (d : unit) T of TBLattice d T := {
+HB.mixin Record has_ocompl (d : disp_t) T of TBLattice d T := {
   ocompl : T -> T;
   joinOx : forall a, join (ocompl a) a = top;
   meetOx : forall a, meet (ocompl a) a = bottom;
 }.
 
 #[short(type="complLatticeType")]
-HB.structure Definition ComplLattice (d : unit) :=
+HB.structure Definition ComplLattice (d : disp_t) :=
   { T of TBLattice d T & has_ocompl d T }.
 
 Module ComplLatticeExports.
@@ -88,13 +89,13 @@ Notation "~`^d A" := (dual_ocompl A)
 End ComplLatticeSyntax.
 
 (* orthocomplement lattice *)
-HB.mixin Record ComplLattice_isOrthoLattice (d : unit) T of ComplLattice d T := {
+HB.mixin Record ComplLattice_isOrthoLattice (d : disp_t) T of ComplLattice d T := {
   ocomplK : involutive (@ocompl _ T);
   leOP : {homo (@ocompl _ T) : a b /~ a <= b};
 }.
 
 #[short(type="orthoLatticeType")]
-HB.structure Definition OrthoLattice (d : unit):=
+HB.structure Definition OrthoLattice (d : disp_t):=
   { T of ComplLattice d T & ComplLattice_isOrthoLattice d T }.
 
 Module OrthoLatticeExports.
@@ -120,20 +121,20 @@ Reserved Notation "x '_|_' y" (at level 69, format "x  _|_  y").
 Reserved Notation "x '_C_' y" (at level 69, format "x  _C_  y").
 Reserved Notation "x '_D_' y" (at level 69, format "x  _D_  y").
 Reserved Notation "x '_M_' y" (at level 69, format "x  _M_  y").
-Definition orthogonal (disp : unit) (T : orthoLatticeType disp) : rel T := 
+Definition orthogonal (disp : disp_t) (T : orthoLatticeType disp) : rel T := 
     fun (x y : T) => (x <= ~` y).
-Definition commute (disp : unit) (T : orthoLatticeType disp) : rel T := 
+Definition commute (disp : disp_t) (T : orthoLatticeType disp) : rel T := 
     fun (x y : T) => (x == ((x `&` y) `|` (x `&` ~` y))).
-Definition dual_commute (disp : unit) (T : orthoLatticeType disp) : rel T := 
+Definition dual_commute (disp : disp_t) (T : orthoLatticeType disp) : rel T := 
     fun (x y : T) => (x == ((x `|` y) `&` (x `|` ~` y))).
-Definition sasaki_hook (disp : unit) (T : orthoLatticeType disp) (x y : T) : T := 
+Definition sasaki_hook (disp : disp_t) (T : orthoLatticeType disp) (x y : T) : T := 
   ~` x `|` (x `&` y).
-Definition sasaki_projection (disp : unit) (T : orthoLatticeType disp) (x y : T) : T := 
+Definition sasaki_projection (disp : disp_t) (T : orthoLatticeType disp) (x y : T) : T := 
   x `&` (~` x `|` y).
 (* we here give the alternative definition of orthogonally commutes *)
 (* x _M_ y iff exists x1 y1 z s.t.  x = x1 `|` z, y = y1 `|` z, x1 _|_ z *)
 (*   y1 _|_ z, x1 _|_ y1 . two definition are indeed equivalent *)
-Definition ortho_commute (disp : unit) (T : orthoLatticeType disp) : rel T := 
+Definition ortho_commute (disp : disp_t) (T : orthoLatticeType disp) : rel T := 
   fun (x y : T) => commute x y && commute y x.
 Notation "x '_|_' y" := (orthogonal x y) : order_scope.
 Notation "x '_C_' y" := (commute x y) : order_scope.
@@ -143,14 +144,14 @@ Notation "x '`=>`' y" := (sasaki_hook x y) (at level 70) : order_scope.
 Notation "x '`&&`' y" := (sasaki_projection x y) (at level 70) : order_scope.
 
 (* orthomodular lattice *)
-Definition orthomodular_law (d : unit) (T : orthoLatticeType d) :=
+Definition orthomodular_law (d : disp_t) (T : orthoLatticeType d) :=
   forall a b : T, a <= b -> a `|` ((~` a) `&` b) = b.
-HB.mixin Record hasOrthoModular (d : unit) T of OrthoLattice d T := {
+HB.mixin Record hasOrthoModular (d : disp_t) T of OrthoLattice d T := {
   le_joinIO : forall a b : T, a <= b -> join a (meet (ocompl a) b) = b;
 }.
 
 #[short(type="oModularLatticeType")]
-HB.structure Definition OModularLattice (d : unit):=
+HB.structure Definition OModularLattice (d : disp_t):=
   { T of OrthoLattice d T & hasOrthoModular d T }.
 
 Module OModularLatticeExports.
@@ -170,15 +171,15 @@ End OModularLatticeExports.
 HB.export OModularLatticeExports.
 
 (* modular lattice *)
-Definition modular_law (d : unit) (T : orthoLatticeType d) :=
+Definition modular_law (d : disp_t) (T : orthoLatticeType d) :=
   forall a b c : T, a <= c -> a `|` (b `&` c) = (a `|` b) `&` c.
-HB.mixin Record hasModular (d : unit) T of OModularLattice d T := {
+HB.mixin Record hasModular (d : disp_t) T of OModularLattice d T := {
   le_joinI : forall a b c : T,
     a <= c -> join a (meet b c) = meet (join a b) c;
 }.
 
 #[short(type="modularLatticeType")]
-HB.structure Definition ModularLattice (d : unit):=
+HB.structure Definition ModularLattice (d : disp_t):=
   { T of OModularLattice d T & hasModular d T }.
 
 Module ModularLatticeExports.
@@ -198,7 +199,7 @@ End ModularLatticeExports.
 HB.export ModularLatticeExports.
 
 Section LatticeExtra.
-Variable (disp : unit) (T : latticeType disp).
+Variable (disp : disp_t) (T : latticeType disp).
 Implicit Type (x y z : T).
 
 Lemma le_joinl z : {homo (join z) : x y / x <= y}.
@@ -228,7 +229,7 @@ Proof. by move=>x y Pxy; apply: leI2=>//; apply ltW. Qed.
 End LatticeExtra.
 
 Section ComplLatticeTheory.
-Variable (disp : unit) (T : complLatticeType disp).
+Variable (disp : disp_t) (T : complLatticeType disp).
 Implicit Type (x y : T).
 
 Lemma joinxO x : x `|` ~` x = \top.
@@ -246,14 +247,14 @@ End ComplLatticeTheory.
 
 Module Import DualComplLattice.
 Section DualComplLattice.
-Context {disp : unit} {L : complLatticeType disp}.
+Context {disp : disp_t} {L : complLatticeType disp}.
 HB.instance Definition _ := has_ocompl.Build (dual_display disp) L^d meetOx joinOx.
 End DualComplLattice.
 End DualComplLattice.
 (* add theories later *)
 
 Section OrthoLatticeTheory.
-Variable (disp : unit) (T : orthoLatticeType disp).
+Variable (disp : disp_t) (T : orthoLatticeType disp).
 Implicit Type (x y : T).
 
 Lemma leO : {mono (@ocompl _ T) : a b /~ a <= b}.
@@ -441,18 +442,19 @@ Arguments ocompl_inj {disp T}.
 
 Module Import DualOrthoLattice.
 Section DualOrthoLattice.
-Context {disp : unit} {L : orthoLatticeType disp}.
+Context {disp : disp_t} {L : orthoLatticeType disp}.
 
 Lemma dual_leOP : {homo (@ocompl _ L^d) : a b /~ a <= b}.
-Proof. by move=>a b; rewrite /ocompl/= /Order.le/= leO. Qed.
+Proof. by move=> a b; rewrite !leEdual leO. Qed.
 
 HB.instance Definition _ :=
   ComplLattice_isOrthoLattice.Build (dual_display disp) L^d ocomplK dual_leOP.
+Lemma ocomplEdual (a : L^d) : ~`^d a = ~` a. Proof. by []. Qed.
 End DualOrthoLattice.
 End DualOrthoLattice.
 
 Section OModularLatticeTheory.
-Variable (disp : unit) (T : oModularLatticeType disp).
+Variable (disp : disp_t) (T : oModularLatticeType disp).
 Implicit Type (x y a b : T).
 
 Lemma le_meetUO x y : y <= x -> x `&` (~` x `|` y) = y.
@@ -826,7 +828,7 @@ Proof. by rewrite -[RHS]shookOx ocomplK. Qed.
 End OModularLatticeTheory.
 
 Section OModularLatticeF2.
-Variable (disp : unit) (T : oModularLatticeType disp) (a b : T).
+Variable (disp : disp_t) (T : oModularLatticeType disp) (a b : T).
 
 Inductive M02 := M02_0 | M02_1 | M02_a | M02_b | M02_aO | M02_bO.
 Definition M02_ocompl (x : M02) : M02 :=
@@ -1285,7 +1287,7 @@ Ltac OM_autocomp a b :=
   rewrite -?eq_meetl; apply /eqP; OM_autodec a b.
 
 Section OModularLatticeF2Theory.
-Variable (disp : unit) (T : oModularLatticeType disp).
+Variable (disp : disp_t) (T : oModularLatticeType disp).
 Implicit Type (a b c : T).
 
 (* Sasaki conjunction including two variables *)
@@ -1551,11 +1553,11 @@ End OModularLatticeF2Theory.
 
 Module Import DualOModularLattice.
 Section DualOModularLattice.
-Context {disp : unit} {L : oModularLatticeType disp}.
+Context {disp : disp_t} {L : oModularLatticeType disp}.
 
 Lemma dual_le_joinIO : orthomodular_law L^d.
 Proof.
-move=>a b; rewrite /ocompl/= /le/= /join/= {2}/meet/= -leO
+move=>a b; rewrite leEdual joinEdual meetEdual -leO
   =>/le_joinIO/(f_equal ocompl).
 by rewrite ocomplU ocomplI !ocomplK.
 Qed.
@@ -1566,19 +1568,19 @@ End DualOModularLattice.
 End DualOModularLattice.
 
 Section ModularLatticeTheory.
-Variable (disp : unit) (T : modularLatticeType disp).
+Variable (disp : disp_t) (T : modularLatticeType disp).
 Implicit Type (x y z : T).
 
 End ModularLatticeTheory.
 
 Module Import DualModularLattice.
 Section DualModularLattice.
-Context {disp : unit} {L : modularLatticeType disp}.
+Context {disp : disp_t} {L : modularLatticeType disp}.
 
 Lemma dual_le_joinI : modular_law L^d.
 Proof.
-move=>a b c; rewrite /ocompl/= /le/= /join/= {2 3}/meet/= -leO=>/le_joinI=>P.
-move: (P (~` b))=>/(f_equal ocompl); rewrite {3 7}/ocompl/=.
+move=>a b c; rewrite leEdual !joinEdual !meetEdual -leO=>/le_joinI=>P.
+move: (P (~` b))=>/(f_equal ocompl).
 by rewrite !ocomplU !ocomplI ocomplU !ocomplK.
 Qed.
 
@@ -1588,7 +1590,7 @@ End DualModularLattice.
 End DualModularLattice.
 
 (* on latticeType, build complLattice orthoLattice *)
-HB.factory Record TBLattice_isOrthoLattice (d : unit) T of TBLattice d T := {
+HB.factory Record TBLattice_isOrthoLattice (d : disp_t) T of TBLattice d T := {
   ocompl : T -> T;
   joinOx : forall a, join (ocompl a) a = top;
   meetOx : forall a, meet (ocompl a) a = bottom;
@@ -1601,7 +1603,7 @@ HB.instance Definition _ := @ComplLattice_isOrthoLattice.Build d T ocomplK leOP.
 HB.end.
 
 (* build on orthocompl, since modular law is stronger than orthomodular law *)
-HB.factory Record OrthoLattice_isModularLattice (d : unit) T of OrthoLattice d T := {
+HB.factory Record OrthoLattice_isModularLattice (d : disp_t) T of OrthoLattice d T := {
   le_joinI : forall a b c : T, a <= c -> join a (meet b c) = meet (join a b) c;
 }.
 HB.builders Context d T of OrthoLattice_isModularLattice d T.
@@ -1609,7 +1611,7 @@ HB.instance Definition _ := @hasOrthoModular.Build d T (modular_is_orthomodular 
 HB.instance Definition _ := @hasModular.Build d T le_joinI.
 HB.end.
 
-HB.factory Record TBLattice_isModularLattice (d : unit) T of TBLattice d T := {
+HB.factory Record TBLattice_isModularLattice (d : disp_t) T of TBLattice d T := {
   ocompl : T -> T;
   joinOx : forall a, join (ocompl a) a = top;
   meetOx : forall a, meet (ocompl a) a = bottom;

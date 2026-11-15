@@ -1,13 +1,14 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra archimedean interval finmap fingroup perm.
-From mathcomp.analysis Require Import -(notations)forms.
+From mathcomp Require Import all_ssreflect archimedean interval fingroup perm
+  all_algebra sesquilinear interval_inference spectral.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
-From mathcomp Require Import mathcomp_extra boolp classical_sets functions.
-From mathcomp Require Import signed reals ereal topology normedtype sequences real_interval.
-From mathcomp Require Import esum measure lebesgue_measure lebesgue_integral numfun exp.
-From mathcomp Require Import convex itv realfun.
+From mathcomp.reals Require Import reals real_interval.
+From mathcomp.classical Require Import boolp classical_sets functions
+  mathcomp_compat unstable.
+From mathcomp.analysis Require Import ereal topology normedtype sequences esum
+  measure lebesgue_measure lebesgue_integral numfun exp convex realfun.
 Require Import mcextra mcaextra mxpred svd extnum ctopology convex.
-From quantum.external Require Import spectral.
 
 (******************************************************************************)
 (*                           Theory of majorization                           *)
@@ -186,11 +187,11 @@ rewrite Px; apply/doubly_stochasticP; do ! split.
 - move=>i j; rewrite summxE sumr_ge0//==>k _;
   rewrite mxE mulr_ge0//; first by move: (Pc1 k)=>/andP[].
   by move: (Pf k); rewrite inE/==>/doubly_stochasticP[]/(_ i j).
-- move=>i; under eq_bigr do (rewrite summxE; under eq_bigr do rewrite mxE).
+- move=>i; under [LHS]eq_bigr do (rewrite summxE; under eq_bigr do rewrite mxE).
   rewrite exchange_big/=; under eq_bigr do rewrite -mulr_sumr.
   rewrite -Pc2; apply eq_bigr=>j _; rewrite -[RHS]mulr1.
   by move: (Pf j); rewrite inE=>/doubly_stochasticP[] _ []/(_ i)-> _.
-- move=>i; under eq_bigr do (rewrite summxE; under eq_bigr do rewrite mxE).
+- move=>i; under [LHS]eq_bigr do (rewrite summxE; under eq_bigr do rewrite mxE).
   rewrite exchange_big/=; under eq_bigr do rewrite -mulr_sumr.
   rewrite -Pc2; apply eq_bigr=>j _; rewrite -[RHS]mulr1.
   by move: (Pf j); rewrite inE=>/doubly_stochasticP[] _ [] _ /(_ i)->.
@@ -682,12 +683,12 @@ apply/seteqP; split=>A; last first.
   - move=>i j; rewrite P4 summxE sumr_ge0// =>k _; rewrite mxE mulr_ge0//.
     by move: (P1 k)=>/andP[].
     by move: (P3 k); rewrite inE/==>/is_perm_mxP[s ->]; rewrite !mxE; case: eqP.
-  - move=>i; rewrite P4; under eq_bigr do rewrite summxE.
+  - move=>i; rewrite P4; under [LHS]eq_bigr do rewrite summxE.
     rewrite -P2 exchange_big/=; apply eq_bigr=>j _.
     move: (P3 j); rewrite inE -[RHS]mulr1/==>/is_perm_mxP[s ->].
     move: (perm_mx_doubly_stochastic R s)=>/doubly_stochasticP[ _ [/(_ i)<- _]].
     by rewrite mulr_sumr; apply eq_bigr=>k _; rewrite mxE.
-  - move=>i; rewrite P4; under eq_bigr do rewrite summxE.
+  - move=>i; rewrite P4; under [LHS]eq_bigr do rewrite summxE.
     rewrite -P2 exchange_big/=; apply eq_bigr=>j _.
     move: (P3 j); rewrite inE -[RHS]mulr1/==>/is_perm_mxP[s ->].
     move: (perm_mx_doubly_stochastic R s)=>/doubly_stochasticP[ _ [_ /(_ i)<-]].
@@ -1020,6 +1021,24 @@ under [leRHS]eq_bigr do rewrite (ge0_sortvZ _ Pc) mxE.
 by rewrite -!mulr_sumr ler_wpM2l.
 Qed.
 
+(* Lemma rv_nincr_itv m (x : 'rV[R]_m) (t : R) : x \is rv_nincr ->
+  exists i : nat, forall j : 'I_m, 
+  ((j < i)%N -> t <= x 0 j) /\ ((i <= j)%N -> x 0 j <= t).
+Proof.
+move: m x; apply: row_ind=>[A _ | n c A IH PA]; first by exists 0=>[[]].
+have PA1 : A \is rv_nincr.
+  apply/rv_nincrP=>i j Pij.
+  move: PA=>/rv_nincrP/(_ (rshift 1 i) (rshift 1 j)) /=.
+  by rewrite leq_add2l=>/(_ Pij); rewrite !row_mxEr.
+move: (IH PA1)=>[] i Pi.
+have [Pt | /ltW Pt] := leP t (c 0 0).
+  exists i.+1 => j; case: (split_ordP j)=>/=[k ->|k ->].
+  - by rewrite /= ord1 row_mxEl; split.
+  - by rewrite /= row_mxEr add1n !ltnS.
+exists 0=>j; split=>// _; apply/(le_trans (y := row_mx c A 0 (lshift n 0))).
+by apply/rv_nincrP. by rewrite row_mxEl.
+Qed. *)
+
 Lemma rv_nincr_itv m (x : 'rV[R]_m) (t : R) : x \is rv_nincr ->
   exists i : nat, forall j : 'I_m, 
   ((j < i)%N -> t < x 0 j) /\ ((i <= j)%N -> x 0 j <= t).
@@ -1150,7 +1169,7 @@ move=>/majorize_normP P1; apply/majorize_normP=>t.
 under eq_bigr do rewrite mxE.
 move: (P1 (t / c)); rewrite -(ler_pM2l (x := `|c|)) ?normr_gt0//.
 rewrite !mulr_sumr.
-under eq_bigr do rewrite -normrM mulrBr [_ * (_ / _)]mulrC (mulfVK Pc0).
+under [X in X <= _ -> _]eq_bigr do rewrite -normrM mulrBr [_ * (_ / _)]mulrC (mulfVK Pc0).
 move=>/le_trans; apply; apply/ler_sum=>i _.
 by rewrite -normrM mulrBr mxE [_ * (_ / _)]mulrC (mulfVK Pc0).
 Qed.
@@ -1996,7 +2015,7 @@ have Py1 : const_mx (-s) + y \is a nnegmx.
 rewrite -(weak_majorizeD2l _ _ (-s))=>/(weak_majorizeP Px1 Py1)[A PA1 PA2].
 move: {+}PA1; rewrite doubly_substochastic_elem_leP ?(doubly_substochastic_nnegmx PA1)//.
 move=>[B PB1 /elem_lemxP PB2].
-exists ((const_mx (- s)%R + y)%E *m B - const_mx (-s)).
+exists ((const_mx (- s) + y)%R *m B - const_mx (-s)).
   rewrite elem_lemxBrDl PA2.
   apply/elem_lemxP=>i j; rewrite !mxE ler_sum//==>k _.
   by rewrite ler_wpM2l// !mxE addrC subr_ge0 ord1.
@@ -2057,7 +2076,7 @@ Qed.
 End S2.
 #[global] Hint Extern 0 (is_true (_ \is rv_cmp)) => apply: total_rv_cmp : core.
 
-Lemma in_itv1 [disp : unit] [T : latticeType disp] (i : T) :
+Lemma in_itv1 [disp : Order.disp_t] [T : latticeType disp] (i : T) :
   i \in `]-oo, +oo[.
 Proof. by move: (itv_lex1 `[i,i])=>/subitvP; apply; rewrite itvxx inE. Qed.
 #[global] Hint Extern 0 (is_true (_ \is `]-oo, +oo[)) => apply: in_itv1 : core.
@@ -2074,8 +2093,8 @@ Notation conv := analysis.convex.conv.
 Lemma normrB_convex c : convex_fun (fun x => `|x - c| : R^o) `]-oo, +oo[.
 Proof.
 move=>t a b /= _ _; rewrite /conv/=/conv/=.
-have Pc : c = `1-(t%:inum) *: (c : R^o) + t%:inum *: (c : R^o).
-  by rewrite /onem -scalerDl subrK scale1r.
+have Pc : c = t%:inum *: (c : R^o) + t%:inum.~ *: (c : R^o).
+  by rewrite /onem -scalerDl addrC subrK scale1r.
 rewrite {1}Pc opprD addrACA /GRing.scale/= -!mulrBr.
 apply/(le_trans (ler_normD _ _))/lerD;
 by rewrite normrM ger0_norm//= /onem subr_ge0.
@@ -2087,11 +2106,11 @@ Proof. by move=>t a b /= Pa Pb; move: (normrB_convex 0 t Pa Pb); rewrite !subr0.
 Lemma maxrB_convexl c d : convex_fun (fun t : R => maxr c (t-d) : R^o) `]-oo, +oo[.
 Proof.
 move=>t a b /= _ _; rewrite /conv/=/conv/= /maxr.
-have Pc : c = `1-(t%:inum) *: (c : R^o) + t%:inum *: (c : R^o).
-  by rewrite /onem -scalerDl subrK scale1r.
-have Pd : d = `1-(t%:inum) *: (d : R^o) + t%:inum *: (d : R^o).
-  by rewrite /onem -scalerDl subrK scale1r.
-have Pt : 0 <= `1-(t%:inum) by rewrite /onem subr_ge0.
+have Pc : c = t%:inum *: (c : R^o) + t%:inum.~ *: (c : R^o).
+  by rewrite /onem -scalerDl addrC subrK scale1r.
+have Pd : d = t%:inum *: (d : R^o) + t%:inum.~ *: (d : R^o).
+  by rewrite /onem -scalerDl addrC subrK scale1r.
+have Pt : 0 <= t%:inum.~ by rewrite /onem subr_ge0.
 case Ea: (c < a-d); case Eb: (c < b-d).
 - case: ltP=>// _.
     by rewrite !scalerBr addrACA -opprD -Pd.
@@ -2135,7 +2154,7 @@ move=>Pa Pb.
 have: (`[minr a b, maxr a b] <= itv)%O.
   by apply/subitv_incc; rewrite /minr /maxr; case: ltP.
 move=>/subitvP; apply.
-have P1t : 0 <= `1-(t%:inum) by rewrite /onem subr_ge0.
+have P1t : 0 <= t%:inum.~ by rewrite /onem subr_ge0.
 rewrite inE /Order.le/= !bnd_simp /minr /maxr; case: ltP=>Pab.
   rewrite -{1}[a](convmm t) -{3}[b](convmm t).
   by rewrite !convRE lerD2l lerD2r !ler_wpM2l// ltW.
@@ -2171,13 +2190,11 @@ have Pfi i : 0 <= ft i / (\sum_i ft i).
 have Pf_sum : \sum_i (ft i / (\sum_i ft i)) = 1.
   by rewrite -mulr_suml mulfV// Pi subr_eq add0r eq_sym.
 move: (IH _ _ Pxi Pfi Pf_sum).
-under eq_bigr do rewrite mulrAC.
+under [in X in X -> _]eq_bigr do rewrite mulrAC.
 rewrite -mulr_suml=>Pft.
-have Pitv : Itv.spec `[0,1] f0.
-  by rewrite /Itv.itv_cond/= inE /Order.le/= 
-    !bnd_simp/= Pf0/= -subr_ge0 -Pi sumr_ge0.
-move: (convex_in_itv (Itv.mk Pitv) Pft Px0).
-rewrite /conv/=/conv/= /onem -Pi /GRing.scale/= addrC mulrCA mulfV ?mulr1//.
+have Pf01 : f0 <= 1 by rewrite -subr_ge0 -Pi sumr_ge0.
+move: (convex_in_itv (Itv01 Pf0 Pf01) Px0 Pft).
+rewrite /conv/=/conv/= /onem -Pi /GRing.scale/= mulrCA mulfV ?mulr1//.
 by rewrite Pi subr_eq add0r eq_sym.
 Qed.
 
@@ -2210,16 +2227,14 @@ have Pfi i : 0 <= ft i / (\sum_i ft i).
 have Pf_sum : \sum_i (ft i / (\sum_i ft i)) = 1.
   by rewrite -mulr_suml mulfV// Pi subr_eq add0r eq_sym.
 move: (IH _ _ Pxi Pfi Pf_sum).
-under eq_bigr do rewrite mulrAC.
+under [in X in X -> _]eq_bigr do rewrite mulrAC.
 rewrite -mulr_suml=>Pft.
-have Pitv : Itv.spec `[0,1] f0.
-  by rewrite /Itv.itv_cond/= inE /Order.le/= 
-    !bnd_simp/= Pf0/= -subr_ge0 -Pi sumr_ge0.
-move: (Pg (Itv.mk Pitv) _ _ (convex_in_itv_sum Pxi Pfi Pf_sum) Px0).
-under eq_bigr do rewrite mulrAC; rewrite -mulr_suml.
-rewrite !convRE/= /onem Pi addrC mulrCA mulfV ?subr_eq ?add0r 1?eq_sym// mulr1.
+have Pf01 : f0 <= 1 by rewrite -subr_ge0 -Pi sumr_ge0.
+move: (Pg (Itv01 Pf0 Pf01) _ _ Px0 (convex_in_itv_sum Pxi Pfi Pf_sum)).
+under [in X in X -> _]eq_bigr do rewrite mulrAC; rewrite -mulr_suml.
+rewrite !convRE/= /onem Pi mulrCA mulfV ?subr_eq ?add0r 1?eq_sym// mulr1.
 move=>/le_trans; apply.
-rewrite addrC lerD2l mulrC -ler_pdivlMr.
+rewrite lerD2l mulrC -ler_pdivlMr.
   by rewrite lt_def subr_eq add0r eq_sym f0_neq0/= -Pi sumr_ge0.
 move: Pft; rewrite Pi; under [leRHS]eq_bigr do rewrite mulrAC.
 by rewrite -mulr_suml.
@@ -2246,19 +2261,20 @@ move=>Pf Px; elim: n x Px => [x _ | n IH x Px].
 by rewrite !divr1 !big_ord1.
 rewrite big_ord_recl/= [in X in _ <= X]big_ord_recl/=.
 pose tn := n.+1%:R / n.+2%:R : R.
-have P1 : Itv.spec `[Posz 0, Posz 1] tn.
-  by rewrite /Itv.itv_cond/= inE /Order.le/= /Order.le/= 
-    /tn divr_ge0//= ler_pdivrMr// mul1r ler_nat.
-pose t := Itv.mk P1.
+have P10 : 0 <= tn by rewrite /tn divr_ge0.
+have P11 : tn <= 1 by rewrite /tn ler_pdivrMr// mul1r ler_nat.
+pose t := Itv01 P10 P11.
 have P2 : (\sum_(i < n.+1) x (nlift ord0 i)) / n.+1%:R \in itv.
   rewrite mulrC mulr_sumr; apply/convex_in_itv_sum=>//.
   by rewrite sumr_const -[LHS]mulr_natl card_ord mulfV.
-move: (Pf t _ _ (Px ord0) P2).
+move: (Pf t _ _ P2 (Px ord0)).
 have P3 : (1 - tn) = 1 / n.+2%:R.
   by apply/eqP; rewrite subr_eq /tn -mulrDl nat1r mulfV.
 have P4 : (tn / n.+1%:R) = 1 / n.+2%:R.
   by rewrite /tn mulrC mulKf// div1r.
-rewrite !convRE/= mulrCA /onem P3 P4 mulrC -mulrDl div1r.
+rewrite !convRE/=.
+rewrite [in X in f X <= _ -> _]addrC [in X in _ <= X -> _]addrC.
+rewrite mulrCA /onem P3 P4 mulrC -mulrDl div1r.
 move=>/le_trans; apply.
 by rewrite mulrDl mulrC lerD2l /tn mulrC mulrA ler_pM2r// -ler_pdivlMr// IH.
 Qed.
@@ -2344,7 +2360,8 @@ move: (permv_sortv x) (permv_sortv y)=>[sx Psx] [sy Psy].
 move=>Pxy; exists (sy 0).
 move: Psx Psy=>/(f_equal (col_perm sx^-1))+ /(f_equal (col_perm sy^-1)).
 rewrite -!col_permM !mulVg !col_perm1=>->->.
-by rewrite mxE [leRHS]mxE permK; apply/(le_trans _ Pxy)/sortv_nincr.
+rewrite mxE [leRHS]mxE permK; apply/(le_trans _ Pxy).
+by move: (svd.sortv_nincr (total_rv_cmp x))=>/rv_nincrP; apply; rewrite leq0n.
 Qed.
 
 Lemma majorize_ub m (x y : 'rV[R]_m) :
@@ -2451,16 +2468,14 @@ have Pfi i : 0 <= ft i / (\sum_i ft i).
 have Pf_sum : \sum_i (ft i / (\sum_i ft i)) = 1.
   by rewrite -mulr_suml mulfV// Pi subr_eq add0r eq_sym.
 move: (IH _ _ Pxi Pfi Pf_sum).
-under eq_bigr do rewrite mulrC -scalerA.
+under [in X in X -> _]eq_bigr do rewrite mulrC -scalerA.
 rewrite -scaler_sumr Pi=>Pft.
-have Pitv : Itv.spec `[0,1] f0.
-  by rewrite /Itv.itv_cond/= inE /Order.le/= 
-    !bnd_simp/= Pf0/= -subr_ge0 -Pi sumr_ge0.
-move: (Pg (Itv.mk Pitv) _ _ (convex_fun_in_itv_sum Pxi Pfi Pf_sum) Px0).
-under eq_bigr do rewrite mulrC -scalerA; rewrite -scaler_sumr.
-rewrite /conv/= /onem Pi addrC scalerA mulfV ?subr_eq ?add0r 1?eq_sym// scale1r.
+have Pf01 : f0 <= 1 by rewrite -subr_ge0 -Pi sumr_ge0.
+move: (Pg (Itv01 Pf0 Pf01) _ _ Px0 (convex_fun_in_itv_sum Pxi Pfi Pf_sum)).
+under [in X in X -> _]eq_bigr do rewrite mulrC -scalerA; rewrite -scaler_sumr.
+rewrite /conv/= /onem Pi scalerA mulfV ?subr_eq ?add0r 1?eq_sym// scale1r.
 move=>/elem_lemx_trans; apply; apply/elem_lemxP=>? i.
-rewrite ord1 addrC !mxE lerD2l mulrC -ler_pdivlMr.
+rewrite ord1 !mxE lerD2l mulrC -ler_pdivlMr.
   by rewrite lt_def subr_eq add0r eq_sym f0_neq0/= -Pi sumr_ge0.
 move: Pft=>/elem_lemxP/(_ 0 i)/le_trans; apply.
 rewrite !summxE mulr_suml ler_sum//==>j _.
@@ -2587,13 +2602,13 @@ Proof. by apply/(weak_majorize_map_mx (itv := `]-oo, +oo[))=>//; apply/normr_con
 
 Lemma sqtB_convex c : convex_fun (fun x => (x - c) ^+ 2 : R^o) `]-oo, +oo[.
 Proof.
-move=>t a b _ _ /=; rewrite !convRE.
-have {1}-> : c = (`1-(t%:inum) * c) + (t%:inum * c).
+move=>t b a _ _ /=; rewrite !convRE [t%:inum * b + _]addrC [leRHS]addrC.
+have {1}-> : c = (t%:inum.~ * c) + (t%:inum * c).
   by rewrite -mulrDl /onem subrK mul1r.
 rewrite opprD addrACA -!mulrBr.
 set x := a - c; set y := b - c.
 have Pt1 : 0 <= 1 - t%:inum by rewrite subr_ge0.
-set t1 := `1-(t%:inum).
+set t1 := t%:inum.~.
 rewrite !expr2 mulrDr mulrDl [X in _ + X]mulrDl mulrACA -addrA -lerBrDl.
 rewrite [leRHS]addrAC -mulrBl -onemMr onemK mulrACA [_ * t1]mulrC -lerBrDl.
 rewrite addrAC -mulrBr mulrACA -lerBrDl addrAC -mulrBr mulrACA -subr_ge0.
@@ -2637,9 +2652,10 @@ Variable (T : topologicalType).
 
 Lemma near_id  (P : T -> Prop) (x : T) :
   (\near x, P x) -> P x.
-Proof. by rewrite -nbhs_nearE nbhsE_subproof /= =>[[B [ _ PB /(_ x)]]]; apply. Qed.
+Proof. exact: nbhs_singleton. Qed.
 
-Lemma near_eq_lim (U : Type) (F : set_system U) {FF : Filter F} (f g : U -> T) :
+Lemma near_eq_lim (T' : ptopologicalType) (U : Type) (F : set_system U)
+  {FF : Filter F} (f g : U -> T') :
   {near F, f =1 g} -> lim (f @ F)%classic = lim (g @ F)%classic.
 Proof.
 move=>P. rewrite /lim /lim_in.
@@ -2727,6 +2743,8 @@ Qed.
 
 End near_derive.
 
+Import numFieldNormedType.Exports.
+
 Section second_derivative_concave.
 Variable (R : realType).
 Local Open Scope classical_set_scope.
@@ -2744,7 +2762,7 @@ move=>P1 P2 P3 P4 P5 t Pab.
 suff: (-f) (conv t a b) <= conv t ((-f) a) ((-f) b).
   by rewrite -lerN2 convN !fctE !opprK.
 have Q1 : {in `]a, b[, forall x : R, is_derive x 1 (-f) (- 'D_1 f x)}.
-  move=>x Px; move: (P4 x Px)=>/derivableP; apply is_deriveN.
+  move=>x Px; apply: is_deriveN; exact: derivableP (P4 x Px).
 have Q2 : {in `]a, b[, forall x : R, is_derive x 1 ('D_1 (-f)) (- 'D_1 ('D_1 f) x)}.
   move=>x Px. move: (P5 x Px)=>/derivableN/derivableP.
   rewrite deriveN; first by apply: P5.
@@ -2861,7 +2879,7 @@ move=>Px. rewrite -cvg_shiftS/=.
 have: expR (n.+1%:R^-1 * ln x) @[n --> \oo] --> expR 0.
   apply: continuous_cvg. apply: continuous_expR.
   apply/cvg_ballP=>e Pe.
-  exists (Num.ExtraDef.archi_bound (`|ln x|/e))=>//= y /= Py.
+  exists (Num.bound (`|ln x|/e))=>//= y /= Py.
   rewrite -ball_normE/= sub0r normrN normrM ger0_norm// ltr_pdivrMl// -ltr_pdivrMr//.
   apply: (lt_le_trans (archi_boundP _)).
   by apply/divr_ge0=>//; apply/ltW.
@@ -2911,8 +2929,9 @@ wlog : a b t / a <= b => [IH | IH Pa Pb].
   by move: E; case: ltP=>// /ltW.
 case E: (a == 0).
   move: E =>/eqP ->; rewrite powR0 ?gt_eqF// ?(lt_le_trans ltr01 Pr)//.
-  rewrite /conv/=/conv/= scaler0 !add0r /GRing.scale/= powRM// ler_wpM2r// 
-  ge1r_powR//; by case: t.
+  rewrite !convRE/= !mulr0 !add0r powRM ?onem_ge0//.
+  apply: ler_wpM2r=>//; apply: ge1r_powR=>//.
+  by rewrite onem_ge0// onem_le1.
 have Pa0 : 0 < a by rewrite lt_def E.
 move: (lt_le_trans Pa0 IH) => Pb0.
 apply: (second_derivative_convex (f := fun x => x `^ r))=>/=[|||||//].
@@ -3039,7 +3058,7 @@ have P1 (y : R) : 0 <= y -> is_derive y 1 (fun y : R => ln (1 + y) - y) (1/(y+1)
   rewrite mulrC addrC; apply: is_derive1_comp.
   by apply: is_derive1_ln; apply/(lt_le_trans ltr01); rewrite lerDl.
   rewrite -{3}[1]add0r; apply: is_deriveD.
-apply: (ler0_derive1_nincr (f := fun x => ln (1 + x) - x) (a := 0) (b := x))=>//.
+apply: (ler0_derive1_le_cc (f := fun x => ln (1 + x) - x) (a := 0) (b := x))=>//.
 - by move=>y; rewrite in_itv/==>/andP[]/ltW/P1[].
 - move=>y; rewrite in_itv derive1E/==>/andP[]/ltW Py _; 
   move: {+}Py=> /P1[ _ -> ].
@@ -3048,6 +3067,7 @@ apply: (ler0_derive1_nincr (f := fun x => ln (1 + x) - x) (a := 0) (b := x))=>//
 - apply: continuous_in_subspaceT=>y.
   rewrite inE/= in_itv/==>/andP[]/P1[]/= + _ _.
   by rewrite derivable1_diffP=>/differentiable_continuous.
+all: by rewrite in_itv/= lexx Px.
 Qed.
 
 Lemma xlnx_cvg :

@@ -8,13 +8,12 @@
 
 (*  Proof by reflection implementation of
     Anisimov, Alexander. Proof Automation for Typed Finite Sets. 2015. *)
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect.
-From elpi     Require Export elpi.
-(* ------- *) Require Import BinPos Number Decimal.
+From elpi Require Import elpi.
+From Stdlib Require Import BinPos Decimal.
+From Stdlib Require List.
 
-(* -------------------------------------------------------------------- *)
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.

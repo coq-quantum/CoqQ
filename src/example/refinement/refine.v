@@ -1,17 +1,15 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.classical Require Import boolp classical_sets.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals topology normedtype.
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
+Require Import Coq.Program.Equality String.
 From quantum.external Require Import complex.
-Require Import mcextra mcaextra notation hermitian quantum
-  orthomodular hspace inhabited autonat hspace_extra.
-
-From quantum Require Import prodvect tensor mxpred cpo extnum
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets.
+From mathcomp.analysis Require Import topology normedtype.
+Require Import mcextra mcaextra notation hermitian superop lfpred quantum
+  orthomodular hspace inhabited autonat prodvect tensor mxpred cpo extnum
   ctopology qreg qmem.
 From quantum.dirac Require Import hstensor.
 From quantum.example.refinement Require Import language.
-Require Import Coq.Program.Equality String.
 
 (************************************************************************)
 (*                   Formalization of Section 5                         *)

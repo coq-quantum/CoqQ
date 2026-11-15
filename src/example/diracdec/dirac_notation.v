@@ -1,11 +1,9 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import -(notations)forms reals.
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From quantum.external Require Import complex.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp.
 Require Import mcextra mcaextra notation hermitian quantum inhabited.
-
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 
 Set Implicit Arguments.
@@ -290,7 +288,7 @@ Fixpoint S_sem (s : S_scalar) : C :=
   match s with
   | S_var n => sv n
   | S_0 => 0
-  | S_1 => 1
+  | S_1 => 1%R
   | S_delta A a1 a2 => (A_sem a1 ==  A_sem a2)%:R
   | S_add s1 s2 => S_sem s1 + S_sem s2
   | S_mul s1 s2 => S_sem s1 * S_sem s2
@@ -347,7 +345,7 @@ Notation "c '*:' k" := (K_scale c%DS k%DK) (at level 40) : ket_scope.
 Notation "c '*:' b" := (B_scale c%DS b%DB) (at level 40) : bra_scope.
 Notation "c '*:' o" := (O_scale c%DS o%DO) (at level 40) : opt_scope.
 Notation "a * b" := (S_mul a%DS b%DS) (at level 40, left associativity) : scalar_scope.
-Notation "s '^*'" := (S_conj s%DS) (at level 2) : scalar_scope.
+Notation "s '^*'" := (S_conj s%DS) (at level 1, left associativity) : scalar_scope.
 Notation "b '^A'" := (B_adj b%DB) (at level 8) : ket_scope.
 Notation "k '^A'" := (K_adj k%DK) (at level 8) : bra_scope.
 Notation "o '^A'" := (O_adj o%DO) (at level 8) : opt_scope.
@@ -356,9 +354,9 @@ Notation "o '·' k" := (K_apply o%DO k%DK) (at level 40) : ket_scope.
 Notation "b '·' o" := (B_apply b%DB o%DO) (at level 40) : bra_scope.
 Notation "o1 '·' o2" := (O_comp o1%DO o2%DO) (at level 40) : opt_scope.
 Notation "k '··' b" := (KB_outer k%DK b%DB) (at level 40) : opt_scope.
-Notation "k1 ⊗ k2" := (K_ten k1%DK k2%DK) (at level 45) : ket_scope.
-Notation "b1 ⊗ b2" := (B_ten b1%DB b2%DB) (at level 45) : bra_scope.
-Notation "o1 ⊗ o2" := (O_ten o1%DO o2%DO) (at level 45) : opt_scope.
+Notation "k1 ⊗ k2" := (K_ten k1%DK k2%DK) (at level 45, left associativity) : ket_scope.
+Notation "b1 ⊗ b2" := (B_ten b1%DB b2%DB) (at level 45, left associativity) : bra_scope.
+Notation "o1 ⊗ o2" := (O_ten o1%DO o2%DO) (at level 45, left associativity) : opt_scope.
 Notation "''|' a >" := (K_ground a%DA) : ket_scope.
 Notation "''<' a |" := (B_ground a%DA) : bra_scope.
 Notation "0" := (S_0) : scalar_scope.
@@ -412,9 +410,9 @@ Lemma mulsDl (S1 S2 S : S_scalar) :
   (S1 + S2) * S =s S1 * S + S2 * S.
 Proof. by rewrite /= mulrDl. Qed.
 Lemma conjs0 : 0 ^* =s 0.
-Proof. by rewrite /= -conjC0. Qed.
+Proof. by rewrite /= conjC0. Qed.
 Lemma conjs1 : 1 ^* =s 1.
-Proof. by rewrite /= -conjC1. Qed.
+Proof. by rewrite /= conjC1. Qed.
 Lemma conjsD S1 S2 : (S1 + S2) ^* =s S1 ^* + S2 ^*.
 Proof. by rewrite /= rmorphD. Qed.
 Lemma conjsM S1 S2 : (S1 * S2) ^* =s S2 ^* * S1 ^*.
@@ -885,10 +883,10 @@ Lemma R_SCALAR_4 (S1 S2 S3 : S_scalar) :
 Proof. by rewrite/= mulrDr. Qed.
 Lemma R_SCALAR_5 :
   0^* =s 0.
-Proof. by rewrite /= -conjC0. Qed.
+Proof. by rewrite /= conjC0. Qed.
 Lemma R_SCALAR_6 :
   1^* =s 1.
-Proof. by rewrite /= -conjC1. Qed.
+Proof. by rewrite /= conjC1. Qed.
 Lemma R_SCALAR_7 (S1 S2 : S_scalar) :
   (S1 + S2)^* =s S1^* + S2^*.
 Proof. by rewrite/= rmorphD. Qed.
@@ -1432,7 +1430,7 @@ Fixpoint S_sem {ca : Gamma_A} (av : A_value ca) (s : @S_scalar ca) : C :=
   match s with
   | S_var n => sv n
   | S_0 => 0
-  | S_1 => 1
+  | S_1 => 1%R
   | S_delta A a1 a2 => (A_sem av a1 ==  A_sem av a2)%:R
   | S_add s1 s2 => S_sem av s1 + S_sem av s2
   | S_mul s1 s2 => S_sem av s1 * S_sem av s2
@@ -2141,7 +2139,7 @@ Fixpoint S_sem ca (av : A_value ca) (s : S_scalar) {struct s}: C :=
   match s with
     | S_var n => sv n
     | S_0 => 0
-    | S_1 => 1
+    | S_1 => 1%R
     | S_delta a1 a2 =>
         match atype_checker ca a1, atype_checker ca a2 with
         | Some A1, Some A2 => if A1 == A2 then 
@@ -2638,7 +2636,7 @@ Notation "1" := (S_1) : scalar_scope.
 Notation "'δ(' a ',' b ')'" := (S_delta a%DA b%DA) (at level 30, format "'δ(' a ','  b ')'") : scalar_scope.
 Notation "a + b" := (S_add a%DS b%DS) (at level 50, left associativity) : scalar_scope.
 Notation "a * b" := (S_mul a%DS b%DS) (at level 40, left associativity) : scalar_scope.
-Notation "s '^*'" := (S_conj s%DS) (at level 2) : scalar_scope.
+Notation "s '^*'" := (S_conj s%DS) (at level 1, left associativity) : scalar_scope.
 Notation "b '·' k" := (BK_inner b%DB k%DK) (at level 40) : scalar_scope.
 
 Notation "'`' n" := (K_var n) (at level 2, format "'`' n") : ket_scope.
@@ -2648,7 +2646,7 @@ Notation "b '^A'" := (B_adj b%DB) (at level 8) : ket_scope.
 Notation "c '*:' k" := (K_scale c%DS k%DK) (at level 40) : ket_scope.
 Notation "a + b" := (K_add a%DK b%DK) (at level 50, left associativity) : ket_scope.
 Notation "o '·' k" := (K_apply o%DO k%DK) (at level 40) : ket_scope.
-Notation "k1 ⊗ k2" := (K_ten k1%DK k2%DK) (at level 45) : ket_scope.
+Notation "k1 ⊗ k2" := (K_ten k1%DK k2%DK) (at level 45, left associativity) : ket_scope.
 
 Notation "'`' n" := (B_var n) (at level 2, format "'`' n") : bra_scope.
 Notation "'0_(' A )" := (@B_0 A%AT) (at level 8, format "0_( A )"): bra_scope.
@@ -2657,7 +2655,7 @@ Notation "k '^A'" := (K_adj k%DK) (at level 8) : bra_scope.
 Notation "c '*:' b" := (B_scale c%DS b%DB) (at level 40) : bra_scope.
 Notation "a + b" := (B_add a%DB b%DB) (at level 50, left associativity) : bra_scope.
 Notation "b '·' o" := (B_apply b%DB o%DO) (at level 40) : bra_scope.
-Notation "b1 ⊗ b2" := (B_ten b1%DB b2%DB) (at level 45) : bra_scope.
+Notation "b1 ⊗ b2" := (B_ten b1%DB b2%DB) (at level 45, left associativity) : bra_scope.
 
 Notation "'`' n" := (O_var n) (at level 2, format "'`' n") : opt_scope.
 Notation "'0_(' A1 , A2 )" := (@O_0 A1%AT A2%AT) (at level 8, format "0_( A1 , A2 )") : opt_scope.
@@ -2667,7 +2665,7 @@ Notation "o '^A'" := (O_adj o%DO) (at level 8) : opt_scope.
 Notation "c '*:' o" := (O_scale c%DS o%DO) (at level 40) : opt_scope.
 Notation "a + b" := (O_add a%DO b%DO) (at level 50, left associativity) : opt_scope.
 Notation "o1 '·' o2" := (O_comp o1%DO o2%DO) (at level 40) : opt_scope.
-Notation "o1 ⊗ o2" := (O_ten o1%DO o2%DO) (at level 45) : opt_scope.
+Notation "o1 ⊗ o2" := (O_ten o1%DO o2%DO) (at level 45, left associativity) : opt_scope.
 
 Section Term_Rewriting_System.
 
@@ -2878,10 +2876,10 @@ Lemma R_SCALAR_4 S1 S2 S3 ca (av : A_value ca)  :
 Proof. by simplify; rewrite/= mulrDr. Qed.
 Lemma R_SCALAR_5 ca (av : A_value ca) :
   0^* =s 0 >> av.
-Proof. by simplify; rewrite /= -conjC0. Qed.
+Proof. by simplify; rewrite /= conjC0. Qed.
 Lemma R_SCALAR_6 ca (av : A_value ca) :
   1^* =s 1 >> av.
-Proof. by simplify; rewrite /= -conjC1. Qed.
+Proof. by simplify; rewrite /= conjC1. Qed.
 Lemma R_SCALAR_7 S1 S2  ca (av : A_value ca) :
   (S1 + S2)^* =s S1^* + S2^* >> av.
 Proof. by simplify; rewrite/= rmorphD. Qed.
@@ -3919,15 +3917,15 @@ with subst_O (n : aname) (s : A_base) (Oo : O_opt) :=
         else O_sum (subst_ST n s st) l (subst_O n s Oo)
   end.
 
-Notation "X .[ i := x ] " := (subst_A i x%DA X%DA) 
-  (at level 2, left associativity, format "X .[ i  :=  x ]") : base_scope.
-Notation "X .[ i := x ] " := (subst_AT i x%DA X%AT) : atsyn_scope.
-Notation "X .[ i := x ] " := (subst_DT i x%DA X%DT) : dtsyn_scope.
-Notation "X .[ i := x ] " := (subst_ST i x%DA X%ST) : sttype_scope.
-Notation "X .[ i := x ] " := (subst_S i x%DA X%DS) : scalar_scope.
-Notation "X .[ i := x ] " := (subst_K i x%DA X%DK) : ket_scope.
-Notation "X .[ i := x ] " := (subst_B i x%DA X%DB) : bra_scope.
-Notation "X .[ i := x ] " := (subst_O i x%DA X%DO) : opt_scope.
+Notation "X .@[ i := x ] " := (subst_A i x%DA X%DA) 
+  (at level 2, left associativity, format "X .@[ i  :=  x ]") : base_scope.
+Notation "X .@[ i := x ] " := (subst_AT i x%DA X%AT) : atsyn_scope.
+Notation "X .@[ i := x ] " := (subst_DT i x%DA X%DT) : dtsyn_scope.
+Notation "X .@[ i := x ] " := (subst_ST i x%DA X%ST) : sttype_scope.
+Notation "X .@[ i := x ] " := (subst_S i x%DA X%DS) : scalar_scope.
+Notation "X .@[ i := x ] " := (subst_K i x%DA X%DK) : ket_scope.
+Notation "X .@[ i := x ] " := (subst_B i x%DA X%DB) : bra_scope.
+Notation "X .@[ i := x ] " := (subst_O i x%DA X%DO) : opt_scope.
 
 Lemma A_set_cast A1 A2 (eqA : A1 = A2) (v : eval_AType A1) :
   A_set (cast_A eqA v) = A_set v.
@@ -3954,7 +3952,7 @@ Qed.
 
 Lemma subst_A_type (n : aname) s [a] ca :
   atype_checker ca s = Some (ca n) ->
-    atype_checker ca (a.[n := s])%DA = atype_checker ca a.
+    atype_checker ca (subst_A n s a)%DA = atype_checker ca a.
 Proof.
 move=>P; elim: a=>//=.
 - move=>m; case: eqP=>[->|//]; by rewrite P.
@@ -3972,7 +3970,7 @@ Qed.
 
 Lemma subst_A_sem (n : aname) s [a] ca [av : A_value ca] :
   atype_checker ca s = Some (ca n) ->
-    A_sem (A_value_update av n (A_sem av s (ca n))) a = A_sem av (a.[n := s])%DA.
+    A_sem (A_value_update av n (A_sem av s (ca n))) a = A_sem av (subst_A n s a)%DA.
 Proof.
 move=>P.
 elim: a=>//=.
@@ -4434,49 +4432,49 @@ Qed.
 Lemma subst_AT_sem A (n : aname) (s : A_base) ca:
       atype_checker ca s = Some (ca n) -> 
         (forall m, ~~(bound_AT m A) -> free_A m s) ->
-        AT_sem ca (A.[n := s])%AT = AT_sem ca A.
+        AT_sem ca (A.@[n := s])%AT = AT_sem ca A.
 Proof. by move: subst_type A n s ca=>[]. Qed.
 
 Lemma subst_DT_sem D (n : aname) (s : A_base) ca:
     atype_checker ca s = Some (ca n) -> 
         (forall m, ~~(bound_DT m D) -> free_A m s) ->
-      DT_sem ca (D.[n := s])%DT = DT_sem ca D.
+      DT_sem ca (D.@[n := s])%DT = DT_sem ca D.
 Proof. by move: subst_type D n s ca=>[] _ []. Qed.
 
 Lemma subst_ST_type S (n : aname) (s : A_base) ca :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_ST m S) -> free_A m s) ->
-      sttype_checker ca (S.[n := s])%ST = sttype_checker ca S.
+      sttype_checker ca (S.@[n := s])%ST = sttype_checker ca S.
 Proof. by move: subst_type S n s ca=>[] _ [] _ []. Qed.
 
 Lemma subst_S_type S (n : aname) (s : A_base) ca :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_S m S) -> free_A m s) ->
-      stype_checker ca (S.[n := s])%DS = stype_checker ca S.
+      stype_checker ca (S.@[n := s])%DS = stype_checker ca S.
 Proof. by move: subst_type S n s ca=>[] _ [] _ [] _ []. Qed.
 
 Lemma subst_K_type K (n : aname) (s : A_base) ca :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_K m K) -> free_A m s) ->
-      ktype_checker ca (K.[n := s])%DK = ktype_checker ca K.
+      ktype_checker ca (K.@[n := s])%DK = ktype_checker ca K.
 Proof. by move: subst_type K n s ca=>[] _ [] _ [] _ [] _ []. Qed.
 
 Lemma subst_B_type B (n : aname) (s : A_base) ca :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_B m B) -> free_A m s) ->
-      btype_checker ca (B.[n := s])%DB = btype_checker ca B.
+      btype_checker ca (B.@[n := s])%DB = btype_checker ca B.
 Proof. by move: subst_type B n s ca=>[] _ [] _ [] _ [] _ [] _ []. Qed.
 
 Lemma subst_O_type O (n : aname) (s : A_base) ca :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_O m O) -> free_A m s) ->
-      otype_checker ca (O.[n := s])%DO = otype_checker ca O.
+      otype_checker ca (O.@[n := s])%DO = otype_checker ca O.
 Proof. by move: subst_type O n s ca=>[] _ [] _ [] _ [] _ [] _ []. Qed.
 
 Lemma subst_ST_sem S (n : aname) (s : A_base) ca :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_ST m S) -> free_A m s) ->
-      ST_sem ca stv (S.[n := s])%ST = ST_sem ca stv S.
+      ST_sem ca stv (S.@[n := s])%ST = ST_sem ca stv S.
 Proof.
 elim: S=>//=.
 move=>A1 IH1 A2 IH2 P1 P2.
@@ -4616,29 +4614,29 @@ Qed.
 Lemma subst_S_sem S (n : aname) (s : A_base) ca (av : A_value ca) :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~ (bound_S m S) -> free_A m s) ->
-      S_sem (A_value_update av n (A_sem av s (ca n)) ) S = S_sem av (S.[n := s])%DS.
+      S_sem (A_value_update av n (A_sem av s (ca n)) ) S = S_sem av (S.@[n := s])%DS.
 Proof. by move: subst_sem S n s ca av=>[]. Qed.
 
 Lemma subst_K_sem K (n : aname) (s : A_base) ca (av : A_value ca) :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_K m K) -> free_A m s) ->
-      K_sem (A_value_update av n (A_sem av s (ca n)) ) K = K_sem av (K.[n := s])%DK.
+      K_sem (A_value_update av n (A_sem av s (ca n)) ) K = K_sem av (K.@[n := s])%DK.
 Proof. by move: subst_sem K n s ca av=>[] _ []. Qed.
 
 Lemma subst_B_sem B (n : aname) (s : A_base) ca (av : A_value ca) :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_B m B) -> free_A m s) ->
-      B_sem (A_value_update av n (A_sem av s (ca n)) ) B = B_sem av (B.[n := s])%DB.
+      B_sem (A_value_update av n (A_sem av s (ca n)) ) B = B_sem av (B.@[n := s])%DB.
 Proof. by move: subst_sem B n s ca av=>[] _ [] _ []. Qed.
 
 Lemma subst_O_sem O (n : aname) (s : A_base) ca (av : A_value ca) :
     atype_checker ca s = Some (ca n) ->
         (forall m, ~~(bound_O m O) -> free_A m s) ->
-      O_sem (A_value_update av n (A_sem av s (ca n)) ) O = O_sem av (O.[n := s])%DO.
+      O_sem (A_value_update av n (A_sem av s (ca n)) ) O = O_sem av (O.@[n := s])%DO.
 Proof. by move: subst_sem O n s ca av=>[] _ [] _ []. Qed.
 
 Lemma free_A_subst t n s :
-  free_A n s -> free_A n (t.[n := s])%DA.
+  free_A n s -> free_A n (t.@[n := s])%DA.
 Proof.
 move=>P; elim: t=>//=.
 by move=>m; case: eqP=>//= /eqP/negPf; rewrite eq_sym=>->.
@@ -4676,19 +4674,19 @@ apply All_syn_mutind=>//=; try l27.
     by rewrite /= IH1// IH2// orbT.
 Qed.
 
-Lemma free_AT_subst AT n s : free_A n s -> free_AT n (AT.[n := s])%AT.
+Lemma free_AT_subst AT n s : free_A n s -> free_AT n (AT.@[n := s])%AT.
 Proof. by move: free_subst AT n s=>[]. Qed.
-Lemma free_DT_subst D n s : free_A n s -> free_DT n (D.[n := s])%DT.
+Lemma free_DT_subst D n s : free_A n s -> free_DT n (D.@[n := s])%DT.
 Proof. by move: free_subst D n s=>[] _ []. Qed.
-Lemma free_ST_subst st n s : free_A n s -> free_ST n (st.[n := s])%ST.
+Lemma free_ST_subst st n s : free_A n s -> free_ST n (st.@[n := s])%ST.
 Proof. by move: free_subst st n s=>[] _ [] _ []. Qed.
-Lemma free_S_subst S n s : free_A n s -> free_S n (S.[n := s])%DS.
+Lemma free_S_subst S n s : free_A n s -> free_S n (S.@[n := s])%DS.
 Proof. by move: free_subst S n s=>[] _ [] _ [] _ []. Qed.
-Lemma free_K_subst K n s : free_A n s -> free_K n (K.[n := s])%DK.
+Lemma free_K_subst K n s : free_A n s -> free_K n (K.@[n := s])%DK.
 Proof. by move: free_subst K n s=>[] _ [] _ [] _ [] _ []. Qed.
-Lemma free_B_subst B n s : free_A n s -> free_B n (B.[n := s])%DB.
+Lemma free_B_subst B n s : free_A n s -> free_B n (B.@[n := s])%DB.
 Proof. by move: free_subst B n s=>[] _ [] _ [] _ [] _ [] _ []. Qed.
-Lemma free_O_subst O n s : free_A n s -> free_O n (O.[n := s])%DO.
+Lemma free_O_subst O n s : free_A n s -> free_O n (O.@[n := s])%DO.
 Proof. by move: free_subst O n s=>[] _ [] _ [] _ [] _ [] _ []. Qed.
 
 (* TODO move *)
@@ -4698,7 +4696,7 @@ Proof. lav ca1 ca2 av1 av2. Qed.
 
 Lemma subst_A_free_type t n s A ca :
   atype_checker ca s = Some A -> free_A n s ->
-  atype_checker (Gamma_A_update ca n A) t = atype_checker ca (t.[n := s])%DA.
+  atype_checker (Gamma_A_update ca n A) t = atype_checker ca (t.@[n := s])%DA.
 Proof.
 move=>P1 P2.
 have ->: atype_checker (Gamma_A_update ca n A) t =
@@ -4710,7 +4708,7 @@ Qed.
 
 Lemma subst_A_free t n s A ca (av : A_value ca) :
   atype_checker ca s = Some A -> free_A n s ->
-  A_sem (A_value_update av n (A_sem av s A)) t = A_sem av (t.[n := s])%DA.
+  A_sem (A_value_update av n (A_sem av s A)) t = A_sem av (t.@[n := s])%DA.
 Proof.
 move=>P1 P2.
 have ->: A_sem (A_value_update av n (A_sem av s A)) t =
@@ -4724,7 +4722,7 @@ Qed.
 Lemma subst_S_free_type S n s A ca :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_S m S) -> free_A m s) ->
-  stype_checker (Gamma_A_update ca n A) S = stype_checker ca (S.[n := s])%DS.
+  stype_checker (Gamma_A_update ca n A) S = stype_checker ca (S.@[n := s])%DS.
 Proof.
 move=>P1 P2 P3.
 have ->: stype_checker (Gamma_A_update ca n A) S =
@@ -4737,7 +4735,7 @@ Qed.
 Lemma subst_S_free S n s A ca (av : A_value ca) :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_S m S) -> free_A m s) ->
-  S_sem (A_value_update av n (A_sem av s A)) S = S_sem av (S.[n := s])%DS.
+  S_sem (A_value_update av n (A_sem av s A)) S = S_sem av (S.@[n := s])%DS.
 Proof.
 move=>P1 P2 P3.
 have ->: S_sem (A_value_update av n (A_sem av s A)) S =
@@ -4752,7 +4750,7 @@ Qed.
 Lemma subst_K_free_type K n s A ca :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_K m K) -> free_A m s) ->
-  ktype_checker (Gamma_A_update ca n A) K = ktype_checker ca (K.[n := s])%DK.
+  ktype_checker (Gamma_A_update ca n A) K = ktype_checker ca (K.@[n := s])%DK.
 Proof.
 move=>P1 P2 P3.
 have ->: ktype_checker (Gamma_A_update ca n A) K =
@@ -4765,7 +4763,7 @@ Qed.
 Lemma subst_K_free K n s A ca (av : A_value ca) :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_K m K) -> free_A m s) ->
-  K_sem (A_value_update av n (A_sem av s A)) K = K_sem av (K.[n := s])%DK.
+  K_sem (A_value_update av n (A_sem av s A)) K = K_sem av (K.@[n := s])%DK.
 Proof.
 move=>P1 P2 P3.
 have ->: K_sem (A_value_update av n (A_sem av s A)) K =
@@ -4780,7 +4778,7 @@ Qed.
 Lemma subst_B_free_type B n s A ca :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_B m B) -> free_A m s) ->
-  btype_checker (Gamma_A_update ca n A) B = btype_checker ca (B.[n := s])%DB.
+  btype_checker (Gamma_A_update ca n A) B = btype_checker ca (B.@[n := s])%DB.
 Proof.
 move=>P1 P2 P3.
 have ->: btype_checker (Gamma_A_update ca n A) B =
@@ -4793,7 +4791,7 @@ Qed.
 Lemma subst_B_free B n s A ca (av : A_value ca) :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_B m B) -> free_A m s) ->
-  B_sem (A_value_update av n (A_sem av s A)) B = B_sem av (B.[n := s])%DB.
+  B_sem (A_value_update av n (A_sem av s A)) B = B_sem av (B.@[n := s])%DB.
 Proof.
 move=>P1 P2 P3.
 have ->: B_sem (A_value_update av n (A_sem av s A)) B =
@@ -4808,7 +4806,7 @@ Qed.
 Lemma subst_O_free_type O n s A ca :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_O m O) -> free_A m s) ->
-  otype_checker (Gamma_A_update ca n A) O = otype_checker ca (O.[n := s])%DO.
+  otype_checker (Gamma_A_update ca n A) O = otype_checker ca (O.@[n := s])%DO.
 Proof.
 move=>P1 P2 P3.
 have ->: otype_checker (Gamma_A_update ca n A) O =
@@ -4821,7 +4819,7 @@ Qed.
 Lemma subst_O_free O n s A ca (av : A_value ca) :
   atype_checker ca s = Some A -> free_A n s ->
     (forall m, ~~ (bound_O m O) -> free_A m s) ->
-  O_sem (A_value_update av n (A_sem av s A)) O = O_sem av (O.[n := s])%DO.
+  O_sem (A_value_update av n (A_sem av s A)) O = O_sem av (O.@[n := s])%DO.
 Proof.
 move=>P1 P2 P3.
 have ->: O_sem (A_value_update av n (A_sem av s A)) O =
@@ -4905,7 +4903,7 @@ Qed.
 Lemma R_SUM_ELIM_2 i A s S ca (av : A_value ca) :
   free_A i s ->
   (forall m : aname, ~~ bound_S m S -> free_A m s) ->
-    \sum_(i ∈ U(A)) (δ(`i,s) * S) =s S.[i := s] >> av.
+    \sum_(i ∈ U(A)) (δ(`i,s) * S) =s S.@[i := s] >> av.
 Proof.
 move=>P P0.
 simplify; simplify2; contra1.
@@ -4926,7 +4924,7 @@ Qed.
 Lemma R_SUM_ELIM_3 i A s K ca (av : A_value ca) :
   free_A i s ->
   (forall m : aname, ~~ bound_K m K -> free_A m s) ->
-    \sum_(i ∈ U(A)) (δ(`i,s) *: K) =k K.[i := s] >> av.
+    \sum_(i ∈ U(A)) (δ(`i,s) *: K) =k K.@[i := s] >> av.
 Proof.
 move=>P P0.
 simplify; simplify2; contra1.
@@ -4952,7 +4950,7 @@ Qed.
 Lemma R_SUM_ELIM_4 i A s B ca (av : A_value ca) :
   free_A i s ->
   (forall m : aname, ~~ bound_B m B -> free_A m s) ->
-    \sum_(i ∈ U(A)) (δ(`i,s) *: B) =b B.[i := s] >> av.
+    \sum_(i ∈ U(A)) (δ(`i,s) *: B) =b B.@[i := s] >> av.
 Proof.
 move=>P P0.
 simplify; simplify2; contra1.
@@ -4978,7 +4976,7 @@ Qed.
 Lemma R_SUM_ELIM_5 i A s O ca (av : A_value ca) :
   free_A i s ->
   (forall m : aname, ~~ bound_O m O -> free_A m s) ->
-    \sum_(i ∈ U(A)) (δ(`i,s) *: O) =o O.[i := s] >> av.
+    \sum_(i ∈ U(A)) (δ(`i,s) *: O) =o O.@[i := s] >> av.
 Proof.
 move=>P P0.
 simplify; simplify2; contra1.
@@ -5005,7 +5003,7 @@ Lemma R_SUM_ELIM_6 i A s S K ca (av : A_value ca) :
   free_A i s ->
   (forall m : aname, ~~ bound_S m S -> free_A m s) ->
   (forall m : aname, ~~ bound_K m K -> free_A m s) ->
-    \sum_(i ∈ U(A)) ((δ(`i,s) * S) *: K) =k S.[i := s] *: K.[i := s] >> av.
+    \sum_(i ∈ U(A)) ((δ(`i,s) * S) *: K) =k S.@[i := s] *: K.@[i := s] >> av.
 Proof.
 move=>P P0 P1.
 simplify; simplify2; contra1.
@@ -5038,7 +5036,7 @@ Lemma R_SUM_ELIM_7 i A s S B ca (av : A_value ca) :
   free_A i s ->
   (forall m : aname, ~~ bound_S m S -> free_A m s) ->
   (forall m : aname, ~~ bound_B m B -> free_A m s) ->
-    \sum_(i ∈ U(A)) ((δ(`i,s) * S) *: B) =b S.[i := s] *: B.[i := s] >> av.
+    \sum_(i ∈ U(A)) ((δ(`i,s) * S) *: B) =b S.@[i := s] *: B.@[i := s] >> av.
 Proof.
 move=>P P0 P1.
 simplify; simplify2; contra1.
@@ -5071,7 +5069,7 @@ Lemma R_SUM_ELIM_8 i A s S O ca (av : A_value ca) :
   free_A i s ->
   (forall m : aname, ~~ bound_S m S -> free_A m s) ->
   (forall m : aname, ~~ bound_O m O -> free_A m s) ->
-    \sum_(i ∈ U(A)) ((δ(`i,s) * S) *: O) =o S.[i := s] *: O.[i := s] >> av.
+    \sum_(i ∈ U(A)) ((δ(`i,s) * S) *: O) =o S.@[i := s] *: O.@[i := s] >> av.
 Proof.
 move=>P P0 P1.
 simplify; simplify2; contra1.
@@ -5120,7 +5118,7 @@ Qed.
 Lemma R_SUM_ELIM_10 i j M S ca (av : A_value ca) :
   i != j -> free_ST i M -> bound_S j S ->
     \sum_(i ∈ M)\sum_(j ∈ M) (δ(`i, `j) * S) =s 
-      \sum_(j ∈ M) S.[i := `j] >> av.
+      \sum_(j ∈ M) S.@[i := `j] >> av.
 Proof.
 move=>/eqP P P0 Pj.
 simplify; simplify2.
@@ -5149,7 +5147,7 @@ Qed.
 Lemma R_SUM_ELIM_11 i j M K ca (av : A_value ca) :
   i != j -> free_ST i M -> bound_K j K ->
     \sum_(i ∈ M)\sum_(j ∈ M) (δ(`i, `j) *: K) =k 
-      \sum_(j ∈ M) K.[i := `j] >> av.
+      \sum_(j ∈ M) K.@[i := `j] >> av.
 Proof.
 move=>/eqP P P0 Pj.
 simplify; simplify2.
@@ -5179,7 +5177,7 @@ Qed.
 Lemma R_SUM_ELIM_12 i j M B ca (av : A_value ca) :
   i != j -> free_ST i M -> bound_B j B ->
     \sum_(i ∈ M)\sum_(j ∈ M) (δ(`i, `j) *: B) =b 
-      \sum_(j ∈ M) B.[i := `j] >> av.
+      \sum_(j ∈ M) B.@[i := `j] >> av.
 Proof.
 move=>/eqP P P0 Pj.
 simplify; simplify2.
@@ -5209,7 +5207,7 @@ Qed.
 Lemma R_SUM_ELIM_13 i j M O ca (av : A_value ca) :
   i != j -> free_ST i M -> bound_O j O ->
     \sum_(i ∈ M)\sum_(j ∈ M) (δ(`i, `j) *: O) =o 
-      \sum_(j ∈ M) O.[i := `j] >> av.
+      \sum_(j ∈ M) O.@[i := `j] >> av.
 Proof.
 move=>/eqP P P0 Pj.
 simplify; simplify2.
@@ -5239,7 +5237,7 @@ Qed.
 Lemma R_SUM_ELIM_14 i j M S K ca (av : A_value ca) :
   i != j -> free_ST i M -> bound_S j S -> bound_K j K ->
     \sum_(i ∈ M)\sum_(j ∈ M) ((δ(`i, `j) * S) *: K) =k 
-      \sum_(j ∈ M) S.[i := `j] *: K.[i := `j] >> av.
+      \sum_(j ∈ M) S.@[i := `j] *: K.@[i := `j] >> av.
 Proof.
 move=>/eqP P P0 PS PK.
 simplify; simplify2.
@@ -5269,7 +5267,7 @@ Qed.
 Lemma R_SUM_ELIM_15 i j M S B ca (av : A_value ca) :
   i != j -> free_ST i M -> bound_S j S -> bound_B j B ->
     \sum_(i ∈ M)\sum_(j ∈ M) ((δ(`i, `j) * S) *: B) =b 
-      \sum_(j ∈ M) S.[i := `j] *: B.[i := `j] >> av.
+      \sum_(j ∈ M) S.@[i := `j] *: B.@[i := `j] >> av.
 Proof.
 move=>/eqP P P0 PS PB.
 simplify; simplify2.
@@ -5299,7 +5297,7 @@ Qed.
 Lemma R_SUM_ELIM_16 i j M S O ca (av : A_value ca) :
   i != j -> free_ST i M -> bound_S j S -> bound_O j O ->
     \sum_(i ∈ M)\sum_(j ∈ M) ((δ(`i, `j) * S) *: O) =o 
-      \sum_(j ∈ M) S.[i := `j] *: O.[i := `j] >> av.
+      \sum_(j ∈ M) S.@[i := `j] *: O.@[i := `j] >> av.
 Proof.
 move=>/eqP P P0 PS PO.
 simplify; simplify2.
@@ -5433,7 +5431,7 @@ Proof.
 move=>P; simplify; contra1.
 all: case E1: (sttype_checker _ _)=>[A1|//];
   rewrite (free_K_type _ _ P) E; simplify; split=>//.
-rewrite linear_sum/= linear_suml/=.
+rewrite linear_sum/= linear_sumlz/=.
 by under [in RHS]eq_bigr do rewrite (free_K_sem _ _ P).
 Qed.
 
@@ -5513,7 +5511,7 @@ Proof.
 move=>P; simplify; contra1.
 all: case E1: (sttype_checker _ _)=>[A1|//];
   rewrite (free_K_type _ _ P) E; simplify; split=>//.
-rewrite linear_suml/=.
+rewrite linear_sumlz/=.
 by under [in RHS]eq_bigr do rewrite V_set_id (free_K_sem _ _ P).
 Qed.
 
@@ -5523,7 +5521,7 @@ Proof.
 move=>P; simplify; contra1.
 all: case E1: (sttype_checker _ _)=>[A1|//];
   rewrite (free_B_type _ _ P) E; simplify; split=>//.
-rewrite linear_suml/=.
+rewrite linear_sumlz/=.
 by under [in RHS]eq_bigr do rewrite V_set_id (free_B_sem _ _ P).
 Qed.
 
@@ -5533,7 +5531,7 @@ Proof.
 move=>P; simplify; contra1.
 all: case E1: (sttype_checker _ _)=>[A1|//];
   rewrite (free_O_type _ _ P) E; simplify; split=>//.
-rewrite linear_suml/=.
+rewrite linear_sumlz/=.
 by under [in RHS]eq_bigr do rewrite O_set_id (free_O_sem _ _ P).
 Qed.
 
@@ -5543,7 +5541,7 @@ Proof.
 move=>P; simplify; contra1.
 all: case E1: (sttype_checker _ _)=>[A1|//];
   rewrite (free_B_type _ _ P) E; simplify; split=>//.
-rewrite linear_suml/=.
+rewrite linear_sumlz/=.
 by under [in RHS]eq_bigr do rewrite O_set_id (free_B_sem _ _ P).
 Qed.
 
@@ -5673,7 +5671,7 @@ by rewrite !O_set_id scalerDl.
 Qed.
 
 Lemma free_A_subst_id i s X : 
-  free_A i X -> (X.[i := s])%DA = X.
+  free_A i X -> (X.@[i := s])%DA = X.
 Proof.
 elim: X=>//=.
 by move=>? /negPf P; rewrite eq_sym P.
@@ -5703,19 +5701,19 @@ all: move=>st IH1 m S IH2 n s; rewrite eq_sym;
   by case: eqP=>[->|P /andP[] /IH1-> /IH2->//]; rewrite andbT=>/IH1->.
 Qed.
 
-Lemma free_AT_subst_id AT n s : free_AT n AT -> (AT.[n := s])%AT = AT.
+Lemma free_AT_subst_id AT n s : free_AT n AT -> (AT.@[n := s])%AT = AT.
 Proof. by move: free_subst_id AT n s=>[]. Qed.
-Lemma free_DT_subst_id D n s : free_DT n D -> (D.[n := s])%DT = D.
+Lemma free_DT_subst_id D n s : free_DT n D -> (D.@[n := s])%DT = D.
 Proof. by move: free_subst_id D n s=>[] _ []. Qed.
-Lemma free_ST_subst_id st n s : free_ST n st -> (st.[n := s])%ST = st.
+Lemma free_ST_subst_id st n s : free_ST n st -> (st.@[n := s])%ST = st.
 Proof. by move: free_subst_id st n s=>[] _ [] _ []. Qed.
-Lemma free_S_subst_id S n s : free_S n S -> (S.[n := s])%DS = S.
+Lemma free_S_subst_id S n s : free_S n S -> (S.@[n := s])%DS = S.
 Proof. by move: free_subst_id S n s=>[] _ [] _ [] _ []. Qed.
-Lemma free_K_subst_id K n s : free_K n K -> (K.[n := s])%DK = K.
+Lemma free_K_subst_id K n s : free_K n K -> (K.@[n := s])%DK = K.
 Proof. by move: free_subst_id K n s=>[] _ [] _ [] _ [] _ []. Qed.
-Lemma free_B_subst_id B n s : free_B n B -> (B.[n := s])%DB = B.
+Lemma free_B_subst_id B n s : free_B n B -> (B.@[n := s])%DB = B.
 Proof. by move: free_subst_id B n s=>[] _ [] _ [] _ [] _ [] _ []. Qed.
-Lemma free_O_subst_id O n s : free_O n O -> (O.[n := s])%DO = O.
+Lemma free_O_subst_id O n s : free_O n O -> (O.@[n := s])%DO = O.
 Proof. by move: free_subst_id O n s=>[] _ [] _ [] _ [] _ [] _ []. Qed.
 
 Lemma A_sem_pair j k A B (a : eval_AType A) (b : eval_AType B)  ca (av : A_value ca) :
@@ -5735,7 +5733,7 @@ Qed.
 
 Lemma R_SUM_INDEX_1 i j k A B X ca (av : A_value ca) :
    j != k -> free_AT j B -> free_S j X -> free_S k X -> bound_S j X -> bound_S k X ->
-  \sum_(i ∈ U(A * B)) X =s \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ U(A * B)) X =s \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -5773,7 +5771,7 @@ Qed.
 
 Lemma R_SUM_INDEX_2 i j k A B X ca (av : A_value ca) :
    j != k -> free_AT j B -> free_K j X -> free_K k X -> bound_K j X -> bound_K k X ->
-  \sum_(i ∈ U(A * B)) X =k \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ U(A * B)) X =k \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -5813,7 +5811,7 @@ Qed.
 
 Lemma R_SUM_INDEX_3 i j k A B X ca (av : A_value ca) :
    j != k -> free_AT j B -> free_B j X -> free_B k X -> bound_B j X -> bound_B k X ->
-  \sum_(i ∈ U(A * B)) X =b \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ U(A * B)) X =b \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -5853,7 +5851,7 @@ Qed.
 
 Lemma R_SUM_INDEX_4 i j k A B X ca (av : A_value ca) :
    j != k -> free_AT j B -> free_O j X -> free_O k X -> bound_O j X -> bound_O k X ->
-  \sum_(i ∈ U(A * B)) X =o \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ U(A * B)) X =o \sum_(j ∈ U(A)) \sum_(k ∈ U(B)) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -5903,7 +5901,7 @@ Qed.
 
 Lemma R_SUM_INDEX_5 i j k M1 M2 X ca (av : A_value ca) :
    j != k -> free_ST j M2 -> free_S j X -> free_S k X -> bound_S j X -> bound_S k X ->
-  \sum_(i ∈ M1 * M2) X =s \sum_(j ∈ M1) \sum_(k ∈ M2) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ M1 * M2) X =s \sum_(j ∈ M1) \sum_(k ∈ M2) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -5942,7 +5940,7 @@ Qed.
 
 Lemma R_SUM_INDEX_6 i j k M1 M2 X ca (av : A_value ca) :
    j != k -> free_ST j M2 -> free_K j X -> free_K k X -> bound_K j X -> bound_K k X ->
-  \sum_(i ∈ M1 * M2) X =k \sum_(j ∈ M1) \sum_(k ∈ M2) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ M1 * M2) X =k \sum_(j ∈ M1) \sum_(k ∈ M2) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -5983,7 +5981,7 @@ Qed.
 
 Lemma R_SUM_INDEX_7 i j k M1 M2 X ca (av : A_value ca) :
    j != k -> free_ST j M2 -> free_B j X -> free_B k X -> bound_B j X -> bound_B k X ->
-  \sum_(i ∈ M1 * M2) X =b \sum_(j ∈ M1) \sum_(k ∈ M2) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ M1 * M2) X =b \sum_(j ∈ M1) \sum_(k ∈ M2) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -6024,7 +6022,7 @@ Qed.
 
 Lemma R_SUM_INDEX_8 i j k M1 M2 X ca (av : A_value ca) :
    j != k -> free_ST j M2 -> free_O j X -> free_O k X -> bound_O j X -> bound_O k X ->
-  \sum_(i ∈ M1 * M2) X =o \sum_(j ∈ M1) \sum_(k ∈ M2) X.[i := (`j, `k)] >> av.
+  \sum_(i ∈ M1 * M2) X =o \sum_(j ∈ M1) \sum_(k ∈ M2) X.@[i := (`j, `k)] >> av.
 Proof.
 move=>/eqP Pjk P2 P3 P4 P5 P6.
 case: (@eqP _ i j)=>[->|Pij].
@@ -6184,7 +6182,7 @@ Qed.
 
 Lemma AX_ALPHA_EQ_1 i j M X ca (av : A_value ca) :
   free_S j X -> bound_S j X ->
-    \sum_(i ∈ M) X =s \sum_(j ∈ M) X.[i := `j] >> av.
+    \sum_(i ∈ M) X =s \sum_(j ∈ M) X.@[i := `j] >> av.
 Proof.
 move=>P1 P2.
 case: (@eqP _ i j)=>[->|P]; simplify.
@@ -6208,7 +6206,7 @@ Qed.
 
 Lemma AX_ALPHA_EQ_2 i j M X ca (av : A_value ca) :
   free_K j X -> bound_K j X ->
-    \sum_(i ∈ M) X =k \sum_(j ∈ M) X.[i := `j] >> av.
+    \sum_(i ∈ M) X =k \sum_(j ∈ M) X.@[i := `j] >> av.
 Proof.
 move=>P1 P2.
 case: (@eqP _ i j)=>[->|P]; simplify.
@@ -6232,7 +6230,7 @@ Qed.
 
 Lemma AX_ALPHA_EQ_3 i j M X ca (av : A_value ca) :
   free_B j X -> bound_B j X ->
-    \sum_(i ∈ M) X =b \sum_(j ∈ M) X.[i := `j] >> av.
+    \sum_(i ∈ M) X =b \sum_(j ∈ M) X.@[i := `j] >> av.
 Proof.
 move=>P1 P2.
 case: (@eqP _ i j)=>[->|P]; simplify.
@@ -6256,7 +6254,7 @@ Qed.
 
 Lemma AX_ALPHA_EQ_4 i j M X ca (av : A_value ca) :
   free_O j X -> bound_O j X ->
-    \sum_(i ∈ M) X =o \sum_(j ∈ M) X.[i := `j] >> av.
+    \sum_(i ∈ M) X =o \sum_(j ∈ M) X.@[i := `j] >> av.
 Proof.
 move=>P1 P2.
 case: (@eqP _ i j)=>[->|P]; simplify.

@@ -1,10 +1,10 @@
 (* (c) Copyright 2006-2016 Microsoft Corporation and Inria.                  *)
 (* Distributed under the terms of CeCILL-B.                                  *)
 From HB Require Import structures.
-From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq div.
-From mathcomp Require Import choice fintype tuple bigop binomial order ssralg.
-From mathcomp Require Import zmodp poly ssrnum ssrint archimedean rat matrix.
-From mathcomp Require Import mxalgebra mxpoly closed_field polyrcf realalg.
+From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq div
+  choice fintype bigop binomial order ssralg poly ssrnum archimedean rat matrix
+  mxalgebra mxpoly closed_field.
+From mathcomp.real_closed Require Import polyrcf realalg.
 
 (**********************************************************************)
 (*   This files defines the extension R[i] of a real field R,         *)
@@ -160,7 +160,7 @@ Qed.
 
 Lemma nonzero1c : C1 != C0. Proof. by rewrite eq_complex /= oner_eq0. Qed.
 
-HB.instance Definition _ := GRing.Zmodule_isComRing.Build R[i]
+HB.instance Definition _ := GRing.Zmodule_isComNzRing.Build R[i]
   (@mulcA R) (@mulcC R) mul1c mulc_addl nonzero1c.
 
 #[local]
@@ -198,7 +198,7 @@ Qed.
 
 Lemma invc0 : invc C0 = C0. Proof. by rewrite /= !mul0r oppr0. Qed.
 
-HB.instance Definition _ := GRing.ComRing_isField.Build C mulVc invc0.
+HB.instance Definition _ := GRing.ComNzRing_isField.Build C mulVc invc0.
 
 Lemma real_complex_is_additive : additive (real_complex R).
 Proof. by move=> a b /=; simpc; rewrite subrr. Qed.
@@ -337,10 +337,10 @@ set u := _ *+ 2; set v := _ *+ 2.
 rewrite [a ^+ _ + _ + _]addrAC [b ^+ _ + _ + _]addrAC -[X in X - _]addrA.
 rewrite [u + _]addrC [X in _ - X]addrAC [b ^+ _ + _]addrC.
 rewrite [u]lock [v]lock !addrA; set x := (a ^+ 2 + _ + _ + _).
-rewrite -addrA [leLHS]addrC addKr -!lock addrC.
+rewrite -[_ + locked u]addrA [leLHS]addrC addKr -!lock addrC.
 have [huv|] := ger0P (u + v); last first.
   by move=> /ltW /le_trans -> //; rewrite pmulrn_lge0 // mulr_ge0 ?sqrtr_ge0.
-rewrite -(@ler_pXn2r _ 2) -?topredE //=; last first.
+rewrite -(@ler_pXn2r _ 2) -?topredE //=.
   by rewrite ?(pmulrn_lge0, mulr_ge0, sqrtr_ge0) //.
 rewrite -mulr_natl !exprMn !sqr_sqrtr ?(ler_wpDr, sqr_ge0) //.
 rewrite -mulrnDl -[in leLHS]mulr_natl !exprMn ler_pM2l ?exprn_gt0 ?ltr0n //.
@@ -361,7 +361,7 @@ HB.export ComplexField.
 (* indeed, this would prevent C fril having a normed module over C *)
 
 Definition conjc {R : ringType} (x : R[i]) := let: a +i* b := x in a -i* b.
-Notation "x ^*" := (conjc x) (at level 2, format "x ^*") : complex_scope.
+Notation "x ^*" := (conjc x) (format "x ^*") : complex_scope.
 Local Open Scope complex_scope.
 Delimit Scope complex_scope with C.
 
@@ -652,14 +652,14 @@ congr (_ +i* _); set u := if _ then _ else _.
   by rewrite opprK -mulr2n -[a *+ 2]mulr_natl [_*a]mulrC mulfK.
 rewrite mulrCA -mulrA -mulrDr [sqrtr _ * _]mulrC.
 rewrite -mulr2n -sqrtrM // mulrAC !mulrA ?[_ * (_ - _)]mulrC -subr_sqr.
-rewrite sqr_sqrtr; last first.
+rewrite sqr_sqrtr.
   by rewrite ler_wpDr // exprn_even_ge0.
 rewrite [_^+2 + _]addrC addrK -mulrA -expr2 sqrtrM ?exprn_even_ge0 //.
 rewrite !sqrtr_sqr -(mulr_natr (_ * _)).
 rewrite [`|_^-1|]ger0_norm // -mulrA [_ * _%:R]mulrC divff //.
 rewrite mulr1 /u; case: (_ =P _)=>[->|].
   by rewrite normr0 mulr0.
-by rewrite mulr_sg_norm.
+by rewrite -numEsg.
 Qed.
 
 Lemma sqrtc_sqrtr :
@@ -738,7 +738,7 @@ rewrite addrA; congr (_ + _).
   by rewrite -(mulr_natl (_^-1)) divff ?mulr1 ?pnatr_eq0.
 symmetry; rewrite -!alg_polyC scalerA; congr (_%:A).
 rewrite [a * _]mulrC divfK // /r2 mulrA mulrACA -invfM -natrM -subr_sqr.
-rewrite sqr_sqrtc sqrrN /d opprB addrC addrNK -2!mulrA.
+rewrite sqr_sqrtc sqrrN /d opprB addrC addrNK -(mulrA 4) -mulrA.
 by rewrite mulrACA -natf_div // mul1r mulrAC divff ?mul1r.
 Qed.
 
@@ -808,7 +808,7 @@ rewrite /skew_vec /= !mxvec_delta !mxE !eqxx /=.
 have /(_ _ _ (_, _) (_, _)) /= eq_mviE :=
   inj_eq (bij_inj (onT_bij (curry_mxvec_bij _ _))).
 rewrite eq_mviE xpair_eqE -!val_eqE /= eq_sym andbb.
-rewrite ltn_eqF // subr0 mulr1 summxE big1.
+rewrite ltn_eqF // subr0 mulr1 summxE big1; last first.
   rewrite [w as X in X *m _]mx11_scalar => ->.
   by rewrite mul_scalar_mx scale0r submx0.
 move=> [i' j'] /= /andP[lt_j'i'].
@@ -822,8 +822,8 @@ Hint Resolve skew_direct_sum : core.
 
 Lemma rank_skew : \rank skew = (n * n.-1)./2.
 Proof.
-rewrite /skew (mxdirectP _) //= -bin2 -triangular_sum big_mkord.
-rewrite (eq_bigr (fun _ => 1%N)); last first.
+rewrite /skew (mxdirectP _) //= -bin2 -bin2_sum big_mkord.
+rewrite (eq_bigr (fun _ => 1%N)).
   move=> [i j] /= lt_ij; rewrite genmxE.
   apply/eqP; rewrite eqn_leq rank_leq_row /= lt0n mxrank_eq0.
   rewrite /skew_vec /= !mxvec_delta /= subr_eq0.
@@ -839,8 +839,8 @@ apply: eq_bigr => [] [[|i] Hi] _ /=; first by rewrite big1.
 rewrite (eq_bigl _ _ (fun _ => ltnS _ _)).
 have [n_eq0|n_gt0] := posnP n; first by move: Hi (Hi); rewrite {1}n_eq0.
 rewrite -[n]prednK // big_ord_narrow_leq /=.
-  by rewrite -ltnS prednK // (leq_trans _ Hi).
-by rewrite sum_nat_const card_ord muln1.
+  by rewrite sum_nat_const card_ord muln1.
+by rewrite -ltnS prednK // (leq_trans _ Hi).
 Qed.
 
 Lemma skewP (M : 'rV_(n * n)) :
@@ -873,9 +873,9 @@ rewrite (bigID (fun ij => (ij.2 : 'I__) < (ij.1 : 'I__))%N) /=; congr (_ + _).
   apply: eq_bigr => [] [i j] /= lt_ij.
   by rewrite !linearZ linearB /= ?mxvecK trmx_delta scalerN scalerBr.
 rewrite (bigID (fun ij => (ij.1 : 'I__) == (ij.2 : 'I__))%N) /=.
-rewrite big1 ?add0r; last first.
+rewrite big1 ?add0r.
   by move=> [i j] /= /andP[_ /eqP ->]; rewrite linearZ /= trmx_delta subrr.
-rewrite (@reindex_inj _ _ _ _ (fun ij => (ij.2, ij.1))) /=; last first.
+rewrite (@reindex_inj _ _ _ _ (fun ij => (ij.2, ij.1))) /=.
   by move=> [? ?] [? ?] [] -> ->.
 apply: eq_big => [] [i j] /=; first by rewrite -leqNgt ltn_neqAle andbC.
 by rewrite !linearZ linearB /= ?mxvecK trmx_delta scalerN scalerBr.
@@ -1037,7 +1037,7 @@ have [] // := IHn _ (if d %| \rank Z then W else Z) _ _ [:: f' & sf'].
 move=> v v_neq0 Hv; exists (v *m row_base V).
   by rewrite mul_mx_rowfree_eq0 ?row_base_free.
 move=> g Hg; have [|b] := Hv (restrict V g); first by rewrite -map_cons map_f.
-rewrite eigenspace_restrict //; first by exists b.
+rewrite eigenspace_restrict //; last by exists b.
 by move: Hg; rewrite in_cons => /orP [/eqP -> //|/sf_stabV].
 Qed.
 
@@ -1211,9 +1211,9 @@ suff [x rpx] : exists x, root p x.
   by move=> /eqP ->; rewrite horner_poly.
 have p_monic : p \is monic.
   rewrite qualifE/= lead_coefDl ?lead_coefXn //.
-  by rewrite size_opp size_polyXn ltnS size_poly.
+  by rewrite size_polyN size_polyXn ltnS size_poly.
 have sp_gt1 : (size p > 1)%N.
-  by rewrite size_addl size_polyXn // size_opp ltnS size_poly.
+  by rewrite size_polyDl size_polyXn // size_polyN ltnS size_poly.
 case: n n_gt0 p => //= n _ p in p_monic sp_gt1 *.
 have [] := Theorem7' (companionmx p); first by rewrite -(subnK sp_gt1) addn2.
 by move=> x; rewrite eigenvalue_root_char companionmxK //; exists x.

@@ -1,9 +1,8 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-
-(* -------------------------------------------------------------------- *)
-Import Order.TTheory GRing.Theory Num.Theory Num.Def.
+From mathcomp Require Import all_ssreflect ssralg ssrnum finalg countalg poly
+  polydiv polyXY qpoly ssrint archimedean rat intdiv interval matrix mxpoly
+  mxalgebra mxred vector ring_quotient fraction zmodp.
+Import GRing.Theory.
 
 (************************************************************************)
 (*                Variant of dependent finite function                  *)
@@ -150,7 +149,6 @@ Proof. by apply/mvectorP=> i; rewrite !mvE. Qed.
 
 End ProdVectorLmodType.
 
-(* -------------------------------------------------------------------- *)
 Import VectorInternalTheory.
 
 Section ProdVectorVectType.

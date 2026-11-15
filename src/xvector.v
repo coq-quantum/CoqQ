@@ -1,16 +1,13 @@
-(* -------------------------------------------------------------------- *)
 From mathcomp Require Import all_ssreflect all_algebra.
+From Stdlib Require Import Setoid.
 
-(* -------------------------------------------------------------------- *)
 Set   Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 Unset SsrOldRewriteGoalsOrder.
 
-(* -------------------------------------------------------------------- *)
 Import Order.TTheory GRing.Theory.
 
-(* -------------------------------------------------------------------- *)
 Local Open Scope ring_scope.
 
 (* -------------------------------------------------------------------- *)

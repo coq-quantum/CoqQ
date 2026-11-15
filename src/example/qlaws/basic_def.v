@@ -1,14 +1,11 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra finmap.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
-
-Require Import mcextra mcaextra notation mxpred svd mxnorm.
-Require Import hermitian quantum hspace inhabited prodvect tensor.
-Require Import orthomodular hspace_extra.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp.
+Require Import mcextra mcaextra notation mxpred svd mxnorm hermitian lfpred
+  superop quantum hspace inhabited prodvect tensor orthomodular.
 From quantum.dirac Require Import hstensor.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 
@@ -98,7 +95,7 @@ have PNN1 : trace_nincr NN.
   rewrite -tentf11 -tentf_suml lev_pbreg2// ?lef01//.
     by apply/sumv_ge0=>i _; rewrite form_gef0.
   under eq_bigr do rewrite !adjf_comp adjfK !comp_lfunA gisofKl comp_lfunACA.
-  rewrite -linear_suml/= -linear_sumr/= -formlfE.
+  rewrite -linear_sumlz/= -linear_sumr/= -formlfE.
   by apply/formlf_bound1f_le1/is_trnincr.
 pose AA := UA^A \o ((US \o A \o UV^A) ⊗f (\1 : 'End('Hs TR))).
 pose BB := ((UU \o B \o US^A) ⊗f (\1 : 'End('Hs TR))) \o UA.
@@ -143,7 +140,7 @@ under eq_bigr do rewrite /NN tentf_adj tentf_comp adjf1 comp_lfun1r.
 rewrite -tentf11 -tentf_suml lev_pbreg2// ?lef01//.
   by apply/sumv_ge0=>i _; rewrite formV_gef0.
 under eq_bigr do rewrite !adjf_comp adjfK !comp_lfunA gisofKl comp_lfunACA.
-rewrite -linear_suml/= -linear_sumr/= -formlfE.
+rewrite -linear_sumlz/= -linear_sumr/= -formlfE.
 by apply/formlf_bound1f_le1.
 Qed.
 
@@ -154,36 +151,38 @@ Proof. by rewrite onb_change.unlock adjf_sum; under eq_bigr do rewrite adj_outp.
 Lemma onb_change_bound1 U V F (u : 'PONB) (v : 'PONB) :
   @onb_change U V F u v \is bound1lf.
 Proof.
-rewrite bound1lf_form_le1 onb_change.unlock adjf_sum linear_suml/=.
+rewrite bound1lf_form_le1 onb_change.unlock adjf_sum linear_sumlz/=.
 apply/(le_trans _ (sumponb_out u))/lev_sum=>i _.
 rewrite adj_outp outp_compl adjf_sum sum_lfunE/= (bigD1 i)//= big1.
 by move=>j /negPf nji; rewrite adj_outp outpE ponb_dot nji scale0r.
 by rewrite adj_outp outpE ponb_dot eqxx scale1r addr0.
 Qed.
-HB.instance Definition _ U V F (u : 'PONB(F;U)) (v : 'PONB(F;V)) 
+HB.instance Definition _ (U V : chsType) F (u : 'PONB(F;U)) (v : 'PONB(F;V)) 
   := isBound1Lf.Build U V (onb_change u v) (onb_change_bound1 u v).
 Lemma onb_change_iso U V F (u : 'ONB) (v : 'PONB) :
   @onb_change U V F u v \is isolf.
 Proof.
-apply/isolfP; rewrite onb_change.unlock adjf_sum linear_suml/=.
+apply/isolfP; rewrite onb_change.unlock adjf_sum linear_sumlz/=.
 rewrite -(sumonb_out u); apply eq_bigr=>i _.
 rewrite adj_outp outp_compl adjf_sum sum_lfunE/= (bigD1 i)//= big1.
 by move=>j /negPf nji; rewrite adj_outp outpE ponb_dot nji scale0r.
 by rewrite adj_outp outpE ponb_dot eqxx scale1r addr0.
 Qed.
-HB.instance Definition _ U V F (u : 'ONB(F;U)) (v : 'PONB(F;V)) := 
+HB.instance Definition _ (U V : chsType) F (u : 'ONB(F;U)) (v : 'PONB(F;V)) := 
   Bound1_isIsoLf.Build U V (onb_change u v) (onb_change_iso u v).
 Lemma onb_change_giso U V F (u : 'ONB) (v : 'ONB) :
   @onb_change U V F u v \is gisolf.
 Proof.
-apply/gisolfP; split; rewrite onb_change.unlock adjf_sum linear_suml/=.
+apply/gisolfP; split; rewrite onb_change.unlock adjf_sum linear_sumlz/=.
 rewrite -(sumonb_out u). 2: rewrite -(sumonb_out v). 
 all: apply eq_bigr=>i _; rewrite linear_sumr/= (bigD1 i)//= big1=>[j /negPf nji|];
   first by rewrite adj_outp outp_comp onb_dot eq_sym nji scale0r.
 all: by rewrite addr0 adj_outp outp_comp onb_dot eqxx scale1r.
 Qed.
-HB.instance Definition _ U V F (u : 'ONB(F;U)) (v : 'ONB(F;V)) := 
-  Iso_isGisoLf.Build U V (onb_change u v) (onb_change_giso u v).
+HB.instance Definition _ (U V : chsType) F (u : 'ONB(F;U)) (v : 'ONB(F;V)) := 
+  Bound1_isIsovLf.Build U V (onb_change u v) (gisolf_isov (onb_change_giso u v)).
+HB.instance Definition _ (U V : chsType) F (u : 'ONB(F;U)) (v : 'ONB(F;V)) :=
+  GisoLf.Class (IsoLf.on (onb_change u v)) (IsovLf.on (onb_change u v)).
 Lemma onb_changeE U V F (u : 'ONB) v i : (@onb_change U V F u v) (u i) = v i.
 Proof.
 rewrite onb_change.unlock sum_lfunE (bigD1 i)//= big1=>[j /negPf nji |];
@@ -192,10 +191,10 @@ Qed.
 
 (* for orthonormal basis of qubit, swap the order *)
 Definition onb_swap (U : chsType) (u : bool -> U) := fun b => u (~~ b).
-Lemma onb_swap_onb U (u : 'ONB(bool; U)) i j : 
+Lemma onb_swap_onb (U : chsType) (u : 'ONB(bool; U)) i j : 
   [< @onb_swap U u i; @onb_swap U u j >] = (i == j)%:R.
 Proof. by rewrite/onb_swap onb_dot (inj_eq negb_inj). Qed.
-HB.instance Definition _ U (u : 'ONB(bool; U)) := 
+HB.instance Definition _ (U : chsType) (u : 'ONB(bool; U)) := 
   isONB.Build _ _ _ (@onb_swap_onb U u) (@onb_card _ _ u).
 Lemma onb_swapK U u : onb_swap (@onb_swap U u) = u.
 Proof. by apply/funext; case. Qed.
@@ -207,13 +206,13 @@ Proof. by rewrite onb_change.unlock big_bool/= /onb_swap addrC. Qed.
 Definition bvmeas T (phi : 'Hs T) := fun b => if b then [> phi; phi <]
   else \1 - [> phi ; phi <].
 Notation "''[|' phi '>]'" := (bvmeas phi).
-Lemma bvmeas_qm T (phi : 'NS('Hs T)) : trace_presv '[| phi >].
+Lemma bvmeas_qm T (phi : 'NS('Hs T)) : trace_presv '[| NormalState.sort phi >].
 Proof.
 by rewrite /trace_presv big_bool/= adjfB adjf1 adj_outp linearBl/= !linearBr/= 
   !comp_lfun1l comp_lfun1r outp_comp ns_dot scale1r subrr subr0 addrC subrK.
 Qed.
 HB.instance Definition _ T (phi : 'NS('Hs T)) := 
-  isQMeasure.Build _ _ _ (bvmeas phi) (bvmeas_qm phi).
+  isQMeasure.Build _ _ _ (bvmeas (NormalState.sort phi)) (bvmeas_qm phi).
 
 (* definition 5.4, complement of binary measurement *)
 Definition bcmeas (U V : chsType) (M : bool -> 'Hom(U,V)) := fun b => M (~~ b).
@@ -236,8 +235,8 @@ Definition pmeas (P : {hspace U}) : bool -> 'End(U) :=
 Lemma pmeas_tp P : 
   trace_presv (@pmeas P).
 Proof.
-by rewrite /trace_presv bool_index unlock/= /reducebig/=
-  /pmeas !hermf_adjE !projf_idem addr0 addrC hs2lfE subrK.
+by rewrite /trace_presv big_bool /pmeas /=
+  !hermf_adjE !projf_idem addrC hs2lfE subrK.
 Qed.
 HB.instance Definition _ (P : {hspace U}) := 
   isQMeasure.Build _ _ bool (@pmeas P) (@pmeas_tp P).
@@ -369,7 +368,7 @@ exists (ONB.Pack (ONB.Class (isFullDim.Axioms_ vf (isPONB.Axioms_ _ vf Pv) Pd)))
 exists (fun i => (svds_d (h2mx A)) 0 i)=>/=.
 apply/h2mx_inj.
 rewrite {1}PA mulmx_colrow linear_sum; apply eq_bigr=>i _.
-by rewrite col_diag_mul/= linearZ/= outp.unlock mx2hK !c2hK adj_col linearZl.
+by rewrite col_diag_mul/= linearZ/= h2mx_outp !c2hK adj_col linearZl.
 Qed.
 
 (* Lemma A.1 *)
@@ -379,7 +378,7 @@ Proof.
 move=>P1. move: (lf_svds A)=>[F] [u] [v] [D] PA.
 pose V : 'End(U) := \sum_i [> v i ; u i <].
 have PV : V \is unitarylf.
-  apply/unitarylfP; rewrite /V adjf_sum -(sumonb_out u) linear_suml/=.
+  apply/unitarylfP; rewrite /V adjf_sum -(sumonb_out u) linear_sumlz/=.
   apply eq_bigr=>i _; rewrite adj_outp linear_sumr/= (bigD1 i)//= big1=>[j /negPf nji|];
   by rewrite outp_comp ?ns_dot ?scale1r ?addr0// onb_dot eq_sym nji scale0r.
 pose c i := projT1 (cid (P1 (v i))).
@@ -651,7 +650,7 @@ Proof.
 rewrite -commute_char2; split=>[|P1]; last first.
   have P3 : (X `&&` Y)%O = (Y `&&` X)%O.
     by rewrite !sprojhE P1 -comp_lfunA projf_idem -P1 -comp_lfunA projf_idem.
-  by rewrite joinC -shookxJxy -P3 shookxJyx -sprojxHxy shookHxyx sprojHxyx meetC.
+  by rewrite joinC -shookxJxy -P3 shookxJyx -(sprojxHxy (Y `=>` X)%HS Y) shookHxyx sprojHxyx meetC.
 move: X Y.
 have PXY (X Y : {hspace U}): (X _C_ Y)%O -> ((X \o Y) \o (X \o Y)) = (X \o Y) \o X.
   move=>/commuteJE/(f_equal (fun x => ~` x)%HS).
@@ -660,7 +659,9 @@ have PXY (X Y : {hspace U}): (X _C_ Y)%O -> ((X \o Y) \o (X \o Y)) = (X \o Y) \o
   move=>/(f_equal (fun x=>X\o Y\o X \o x)).
   rewrite kerhE hsE {1}/cplmt linearBr/= hsE suppvlf comp_lfun1r subrr -cosupplf_adj.
   move=>/(f_equal (fun x=>x \o (X^⟂ + Y^⟂)^A))/eqP.
-  rewrite comp_lfun0l -comp_lfunA cosupplfv adjfD /cplmt !adjfB.
+  rewrite comp_lfun0l
+    -(comp_lfunA _ (cosupplf ((X^⟂ + Y^⟂)^A)) ((X^⟂ + Y^⟂)^A))
+    cosupplfv adjfD /cplmt !adjfB.
   by rewrite !hermf_adjE/= -comp_lfunA comp_lfunDr linearBr/= projf_idem 
     comp_lfun1r subrr add0r !linearBr/= comp_lfun1r eq_sym subr_eq0=>/eqP<-.
 move=>X Y; rewrite commute_char2=>P1.

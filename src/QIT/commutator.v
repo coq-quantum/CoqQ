@@ -1,12 +1,12 @@
-From mathcomp Require Import all_ssreflect all_algebra complex.
-From mathcomp.analysis Require Import -(notations)forms.
-Require Import spectral.
-From mathcomp.classical Require Import boolp classical_sets mathcomp_extra.
-From mathcomp.analysis Require Import reals topology normedtype sequences distr realsum realseq ereal discrete.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear spectral.
+From Stdlib Require Import EqdepFacts Eqdep_dec.
 From quantum.external Require Import complex.
-Require Import mcextra mcaextra notation prodvect hermitian tensor
-  cpo EqdepFacts Eqdep_dec mxpred extnum ctopology setdec inhabited qtype.
+From mathcomp.reals Require Import reals.
+From mathcomp.experimental_reals Require Import distr realsum realseq discrete.
+From mathcomp.classical Require Import boolp classical_sets mathcomp_compat.
+From mathcomp.analysis Require Import topology normedtype sequences ereal.
+Require Import mcextra mcaextra notation prodvect hermitian tensor cpo mxpred
+  extnum ctopology setdec inhabited qtype.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def MxLownerOrder.
 Import VectorInternalTheory.
 
@@ -24,6 +24,7 @@ Import VectorInternalTheory.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.
 Import Num.Theory GRing.Theory GRing.
 Local Open Scope ring_scope.
 Local Open Scope set_scope.
@@ -42,7 +43,7 @@ Proof. by apply sqr_ge0_le. Qed.
 Lemma ge_addr (R : numDomainType) (x y z : R) :
   (- z + x <= y) = (x <= y + z). 
 Proof.
-by rewrite -subr_ge0 -[LHS]subr_ge0 opprD addrA opprK.
+by rewrite addrC lerBlDr.
 Qed.
 
 Variable H : chsType.
@@ -230,9 +231,7 @@ Proof.
     -(ler_pM2l (_ : 0 < 2%:R * 2%:R)) ?normCKC ?mulrA ?mulfK
     ?divff ?pnatr_eq0 ?pmulr_rgt0 // !mul1r.
   have -> : [< v; (atcommer C D + commer C D) v >] * [< v; (atcommer C D - commer C D) v >] = (ave v (atcommer C D))^+2 - (ave v (commer C D))^+2
-    by rewrite subrXX_comm ?/comm mulrC // !big_ord_recr big_ord0 /=
-      add0r add_lfunE add_lfunE opp_lfunE !dotpDr dotpNr
-      subn0 subnn !expr0 !expr1 mulr1 mul1r.
+    by rewrite /ave sub_lfunE add_lfunE dotpDr dotpBr subr_sqr mulrC.
   by rewrite ave_commer_im // mulNr -expr2 -[ X in X <= _ ]sub0r lerD2r
     expr2 -[ X in _ * X ](ave_atcommer_rl HC HD) mul_conjC_ge0.
 Qed.
@@ -297,9 +296,9 @@ Proof.
     = `| (C + 'i *: D) u | ^+2 * `|v| ^+2
   by rewrite !delta_sqr_norm // -!dotp_norm Hv mulr1
     (commer_subconst _ _ (ave u A) (ave u B)) -/C -/D
-    add_lfunE scale_lfunE dotpDl !dotpDr !dotpZl !dotpZr
+    (add_lfunE C ('i *: D) u) scale_lfunE dotpDl !dotpDr !dotpZl !dotpZr
     conjCi !mulNr mulrA mulCii mulNr mul1r opprK -!addrA;
-  f_equal => [_ _ -> // |];
+  f_equal;
   rewrite addrA [RHS]addrC -mulrBr; f_equal; f_equal;
   rewrite -!adj_dotEr -dotpBr HC HD -!comp_lfunE -sub_lfunE.
   by rewrite -!dotp_norm CauchySchwartz.
@@ -325,8 +324,8 @@ Proof.
   move => u v Hortho Hv; rewrite comparable_ge_max.
   by apply /andP; split;
     rewrite (Maccone_Pati_uncertainty_2p, Maccone_Pati_uncertainty_2m).
-  by rewrite real_comparable // CrealE rmorphD rmorphM rmorphXn
-    conj_normC ave_commer_im // ?rmorphN conjCi mulrNN.
+  by rewrite real_comparable // CrealE rmorphD rmorphM rmorphXn /=
+    conj_normC ave_commer_im // ?rmorphN /= conjCi mulrNN.
 Qed.
 
 End Uncertainty.

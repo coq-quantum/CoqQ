@@ -1,5 +1,5 @@
 From mathcomp Require Import all_ssreflect.
-Require Import Lia.
+From Stdlib Require Import Lia.
 
 (****************************************************************************)
 (* Light-weight tactic for mathcomp nat based on standard Lia/Nia: dealing  *)
@@ -137,11 +137,11 @@ Proof. by []. Qed.
 
 Lemma Q43 (a : bool) :
   false = a <-> ~ (is_true a).
-Proof. by rewrite -Q41. Qed.
+Proof. by rewrite -Q41; split=> ->. Qed.
 
 Lemma Q44 (a : bool) :
   true = a <-> (is_true a).
-Proof. by rewrite -Q42. Qed.
+Proof. by rewrite -Q42; split=> ->. Qed.
 
 Lemma Q45 (x y : bool) :
   (x = y) <-> (is_true x <-> is_true y).

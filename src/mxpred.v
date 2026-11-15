@@ -1,11 +1,9 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra perm fingroup.
-From mathcomp.analysis Require Import -(notations)forms.
+From mathcomp Require Import all_ssreflect perm all_algebra sesquilinear
+  spectral.
 From mathcomp.real_closed Require Import mxtens.
-Require Import notation mcaextra mcextra spectral.
+Require Import notation mcextra.
 
-(* -------------------------------------------------------------------- *)
 Set   Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -100,7 +98,7 @@ end.
 Section inequality.
 Variable (R: numClosedFieldType).
 
-Import Num.Syntax.
+
 
 Lemma exprDnr (a b : R) (n : nat) :
   (a + b) ^+ n = \sum_(i < n.+1) ('C(n,i)%:R * (a ^+ i) * (b ^+ (n-i))).
@@ -423,7 +421,7 @@ HB.instance Definition _ m n :=
   GRing.isLinear.Build R 'M_(m, n) 'M_(m, n)
     (Num.conj_op \; *:%R) (@conjmx R m n) (@conjmx_is_antilinear m n).
 
-Lemma conjmx_is_multiplicative {m } : multiplicative (@conjmx R m.+1 m.+1).
+Lemma conjmx_is_multiplicative {m} : multiplicative (@conjmx R m m).
 Proof. split.
 - move=> A B; apply/matrixP=> i j; rewrite !mxE rmorph_sum.
   by apply: eq_bigr=> /= k _; rewrite rmorphM /= !mxE.
@@ -431,8 +429,8 @@ Proof. split.
 Qed.
 
 HB.instance Definition _ m :=
-  GRing.isMultiplicative.Build 'M_m.+2 'M_m.+2
-    (@conjmx R m.+2 m.+2) (@conjmx_is_multiplicative m.+1).
+  GRing.isMultiplicative.Build 'M_m 'M_m
+    (@conjmx R m m) (@conjmx_is_multiplicative m).
 
 Lemma conjmxD {m n} (A B: 'M[R]_(m, n)) : (A + B)^*m = A^*m + B^*m.
 Proof. exact: linearD. Qed.
@@ -459,12 +457,12 @@ Lemma conjmx_inj {m n} : injective (@conjmx R m n).
 Proof. exact (inv_inj conjmxK). Qed.
 
 Lemma conjmx_eq0  m n (A : 'M[R]_(m, n)) : (A^*m == 0) = (A == 0).
-Proof. by apply raddf_eq0; apply conjmx_inj. Qed.
+Proof. by apply: raddf_eq0; apply conjmx_inj. Qed.
 
 Lemma det_conj {m} (M : 'M[R]_m) : \det M^*m = (\det M)^*.
 Proof.
 rewrite rmorph_sum; apply: eq_bigr=> /= s _.
-rewrite rmorphM rmorphXn /= rmorphN conjC1; congr (_ * _).
+rewrite rmorphM rmorphXn /= rmorphN rmorph1; congr (_ * _).
 by rewrite rmorph_prod; apply: eq_bigr=> /= i _; rewrite mxE.
 Qed.
 
@@ -510,7 +508,7 @@ Lemma adjmx_inj {m n} : injective (@adjmx R m n).
 Proof. by move=> M N P; rewrite -(adjmxK M) -(adjmxK N) P. Qed.
 
 Lemma adjmx_eq0  m n (A : 'M[R]_(m, n)) : (A^*t == 0) = (A == 0).
-Proof. by apply raddf_eq0; apply adjmx_inj. Qed.
+Proof. by apply: raddf_eq0; apply adjmx_inj. Qed.
 
 Lemma det_adj {m : nat} (M : 'M[R]_m) : \det M^*t = (\det M)^*.
 Proof. by rewrite adjmxCT det_tr det_conj. Qed.
@@ -824,11 +822,11 @@ Lemma tens_mx_cast1rE m n (M : 'M[R]_(m,n)) :
   M  = castmx (muln1 _, muln1 _) (M *t 1%:M).
 Proof. by rewrite tens_mx_cast1r castmx_comp !etrans_esymV. Qed.
 
-Definition ptrace2 m n (A : 'M[R]_(m * n)) :=
+Definition ptrace2 m n l (A : 'M[R]_(m * n, l * n)) :=
   castmx (muln1 _ , muln1 _)
   (\sum_i (1%:M *t delta_mx (0:'I_1) i) *m A *m (1%:M *t delta_mx i (0:'I_1))).
 
-Definition ptrace1 m n (A : 'M[R]_(m * n)) :=
+Definition ptrace1 m n l (A : 'M[R]_(m * n, m * l)) :=
   castmx (mul1n _ , mul1n _)
   (\sum_i (delta_mx (0:'I_1) i *t 1%:M) *m A *m (delta_mx i (0:'I_1) *t 1%:M)).
 
@@ -890,32 +888,32 @@ Proof.
 by apply/matrix_tenP=>i j s t; rewrite mxE !tensmxE !mxtens_indexK/= mulrC.
 Qed.
 
-Lemma ptrace2E1 m n (A : 'M[R]_(m * n)) :
+Lemma ptrace2E1 m n l (A : 'M[R]_(m * n, l * n)) :
   ptrace2 A = ptrace1 (mxswap A).
 Proof.
 symmetry; rewrite/ptrace1/ptrace2 !linear_sum/=; apply eq_bigr=>i _.
 rewrite -mxswap_tens mxswap_mul -[X in _ *m X]mxswap_tens mxswap_mul.
 by apply/matrixP=>a b; rewrite !castmxE/= !mxtens_index1 !mxtens_1index mxE !mxtens_indexK.
 Qed.
-Lemma ptrace1E2 m n (A : 'M[R]_(m * n)) :
+Lemma ptrace1E2 m n l (A : 'M[R]_(m * n, m * l)) :
   ptrace1 A = ptrace2 (mxswap A).
 Proof. by rewrite ptrace2E1 mxswapK. Qed.
 
-Lemma ptrace2_is_linear m n : linear (@ptrace2 R m n).
+Lemma ptrace2_is_linear m n l : linear (@ptrace2 R m n l).
 Proof.
 move=>c A B; rewrite /ptrace2 -linearP/= scaler_sumr -big_split/=; f_equal.
 apply eq_bigr=>i _; rewrite mulmxDr mulmxDl. 
 congr (_ + _); by rewrite scalemxAl scalemxAr.
 Qed.
 
-HB.instance Definition _ m n := GRing.isLinear.Build R 'M[R]_(m * n) 'M[R]_m
-  *:%R (@ptrace2 R m n) (@ptrace2_is_linear m n).
+HB.instance Definition _ m n l := GRing.isLinear.Build R 'M[R]_(m * n, l * n) 
+  'M[R]_(m, l) *:%R (@ptrace2 R m n l) (@ptrace2_is_linear m n l).
 
-Lemma ptrace1_is_linear m n : linear (@ptrace1 R m n).
+Lemma ptrace1_is_linear m n l : linear (@ptrace1 R m n l).
 Proof. by move=>c A B; rewrite ptrace1E2 linearP/= linearP/= -!ptrace1E2. Qed.
 
-HB.instance Definition _ m n := GRing.isLinear.Build R 'M[R]_(m * n) 'M[R]_n
-  *:%R (@ptrace1 R m n) (@ptrace1_is_linear m n).
+HB.instance Definition _ m n l := GRing.isLinear.Build R 'M[R]_(m * n, m * l) 
+  'M[R]_(n,l) *:%R (@ptrace1 R m n l) (@ptrace1_is_linear m n l).
 
 Lemma tr_ptrace2 m n (A: 'M[R]_(m*n)) : \tr A = \tr (ptrace2 A).
 Proof.
@@ -932,7 +930,7 @@ Qed.
 Lemma tr_ptrace1 m n (A: 'M[R]_(m*n)) : \tr A = \tr (ptrace1 A).
 Proof. by rewrite ptrace1E2 -tr_ptrace2 mxswap_trace. Qed.
 
-Lemma ptrace1_mulmxI m n (A: 'M[R]_(m*n)) B : 
+Lemma ptrace1_mulmxI m n p q (A: 'M[R]_(m * n, m * p)) (B : 'M_(p,q)) : 
   ptrace1 (A *m (1%:M *t B)) = ptrace1 A *m B.
 Proof.
 rewrite/ptrace1 {2}[B]tens_mx_cast1lE castmx_mul; f_equal.
@@ -940,7 +938,7 @@ rewrite linear_suml; apply eq_bigr => i _.
 by rewrite/= -!mulmxA !tensmx_mul !mulmx1 !mul1mx.
 Qed.
 
-Lemma ptrace1_mulImx m n (A: 'M[R]_(m*n)) B : 
+Lemma ptrace1_mulImx m n p q (A: 'M[R]_(m * n, m * p)) (B : 'M_(q,n)) : 
   ptrace1 ((1%:M *t B) *m A) = B *m ptrace1 A.
 Proof.
 rewrite/ptrace1 {2}[B]tens_mx_cast1lE castmx_mul; f_equal.
@@ -948,15 +946,67 @@ rewrite linear_sumr; apply eq_bigr => i _.
 by rewrite/= !mulmxA !tensmx_mul !mulmx1 !mul1mx.
 Qed.
 
-Lemma ptrace2_mulmxI m n (A: 'M[R]_(m*n)) B : 
+Lemma ptrace2_mulmxI m n p q (A: 'M[R]_(m * n, p * n)) (B : 'M_(p,q)) : 
   ptrace2 (A *m (B *t 1%:M)) = ptrace2 A *m B.
 Proof. by rewrite ptrace2E1 -mxswap_mul mxswap_tens ptrace1_mulmxI -ptrace2E1. Qed.
 
-Lemma ptrace2_mulImx m n (A: 'M[R]_(m*n)) B : 
+Lemma ptrace2_mulImx m n p q (A: 'M[R]_(m * n, p * n)) (B : 'M_(q,m)) : 
   ptrace2 ((B *t 1%:M) *m A) = B *m ptrace2 A.
 Proof. by rewrite ptrace2E1 -mxswap_mul mxswap_tens ptrace1_mulImx -ptrace2E1. Qed.
 
+Lemma ptrace1_tens m n l (A : 'M[R]_m) (B : 'M_(n, l)) : 
+  ptrace1 (A *t B) = \tr A *: B.
+Proof.
+apply/matrixP=>i j; rewrite mxE castmxE/= !mxtens_1index summxE.
+rewrite /mxtrace mulr_suml; apply eq_bigr=>k _.
+rewrite tensmxE_mid pair_big (bigD1 (k,j))//= big1=>[[a b]/negPf|];
+rewrite tensmxE/= ![in X in _ * X]mxE ?eqxx ?mulr1 ?addr0.
+  by rewrite andbT -natrM mulnb -pair_eqE/==>->; rewrite mulr0.
+rewrite tensmxE_mid pair_big (bigD1 (k,i))//= big1=>[[a b]/negPf|];
+rewrite !tensmxE/= !mxE ?eqxx ?mul1r ?addr0// .
+by rewrite -natrM mulnb -pair_eqE/= [b == i]eq_sym =>->; rewrite mul0r.
+Qed.
+
+Lemma ptrace2_tens m n l (A : 'M[R]_(m,l)) (B : 'M_n) : 
+  ptrace2 (A *t B) = \tr B *: A.
+Proof. by rewrite ptrace2E1 mxswap_tens ptrace1_tens. Qed.
+
+Lemma ptrace1_tr m n p (A: 'M[R]_(m * n, m * p)) : 
+  ptrace1 (A^T) = (ptrace1 A)^T.
+Proof.
+rewrite /ptrace1 castmx_funE/=; f_equal; rewrite linear_sum/=.
+by apply eq_bigr=>i _; rewrite !trmx_mul !trmx_tens !trmx_delta !trmx1 mulmxA.
+Qed.
+
+Lemma ptrace2_tr m n p (A: 'M[R]_(m * n, p * n)) : 
+  ptrace2 (A^T) = (ptrace2 A)^T.
+Proof. by rewrite !ptrace2E1 -mxswap_tr ptrace1_tr. Qed.
+
 End MxtensPTrace.
+
+Section MxPTraceAdjConj.
+Variable (R : numClosedFieldType).
+
+Lemma ptrace1_adj m n p (A: 'M[R]_(m * n, m * p)) : 
+  ptrace1 (A^*t) = (ptrace1 A)^*t.
+Proof.
+rewrite /ptrace1 castmx_funE/=; f_equal; rewrite linear_sum/=.
+by apply eq_bigr=>i _; rewrite !adjmxM !adjmx_tens !adjmx_delta !adjmx1 mulmxA.
+Qed.
+
+Lemma ptrace1_conj m n p (A: 'M[R]_(m * n, m * p)) : 
+  ptrace1 (A^*m) = (ptrace1 A)^*m.
+Proof. by rewrite !conjmxAT ptrace1_tr ptrace1_adj. Qed.
+
+Lemma ptrace2_adj m n p (A: 'M[R]_(m * n, p * n)) : 
+  ptrace2 (A^*t) = (ptrace2 A)^*t.
+Proof. by rewrite !ptrace2E1 -mxswap_adj ptrace1_adj. Qed.
+
+Lemma ptrace2_conj m n p (A: 'M[R]_(m * n, p * n)) : 
+  ptrace2 (A^*m) = (ptrace2 A)^*m.
+Proof. by rewrite !conjmxAT ptrace2_tr ptrace2_adj. Qed.
+
+End MxPTraceAdjConj.
 
 Section MxCast.
 Variable (R: numClosedFieldType).
@@ -1136,8 +1186,9 @@ Qed.
 Lemma unitarymxK m n  (U : 'M[C]_(m,n)) : U \is unitarymx -> U *m U ^*t = 1%:M.
 Proof. by move/unitarymxP. Qed.
 
-Lemma unitarymxKV m  (U : 'M[C]_m) : U \is unitarymx -> U ^*t *m U = 1%:M.
-Proof. by move/unitarymxPV. Qed.
+Lemma unitarymxKV m n (U : 'M[C]_(m,n)) :
+  U \is unitarymx -> m = n -> U ^*t *m U = 1%:M.
+Proof. by move=>+Pmn; case: n / Pmn U=>U /unitarymxPV. Qed.
 
 Lemma row_unitarymx m n (M : 'M[C]_(m, n)) i :
   M \is unitarymx -> row i M \is unitarymx.
@@ -1271,7 +1322,7 @@ End EigenDecomposition.
 Section SPredMxDef.
 Context {R : numClosedFieldType} (n : nat).
 
-Definition hermmx := (@sesqui R n (false, Num.conj_op)).
+Definition hermmx := (@sesqui R n (false, (GRing.RMorphism.clone _ _ Num.conj_op _))).
 Fact hermmx_key : pred_key hermmx. Proof. by []. Qed.
 Canonical hermmx_keyed := KeyedQualifier hermmx_key.
 
@@ -1298,7 +1349,7 @@ Canonical diagmx_keyed := KeyedQualifier diagmx_key.
 
 Lemma diagmxP (A : 'M[R]_n) :
   reflect (forall i j, (i != j) -> A i j = 0) (A \is diagmx).
-Proof. by apply is_diag_mxP. Qed.
+Proof. by apply: is_diag_mxP. Qed.
 
 Definition psdmx :=
   [qualify A : 'M[R]_n | (A \is hermmx) && ((spectral_diag A) \is a nnegmx)].
@@ -1306,7 +1357,7 @@ Fact psdmx_key : pred_key psdmx. Proof. by []. Qed.
 Canonical psdmx_keyed := KeyedQualifier psdmx_key.
 
 Lemma psdmxP (A : 'M[R]_n) : 
-  reflect ((A \is hermitian) /\ ((spectral_diag A) \is a nnegmx)) (A \is psdmx).
+  reflect ((A \is hermmx) /\ ((spectral_diag A) \is a nnegmx)) (A \is psdmx).
 Proof. by apply (iffP andP). Qed.
 
 Definition pdmx :=
@@ -1431,6 +1482,22 @@ HB.instance Definition _ := GRing.isAddClosed.Build
 End RealMxZmodClosed.
 
 (* -------------------------------------------------------------------- *)
+Section RealMxMulClosed.
+Context {R : numDomainType} (m : nat).
+
+Fact realmx_mul_closed : mulr_closed (@realmx R m m).
+Proof. split=> /=.
+- by apply/realmxP=> i j; rewrite mxE realn.
+- move=> A B /realmxP hA /realmxP hB; apply/realmxP=> i j.
+  by rewrite mxE rpred_sum //= => k _; rewrite rpredM.
+Qed.
+
+HB.instance Definition _ := GRing.isMulClosed.Build
+  ('M[R]_(m, m)) (@realmx R m m) realmx_mul_closed.
+
+End RealMxMulClosed.
+
+(* -------------------------------------------------------------------- *)
 Section RealMxDivRingClosed.
 Context {R : numDomainType} (m : nat).
 
@@ -1447,8 +1514,6 @@ Proof. split=> /=.
   - by apply/realmxP/realmx_real_adj/realmxP.
 Qed.
 
-HB.instance Definition _ := GRing.isMulClosed.Build 
-  ('M[R]_(m.+1, m.+1)) (@realmx R m.+1 m.+1) realmx_divring_closed.
 HB.instance Definition _ := GRing.isInvClosed.Build 
   ('M[R]_(m.+1, m.+1)) (@realmx R m.+1 m.+1) realmx_divring_closed.
 
@@ -1883,7 +1948,7 @@ Lemma denmx_adj (n : nat) (A : 'M[R]_n) :
   A^*t \is denmx = (A \is denmx).
 Proof.
 rewrite qualifE [RHS]qualifE psdmx_adj mxtrace_adj .
-by rewrite -subr_ge0 -conjC_ge0 rmorphB conjC1 conjCK subr_ge0.
+by rewrite -subr_ge0 -conjC_ge0 rmorphB /= conjC1 conjCK subr_ge0.
 Qed.
 
 Lemma psdmx_conj (n : nat) (A : 'M[R]_n) :
@@ -3566,7 +3631,7 @@ Proof.
 rewrite -{3}(conjCK 'i) -rmorphM -rmorphD conjCi !mulrA mulrN -!expr2 sqrrN.
 by rewrite  !sqrCi opprK !mulNr !mul1r -mulrDl -mulrBl opprB [a-_]addrC 
   [_+(b^*- _)]addrC !addrA addrK addrNK -!mulr2n -(mulr_natr a) mulfK
-  ?pnatr_eq0// -(mulr_natr b^*) mulfK ?pnatr_eq0// conjCK.
+  ?pnatr_eq0// -(mulr_natr b^*) mulfK ?pnatr_eq0// /= conjCK.
 Qed.
 
 Lemma mx_herm_decomp m (M : 'M[R]_m) : 
@@ -3576,7 +3641,7 @@ set M1 := \matrix_(i,j) ((M i j + (M j i)^*)/2%:R).
 set M2 := \matrix_(i,j) ((- 'i * (M i j - (M j i)^*)/2%:R)).
 exists M1. exists M2.
 do ? split. 1,2: apply/hermmxP/matrixP=>i j; rewrite /M1 /M2 !mxE 
-  !rmorphM -?conjCi ?conjCK ?conjCi 1 ?mulNr -?mulrN ?rmorphB ?rmorphD conjCK ?opprB;
+  !rmorphM -?conjCi ?conjCK ?conjCi 1 ?mulNr -?mulrN ?rmorphB ?rmorphD /= conjCK ?opprB ?rmorphN /= ?conjCi ?opprK;
   congr (_ * _). by rewrite addrC. 
 1,2: by symmetry; apply/conj_Creal; rewrite realV realn.
 apply/matrixP=>i j. rewrite !mxE. by move: (reim_decomp (M i j) (M j i))=>[ <-].
@@ -3666,3 +3731,94 @@ by rewrite mulfVK// gt_eqF.
 Qed.
 
 End DecPsdmx.
+
+
+(* Row-vector component notation used by the qframe additions. *)
+Notation "v ``_ i" := (v ord0 i)
+  (at level 3, i at level 2, left associativity) : ring_scope.
+
+Section MatrixDotExtra.
+Variable (C : numClosedFieldType).
+Lemma dotmx_adj n (u v : 'rV[C]_n) :
+  (dotmx u v)^* = dotmx v u.
+Proof. by rewrite !dotmxE -!adjmxE -{1}[u]adjmxK -adjmxM !mxE conjCK. Qed.
+
+Lemma dotmx_eqP n (u v : 'rV[C]_n) :
+  dotmx u u + dotmx v v = dotmx u v + dotmx v u -> u = v.
+Proof.
+move=>/eqP; rewrite !dotmxE !mxE -!big_split/= -subr_eq0 raddf_sum/= -big_split/=.
+rewrite (eq_bigr (fun i => `|u``_i - v``_i| ^+ 2)).
+  move=>i _; rewrite normCK !mxE opprD addrACA -!mulrBr mulrBl -raddfB; f_equal.
+  by rewrite raddfB !mulrBr opprB.
+rewrite psumr_eq0; first by move=>i _; rewrite exprn_ge0.
+move=>/allP P; apply/matrixP=>i j.
+move: (P j)=>/(_ (mem_index_enum _))/implyP/(_ isT).
+rewrite expf_eq0/= normr_eq0 subr_eq0=>/eqP H.
+by rewrite (ord1 i).
+Qed.
+End MatrixDotExtra.
+
+Notation ltevD2 := ltev_add2.
+Notation lev_ltD := lev_lt_add.
+Notation ltv_leD := ltv_le_add.
+Notation ltvD2l := ltv_add2l.
+Notation ltvD2r := ltv_add2r.
+Notation ltvDr := ltv_addr.
+Notation lev_wpDl := lev_paddl.
+Notation ltv_pwDl := ltv_spaddl.
+Notation ltv_pDl := ltv_spsaddl.
+Notation ltv_wnDl := ltv_naddl.
+Notation ltv_nwDl := ltv_snaddl.
+Notation ltv_nDl := ltv_snsaddl.
+Notation ltv_pwDr := ltv_spaddr.
+Notation ltv_pDr := ltv_spsaddr.
+Notation lev_wnDr := lev_naddr.
+Notation ltv_wnDr := ltv_naddr.
+Notation ltv_nwDr := ltv_snaddr.
+Notation ltv_nDr := ltv_snsaddr.
+Notation ltevNl := ltev_oppl.
+Notation ltevNr := ltev_oppr.
+Notation ltvNr := ltv_oppr.
+Notation ltevBDr := ltev_sub_addr.
+Notation levBDl := lev_sub_addl.
+Notation levBDr := lev_sub_addr.
+Notation ltvBDl := ltv_sub_addl.
+Notation ltvBDr := ltv_sub_addr.
+Notation lev_ltB := lev_lt_sub.
+Notation ltv_leB := ltv_le_sub.
+Notation ltvB := ltv_sub.
+Notation cpvD := cpv_add.
+Notation gevDl := gev_addl.
+Notation gevDr := gev_addr.
+Notation gtvDl := gtv_addl.
+Notation gtvDr := gtv_addr.
+Notation diag_mx_psd := diagmx_nnegmx_psd.
+
+Section SpectralDiagonalExtra.
+Variable (R : numClosedFieldType).
+Lemma mulKtVmx [m1 m2 n : nat] (A : 'M[R]_(n, m1)) [B : 'M_(m2, n)] :
+  B \is unitarymx -> m2 = n -> B ^*t *m B *m A = A.
+Proof. by move=>PB E; subst m2; rewrite unitarymxKV// mul1mx. Qed.
+Lemma multVKmx [n m1 m2 : nat] (A : 'M[R]_(n, m1)) [B : 'M_(n, m2)] :
+  B \is unitarymx -> B *m B ^*t *m A = A.
+Proof. by move=>/unitarymxP=>->; rewrite mul1mx. Qed.
+Lemma unitarymx_spectral_diag m (U : 'M[R]_m) : 
+  U \is unitarymx -> forall i, `|spectral_diag U 0 i| = 1.
+Proof.
+move=>PU i; move: {+}PU {+}PU=>/unitarymx_normal/eigen_dec + /unitarymxPV.
+move=>{1 2}->; rewrite !adjmxM !mulmxA adjmxK mulmxKtV//.
+rewrite mulmxUC// -mulmxA mulUmx// mul1mx [RHS]unitarymxKV//.
+move=>/matrixP/(_ i i)/eqP; 
+by rewrite mul_mx_diag !mxE eqxx mulr1n -normCKC sqrp_eq1// =>/eqP.
+Qed.
+
+Lemma hermmx_spectral_diag m (U : 'M[R]_m) : 
+  U \is hermmx -> spectral_diag U \is a realmx.
+Proof.
+move=>PU; move: {+}PU {+}PU=>/hermmx_normal/eigen_dec + /hermmxP.
+move=>{1 2}->; rewrite !adjmxM !mulmxA adjmxK mulmxUC// mulUmx//.
+rewrite !mulmxA mulmxKtV// mulKtVmx// => P.
+apply/realmxP=>i j; move: P=>/matrixP/(_ j j)/esym/eqP; 
+by rewrite !mxE CrealE eqxx mulr1n ord1.
+Qed.
+End SpectralDiagonalExtra.

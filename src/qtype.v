@@ -1,15 +1,13 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra finmap finalg.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.classical Require Import boolp classical_sets.
-From mathcomp.analysis Require Import reals exp trigo normedtype derive topology.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect finalg all_algebra sesquilinear.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
 From mathcomp.real_closed Require Import mxtens.
-
-Require Import mcextra mcaextra hermitian.
-Require Import mxpred extnum ctopology quantum inhabited.
-
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets.
+From mathcomp.analysis Require Import exp trigo normedtype derive topology.
+Require Import mcextra mcaextra hermitian mxpred extnum ctopology lfpred quantum
+  inhabited.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 Import VectorInternalTheory.
 Import numFieldNormedType.Exports.
@@ -79,7 +77,7 @@ Lemma eqbTF : (true == false) = false. Proof. by []. Qed.
 Lemma eqbFT : (false == true) = false. Proof. by []. Qed.
 Definition simpb := (eqbbb, eqbTF, eqbFT, andbT, andbF, orbT, orbF).
 Definition simp01 := (mulr0, mul0r, subr0, sub0r, addr0, add0r, 
-  mulr1, mul1r, oppr0, expr1, expr0, expr0z, expr1z, eqxx).
+  mulr1, mul1r, oppr0, expr1, expr0, expr0z, expr1z, eqxx, conjC0, conjC1).
 
 Lemma ffunfb_eq (f g : bool -> bool -> C) :
     [/\ f true true = g true true , f true false = g true false , 
@@ -257,8 +255,8 @@ Definition phstate (r : R) : ('Hs bool) :=
 Notation "''ph' r" := (phstate r) (at level 2, format "''ph'  r").
 Lemma phstate_ns r : [<'ph r; 'ph r>] == 1%:R.
 Proof.
-by rude_bmx; rewrite !divc_simp conjCc -expipNC -expipD addNr 
-  expip0 mul1r -mulr2n -mulr_natr mulVf.
+by rude_bmx; rewrite !divc_simp -expipNC -expipD addNr 
+  expip0 mul1r split21.
 Qed.
 HB.instance Definition _ (r : R) :=
   isNormalState.Build ('Hs bool) (phstate r) (eqP (@phstate_ns r)).
@@ -269,7 +267,7 @@ Proof. by rude_bmx=>//; rewrite mulrC. Qed.
 Lemma dotp_phcb (r : R) b : [< 'ph r ; ''b >] = (sqrtC 2%:R)^-1 * expip (2%:R * b%:R * (-r)).
 Proof.
 rude_bmx; case: b=>/=; rewrite ?mulr0 !divc_simp ?mul0r ?add0r ?expip0//.
-by rewrite !mulr1 addr0 conjCc -expipNC mulrN.
+by rewrite !mulr1 addr0 -expipNC mulrN.
 Qed.
 Lemma dotp_phcb0 r : [< 'ph r ; '0 >] = ((sqrtC 2%:R)^-1)%R.
 Proof. by rewrite dotp_phcb mulr0 mul0r expip0 mulr1. Qed.
@@ -277,7 +275,7 @@ Lemma dotp_phcb1 r : [< 'ph r ; '1 >] = (sqrtC 2%:R)^-1 * (expip (2%:R * (-r))).
 Proof. by rewrite dotp_phcb mulr1. Qed.
 
 Lemma dotp_cbph b (r : R) : [< ''b ; 'ph r >] = (sqrtC 2%:R)^-1 * expip (2%:R * b%:R * r).
-Proof. by rewrite -conj_dotp dotp_phcb !divc_simp conjCc -expipNC mulrN opprK. Qed.
+Proof. by rewrite -conj_dotp dotp_phcb !divc_simp -expipNC mulrN opprK. Qed.
 Lemma dotp_cb0ph r : [< '0; 'ph r >] = ((sqrtC 2%:R)^-1)%R.
 Proof. by rewrite dotp_cbph mulr0 mul0r expip0 mulr1. Qed.
 Lemma dotp_cb1ph r : [< '1; 'ph r >] = (sqrtC 2%:R)^-1 * (expip (2%:R * r)).
@@ -293,7 +291,7 @@ Lemma FormGateE (U : chsType) x y (f : 'End(U)) :
 Proof. by []. Qed.
 Lemma FormGate_unitary (U : chsType) x y (f : 'FU(U)) :
   x^+2 + y^+2 = 1 -> f^A = f -> FormGate x y f \is unitarylf.
-move=>Pxy Pf. apply/unitarylfP; rewrite /FormGate !linearB/= !linearBl !linearBr/=.
+move=>Pxy Pf. apply/unitarylfP; rewrite /FormGate [(_ - _)^A]linearB/= !linearBl !linearBr/=.
 rewrite !adjfZ !adjf1 -!comp_lfunZl -!comp_lfunZr !comp_lfun1l comp_lfun1r.
 rewrite unitaryf_form Pf !scalerA !conjcM !conjC_real [_ * ('i * _)]mulrC opprB.
 by rewrite conjCi -!scaleNr addrACA -!scalerDl !mulNr addrN mulrACA -!rmorphM/= 
@@ -351,9 +349,10 @@ all: by rewrite -sinD -mulrDr -mulrDl.
 Qed.
 Lemma RxGate_adj r : (RxGate r)^A = RxGate (-r).
 Proof.
-rewrite /RxGate; rude_bmx; rewrite !simp_muli (cosp.unlock,sinp.unlock).
+rewrite /RxGate; rude_bmx; rewrite ?rmorphN ?rmorphM ?rmorphN/=
+  ?conjC_real !simp_muli (cosp.unlock,sinp.unlock).
 1,4: by rewrite mulrN cosN.
-all: by rewrite -[RHS]mulNr -realcN mulrN sinN.
+all: by rewrite -[RHS]mulNr -realcN mulrN sinN opprK.
 Qed.
 Lemma RxGate0 : RxGate 0 = \1.
 Proof.
@@ -369,7 +368,8 @@ all: by rewrite -sinD -mulrDr -mulrDl.
 Qed.
 Lemma RyGate_adj r : (RyGate r)^A = RyGate (-r).
 Proof.
-rewrite /RyGate; rude_bmx; rewrite !simp_muli (cosp.unlock, sinp.unlock).
+rewrite /RyGate; rude_bmx; rewrite ?rmorphN ?rmorphM ?rmorphN/=
+  ?conjC_real !simp_muli (cosp.unlock, sinp.unlock).
 all: by rewrite mulrN ?sinN ?cosN// -?realcN// opprK.
 Qed.
 Lemma RzGateD (r1 r2 : R) : (RzGate r1) \o (RzGate r2) = RzGate (r1 + r2).
@@ -381,8 +381,9 @@ all: by rewrite addrC -!real2c cosp.unlock sinp.unlock -cosD -mulrDr.
 Qed.
 Lemma RzGate_adj r : (RzGate r)^A = RzGate (-r).
 Proof.
-rewrite /RzGate; rude_bmx; rewrite !simp_muli// cosp.unlock sinp.unlock.
-all: by simpc; rewrite ?mulrN sinN cosN// opprK.
+rewrite /RzGate [(_ - _)^A]linearB/= !adjfZ adjf1 PauliZ_adj !conjcM !conjC_real conjCi.
+rewrite cosp.unlock sinp.unlock !mulNr !mulrN cosN sinN realcN mulrN.
+by rewrite ?scaleNr ?scalerN ?opprK.
 Qed.
 
 Lemma sumbtv_out : [> '0 ; '0 <] + [> '1 ; '1 <] = \1.
@@ -397,7 +398,7 @@ Proof. by []. Qed.
 Lemma BMultiplexer_unitary (U V : 'FU('Hs bool)) :
   BMultiplexer U V \is unitarylf.
 Proof.
-apply/unitarylfP; rewrite /BMultiplexer raddfD/= !tentf_adj.
+apply/unitarylfP; rewrite /BMultiplexer [(_ + _)^A]raddfD/= !tentf_adj.
 rewrite !adj_outp linearDl/= !linearDr/= !tentf_comp !outp_comp.
 rewrite !onb_dot/= !scale0r !ten0tf !scale1r !unitaryf_form addr0 add0r.
 by rewrite -linearDl/= sumbtv_out tentf11.
@@ -500,7 +501,7 @@ Proof.
 pose U := \sum_i [> ponb_ext g i ; ponb_ext f i<].
 have UU: U \is unitarylf.
 apply/unitarylfP; rewrite /U linear_sumr/= -(sumonb_out (ponb_ext f)).
-by apply eq_bigr=>i _; rewrite linear_sum linear_suml/= (bigD1 i)//= big1=>[j/negPf nj|];
+by apply eq_bigr=>i _; rewrite linear_sum linear_sumlz/= (bigD1 i)//= big1=>[j/negPf nj|];
 rewrite adj_outp outp_comp onb_dot ?nj ?scale0r// eqxx scale1r addr0.
 exists (UnitaryLf_Build UU)=>i/=.
 rewrite /U sum_lfunE (bigD1 (inl i))//= big1=>[j/negPf nj|];
@@ -517,14 +518,14 @@ Section VUnitary.
 Variable (H : chsType).
 
 Definition ponb1_fun (u : H) := (fun i : 'I_1 => u).
-Lemma ponb1_ponb (u : 'NS(H)) i j : [< ponb1_fun u i ; ponb1_fun u j >] = (i == j)%:R.
+Lemma ponb1_ponb (u : 'NS(H)) i j : [< ponb1_fun (NormalState.sort u) i ; ponb1_fun (NormalState.sort u) j >] = (i == j)%:R.
 Proof. by rewrite /ponb1_fun ns_dot !ord1 eqxx. Qed.
 HB.instance Definition _ (u : 'NS(H)) :=
-  isPONB.Build H 'I_1 (ponb1_fun u) (@ponb1_ponb u).
-Definition VUnitary (u v : 'NS(H)) := PUnitary (ponb1_fun u) (ponb1_fun v).
-Lemma VUnitaryE (u v : 'NS(H)) : @VUnitary u v (u : H) = v :> H.
-Proof. by move: (PUnitaryE (ponb1_fun u) (ponb1_fun v))=>/(_ ord0). Qed.
-Lemma VUnitaryEV (u v : 'NS(H)) : (@VUnitary u v)^A (v : H) = u :> H.
+  isPONB.Build H 'I_1 (ponb1_fun (NormalState.sort u)) (@ponb1_ponb u).
+Definition VUnitary (u v : 'NS(H)) := PUnitary (ponb1_fun (NormalState.sort u)) (ponb1_fun (NormalState.sort v)).
+Lemma VUnitaryE (u v : 'NS(H)) : @VUnitary u v (NormalState.sort u) = NormalState.sort v.
+Proof. by move: (PUnitaryE (ponb1_fun (NormalState.sort u)) (ponb1_fun (NormalState.sort v)))=>/(_ ord0). Qed.
+Lemma VUnitaryEV (u v : 'NS(H)) : (@VUnitary u v)^A (NormalState.sort v) = NormalState.sort u.
 Proof. by rewrite -(VUnitaryE u) -comp_lfunE unitaryf_form lfunE. Qed.
 End VUnitary.
 
@@ -547,7 +548,7 @@ Lemma uniformtvE T :
 Proof. by rewrite [uniformtv]unlock. Qed.
 Lemma uniformtv_ns T : [< uniformtv T ; uniformtv T >] == 1%:R.
 Proof.
-apply/eqP; rewrite uniformtvE linearZl_LR linearZr/= linear_suml/=.
+apply/eqP; rewrite uniformtvE linearZl_LR linearZr/= linear_sumlz/=.
 rewrite (eq_bigr (fun _=>1%:R))=>[i _|].
 by rewrite linear_sum/= (bigD1 i)//= big1=>[j/negPf nj|];
    rewrite onb_dot ?eqxx ?addr0// eq_sym nj.
@@ -560,7 +561,7 @@ Global Arguments uniformtv {T}.
 
 Lemma dotp_uniformtvcb T (i : T) : [< uniformtv ; ''i >] = (sqrtC #|T|%:R)^-1.
 Proof.
-rewrite uniformtvE linearZl_LR linear_suml/= (bigD1 i)//= big1=>[j/negPf nj|];
+rewrite uniformtvE linearZl_LR linear_sumlz/= (bigD1 i)//= big1=>[j/negPf nj|];
 by rewrite onb_dot ?nj// eqxx addr0 mulr1 !divc_simp.
 Qed.
 Lemma uniformtv_bool : uniformtv = '+.
@@ -576,7 +577,7 @@ Lemma Multiplexer_unitary T1 T2 (f : T1 -> 'FU('Hs T2)) :
   Multiplexer f \is unitarylf.
 Proof.
 apply/unitarylfP; rewrite MultiplexerE -tentf11 -[in RHS](sumonb_out (t2tv)).
-rewrite linear_sum/= !linear_suml/=; apply eq_bigr=>i _.
+rewrite [(_)^A]linear_sum/= !linear_sumlz/=; apply eq_bigr=>i _.
 rewrite tentf_adj adj_outp linear_sumr/= (bigD1 i)//= big1=>[j/negPf nj|];
 rewrite tentf_comp outp_comp onb_dot 1?eq_sym ?nj ?scale0r ?ten0tf//.
 by rewrite eqxx scale1r unitaryf_form addr0.
@@ -635,7 +636,7 @@ Lemma QFTvE n t : @QFTv n t =
 Proof. by rewrite [@QFTv]unlock. Qed.
 Lemma QFTv_onb n i j : [<@QFTv n i ; @QFTv n j >] = (i == j)%:R.
 Proof.
-rewrite !QFTvE linearZl_LR/= linearZr/= linear_suml/=.
+rewrite !QFTvE linearZl_LR/= linearZr/= linear_sumlz/=.
 rewrite (eq_bigr (fun i0 : 'I_n.+1=>expip (2%:R * (j%:R - i%:R) * i0%:R / n.+1%:R)))=>[k _|].
 rewrite linear_sumr (bigD1 k)//= big1=>[l/negPf nl|];
 by rewrite linearZl_LR/= linearZr/= onb_dot 1?eq_sym ?nl ?mulr0// eqxx mulr1 addr0 
@@ -659,7 +660,7 @@ Lemma QFTE n : @QFT n = \sum_i [> QFTv i ; ''i<].
 Proof. by rewrite [@QFT]unlock. Qed.
 Lemma QFT_unitary n : @QFT n \is unitarylf.
 Proof.
-apply/unitarylfP; rewrite QFTE -(sumonb_out t2tv) !linear_sum/= linear_suml/=.
+apply/unitarylfP; rewrite QFTE -(sumonb_out t2tv) [(_)^A]linear_sum/= linear_sumlz/=.
 apply eq_bigr=>i _; rewrite adj_outp linear_sumr/= (bigD1 i)//= big1=>[j/negPf nj|];
 by rewrite outp_comp onb_dot 1?eq_sym ?nj ?scale0r// eqxx scale1r addr0.
 Qed.
@@ -786,6 +787,7 @@ rewrite {1}t2tv_dffun tentv_dffun_dot -[in RHS]conj_dotp dotp_uniformtvcb.
 under eq_bigr do rewrite -conj_dotp dotp_uniformtvcb.
 rewrite -rmorph_prod card_dep_ffun foldrE big_map big_enum; f_equal.
 rewrite -invf_prod -sqrt_prod -?natr_prod =>[? _ //|]; do 3 f_equal.
+by [].
 Qed.
 
 Lemma uniformtv_ffun (F : finType) (T : ihbFinType)  :
@@ -797,7 +799,7 @@ End UniformState.
 Section UniformTransformation.
 Variable (T : ihbFinType).
 
-Definition uniformtf := VUnitary ''(witness T) uniformtv.
+Definition uniformtf := VUnitary [NS of ''(witness T)] [NS of uniformtv].
 Lemma uniformtfE : uniformtf ''(witness T) = uniformtv.
 Proof. by rewrite VUnitaryE. Qed.
 Lemma uniformtfEV : uniformtf^A uniformtv = ''(witness T).
@@ -828,11 +830,11 @@ Qed.
 
 Lemma bitstr_cons x (s : seq bool) : 
   bitstr2rat (x :: s) = x%:R / 2%:R + (bitstr2rat s) / 2%:R .
-Proof. by rewrite unlock. Qed.
+Proof. by rewrite [bitstr2rat]unlock. Qed.
 Lemma bitstr_rcons x (s : seq bool) :
   bitstr2rat (rcons s x) = bitstr2rat s + x%:R / 2%:R ^+ (size s).+1.
 Proof.
-rewrite unlock; elim: s=>[|y r IH]/=; first by rewrite mul0r addr0 add0r expr1.
+rewrite [bitstr2rat]unlock; elim: s=>[|y r IH]/=; first by rewrite mul0r addr0 add0r expr1.
 by rewrite IH mulrDl addrA -mulrA -invfM !exprSr.
 Qed.
 
@@ -861,7 +863,7 @@ Qed.
 Lemma bitstr2rat_nat (bs : seq bool) :
   bitstr2rat bs = (bseq2nat bs)%:R / 2%:R ^+ (size bs).
 Proof.
-elim: bs=>[|x bs IH]; first by rewrite unlock /bseq2nat/= mul0r.
+elim: bs=>[|x bs IH]; first by rewrite [bitstr2rat]unlock /bseq2nat/= mul0r.
 rewrite bitstr_cons bseq2nat_cons IH/= natrD mulrDl exprSr invfM 2!mulrA.
 do ? f_equal. by rewrite natrM natrX mulrAC mulfV ?mul1r// expf_neq0.
 Qed.
@@ -1039,11 +1041,11 @@ Variable (U : chsType) (F : finType) (onb : 'ONB(F;U)) (d : F -> R).
 Local Notation expmxip := (@expmxip U F onb d).
 (* e ^ i * pi * A * t *)
 Lemma expmxipE t : expmxip t = \sum_i expip (d i * t) *: [> onb i ; onb i <].
-Proof. by rewrite unlock. Qed.
+Proof. by rewrite expmxip.unlock. Qed.
 Lemma expmxip_unitary t : expmxip t \is unitarylf.
 Proof. 
 apply/unitarylfP; rewrite -(sumonb_out onb) expmxipE !linear_sumr/=.
-apply eq_bigr=>i _. rewrite linear_sum/= linear_suml/= (bigD1 i)//= big1=>[j/negPf nj|];
+apply eq_bigr=>i _. rewrite [(_)^A]linear_sum/= linear_sumlz/= (bigD1 i)//= big1=>[j/negPf nj|];
 rewrite adjfZ adj_outp -comp_lfunZl -comp_lfunZr outp_comp onb_dot ?nj ?scale0r ?scaler0//.
 by rewrite eqxx scale1r addr0 scalerA -expipNC -expipD addNr expip0 scale1r.
 Qed.
@@ -1066,7 +1068,7 @@ Variable (V : chsType).
 
 Lemma explf_unitary (U : 'FU(V)) n : U%:VF ^+ n \is unitarylf.
 Proof.
-elim: n=>[|n /unitarylfP IH]; first by rewrite expr0 is_unitarylf.
+elim: n=>[|n /unitarylfP IH]; first by rewrite expr0; exact: unitarylf1.
 by apply/unitarylfP; rewrite exprS adjf_comp comp_lfunA comp_lfunACA unitaryf_form comp_lfun1r.
 Qed.
 HB.instance Definition _ (U : 'FU(V)) n :=

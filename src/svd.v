@@ -1,12 +1,10 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra perm fingroup.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.classical Require Import boolp.
+From mathcomp Require Import all_ssreflect perm fingroup all_algebra
+  sesquilinear spectral.
 From mathcomp.real_closed Require Import mxtens.
-Require Import notation mcaextra mcextra spectral mxpred.
+From mathcomp.classical Require Import boolp.
+Require Import mcaextra mcextra mxpred.
 
-(* -------------------------------------------------------------------- *)
 Set   Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -16,7 +14,6 @@ Unset SsrOldRewriteGoalsOrder.
 Local Open Scope ring_scope.
 
 Import Order.Theory GRing.Theory Num.Theory Num.Def.
-
 
 (******************************************************************************)
 (*                      Singular Value Decomposition (SVD)                    *)
@@ -164,7 +161,7 @@ by move=>k /negPf nki; rewrite !mxE eq_sym nki mulr0n mul0r.
 by case E: (i == j); rewrite ?eqxx ?mulr1n ?mulr0n ?addr0 ?mulr0.
 Qed.
 
-Lemma expmx_diag n (A: 'rV[R]_n.+1) k : (diag_mx A) ^+ k = diag_mx (A .^+ k).
+Lemma expmx_diag n (A: 'rV[R]_n) k : (diag_mx A) ^+ k = diag_mx (A .^+ k).
 Proof. 
 elim: k=>[|k IH]; first by rewrite expr0 dexpmx0 diag_const_mx.
 by rewrite exprS IH /GRing.mul/= diag_mx_dmul dexpmxS.
@@ -284,7 +281,7 @@ Qed.
 (* sort row vector for total order *)
 
 Section sortvect.
-Variable (disp : unit) (R : porderType disp) (n: nat).
+Variable (disp : Order.disp_t) (R : porderType disp) (n: nat).
 Implicit Type (v : 'rV[R]_n).
 
 Local Close Scope ring_scope.
@@ -512,7 +509,7 @@ End sortvect.
 Arguments rv_nincr {disp R n}.
 Arguments rv_cmp {disp R n}.
 
-Lemma total_rv_cmp (disp : unit) (R : orderType disp) m (v : 'rV[R]_m) : v \is rv_cmp.
+Lemma total_rv_cmp (disp : Order.disp_t) (R : orderType disp) m (v : 'rV[R]_m) : v \is rv_cmp.
 Proof. by apply/rv_cmpP=>i j. Qed.
 (* add it as a hint if R is orderType, but don't set it as global hint *)
 (* since if R is not orderType, it is very slow *)
@@ -960,7 +957,7 @@ rewrite big_split_ord/= [X in _ + X]big1=>[j|P3].
 by destruct i=>/= P3; move: (leq_trans (leq_addr _ _) P3); rewrite leqNgt i.
 move: {+}P3; rewrite (bigD1 i)//= big1=>[j|P5].
 rewrite andbC -ltn_neqAle=>P4; move: (Ur i j).
-rewrite !P1 P3 addr0 linear_suml/= (bigD1 j)/=; first by apply ltnW.
+rewrite !P1 P3 addr0 linear_sumlz/= (bigD1 j)/=; first by apply ltnW.
 rewrite big1=>[k /andP[_ /negPf nkj]|].
 1,2: rewrite linearZl_LR/= (Hi _ P4) PA eq_lshift ?nkj ?mulr0// eqxx mulr1 addr0 
 -(inj_eq (@ord_inj _)) (gtn_eqF P4)=>->. by rewrite scale0r.
@@ -988,7 +985,7 @@ have P7 i0 : u_ i0 *m row i0 (schmidt A) = u_ i0 0 0 *: row i0 (schmidt A)
 under eq_bigr do rewrite P7; move=>P6.
 have P8: forall j : 'I_p, (j < i)%N -> u_ j 0 0 = 0.
   move=>j ltji; move: (P3 i j).
-  rewrite P6 Hi// linear_suml/= (bigD1 j)/=; first by apply ltnW.
+  rewrite P6 Hi// linear_sumlz/= (bigD1 j)/=; first by apply ltnW.
   rewrite big1; first move=>k /andP[_ /negPf nkj].
   1,2: rewrite linearZl_LR linearZr_LR /= PA ?nkj ?mulr0// ?PA eqxx mulr1 addr0. 
   case: eqP=>[E|/eqP E /eqP]; first by move: ltji; rewrite E ltnn.
@@ -2165,15 +2162,15 @@ have Pa_ge0 x i : 0 <= a x i.
     move: (svds_d_svd_diag x)=>/svd_diagP/(_ (nlift ord_max j))[] _ /(_ (nlift 0 j)).
     by apply; rewrite lift_max lift0.
   by rewrite frcons_max subr0.
-rewrite !Pa linear_suml/=.
-under eq_bigr do rewrite linear_suml/= !linear_sumr/=.
+rewrite !Pa linear_sumlz/=.
+under eq_bigr do rewrite linear_sumlz/= !linear_sumr/=.
 rewrite pair_big/= linear_sum/=.
 under eq_bigr do rewrite -!scalemxAl -!scalemxAr scalerA linearZ/=.
 have -> : \sum_(i < m.+1) svds_d A 0 i * svds_d B 0 i = 
           \sum_i (a A i.1) * (a B i.2) * \tr(P i.1 *m P i.2).
   transitivity (\tr (diag_mx (svds_d A) *m diag_mx (svds_d B))).
     by rewrite mul_mx_diag /mxtrace; apply eq_bigr=>/= i _; rewrite !mxE eqxx mulr1n.
-  rewrite !Pa pair_bigV linear_suml/= linear_sum; apply eq_bigr=>i _ /=.
+  rewrite !Pa pair_bigV linear_sumlz/= linear_sum; apply eq_bigr=>i _ /=.
   rewrite linear_sumr linear_sum; apply eq_bigr =>j _ /=.
   by rewrite -scalemxAl -scalemxAr scalerA linearZ.
 apply/(le_trans (ler_norm_sum _ _ _))/ler_sum=>[[i j]] _ /=.
@@ -2425,11 +2422,12 @@ move=>/eigen_dec; rewrite /eigenmx adjmxK => PA.
 move: (spectral_unique PU PD)=>[s] Ps.
 move: PA. rewrite mapf_mx.unlock -Ps map_col_perm !diag_perm -{1}PD.
 rewrite mulmxU// -!mulmxA -mulUmx// -mulUCmx// => P1.
-rewrite mulmxA mulmxU// -!mulmxA -mulUmx// -mulUCmx//.
+rewrite adjmxK -mulUCmx//.
 rewrite !mulmxA [RHS]mulmxACA -[RHS]mulmxA; apply/test2.
   apply/unitarymx_mulmx_closed; first apply/unitarymx_mulmx_closed=>[|//=].
   1,2: by rewrite adjmx_unitary.
-by move: P1; rewrite !mulmxA.
+have P2 := congr1 (fun M => (perm_mx s)^*t *m M *m U^*t) P1.
+by move: P2; rewrite !mulmxA mulmxtVK// unitarymxKV// mul1mx.
 Qed.
 
 Lemma mapf_mx_comp f1 f2 A : mapf_mx f1 (mapf_mx f2 A) = mapf_mx (f1 \o f2) A.
@@ -2538,7 +2536,7 @@ End mapf_mx.
 (* Courant-Fischer theorem for svd decomposition *)
 Section Courant_Fischer.
 Variable (C : numClosedFieldType).
-Import VectorInternalTheory.
+
 
 Theorem svd_minmax_ub m n (A : 'M[C]_(m,n)) (k : nat) (P : 'M_(k,n)) :
   exists x : 'cV_n, (P *m x = 0) /\ 
@@ -2548,7 +2546,7 @@ have [Pk|] := boolP (k < minn m n)%N; last first.
   rewrite -leqNgt=>Pk; exists 0; rewrite !mulmx0 normv0 mul0r svd_f_eq0//.
   by apply/(leq_trans _ Pk)/rank_leq_min.
 have P1 : (\rank P <= k)%N by apply rank_leq_row.
-pose Q := (ortho (@conjCfun C) 1%:M P).
+pose Q := (ortho (@conjC C) 1%:M P).
 have Q1 : ((n - k) <= \rank Q)%N by rewrite rank_ortho leq_sub2l.
 have c1 : (k.+1 <= n)%N by apply/(leq_trans Pk)/geq_minr.  
 pose Vk := \matrix_(i < k.+1, j < n) (svd_v A)^*t (widen_ord c1 i) j.
@@ -2621,7 +2619,7 @@ Proof.
 case: n A k P=>// n A k P _.
 have c1 : (k + (rev_ord k).+1 = n.+1)%N by rewrite addnS -addSn addnC/= subnK.
 have P1 : (\rank P <= rev_ord k)%N by apply rank_leq_row.
-pose Q := (ortho (@conjCfun C) 1%:M P).
+pose Q := (ortho (@conjC C) 1%:M P).
 have Q1 : (k.+1 <= \rank Q)%N.
   by rewrite rank_ortho ltn_subRL -{5}c1 addnC ltn_add2l ltnS.
 pose Vk := dsubmx (castmx (esym c1, erefl) ((svd_v A)^*t)).
@@ -3095,3 +3093,128 @@ HB.instance Definition _ m n := isBRegVOrder.Build C
   (@tensmx_eq0 m m n n) (@ptensmx_rge0 m n) (@ptensmx_lge0 n m).
 
 End mxtens_breg.
+
+
+Lemma psdmx_unitaryP (C : numClosedFieldType) n (M : 'M[C]_n) :
+  M \is unitarymx -> M \is psdmx -> M = 1%:M.
+Proof.
+move=>P1 P2.
+move: {+}P2=>/psdmxP[]/hermmx_normal/eigen_dec P3 P4.
+move: P1=>/unitarymxPV; rewrite P3.
+rewrite !adjmxM !mulmxA mulmxKtV// diag_mx_adj mulmxUC// adjmxK -mulmxA mulUmx//.
+rewrite mul1mx unitarymxKV// -{1}diag_const_mx diag_mx_dmul=>/diag_mx_inj P5.
+have ->: spectral_diag M = const_mx 1.
+  apply/matrixP=>i j; rewrite ord1 mxE.
+  move: P5=>/matrixP/(_ 0 j)/eqP; rewrite !mxE -normCKC sqrp_eq1// ger0_norm.
+  by apply/nnegmxP. by move=>/eqP.
+by rewrite diag_const_mx mulmx1 unitarymxK.
+Qed.
+
+Lemma svd_uv_psd (C : numClosedFieldType) m (A : 'M[C]_m) : A \is psdmx -> 
+  forall i, (svds_d A 0 i = 0) \/ (col i (svd_u A) = col i (svd_v A)).
+Proof.
+move=>PA.
+pose u i := row i (svd_u A)^*t.
+pose v i := row i (svd_v A)^*t.
+pose l i := svds_d A 0 i.
+have Pl i : 0 <= l i by rewrite /l; exact: svds_d_ge0.
+have Pv i j : (v i *m svd_v A) 0 j = (i == j)%:R.
+  rewrite -[svd_v A]adjmxK dot_dotmxE /v row_idem -dot_dotmxE.
+  by rewrite unitarymxK// mxE.
+have Pu i j : (u i *m svd_u A) 0 j = (i == j)%:R.
+  rewrite -[svd_u A]adjmxK dot_dotmxE /u row_idem -dot_dotmxE.
+  by rewrite unitarymxK// mxE.
+have P1 i j : l i * dotmx (u i) (v j) = l j * dotmx (v i) (u j).
+  move: (erefl ((v i) *m A *m (v j)^*t))=>/matrixP/(_ 0 0).
+  move: {+}PA=>/psdmx_herm/hermmxP{2}->.
+  rewrite [A]svdsE mulmxA -mulmxA -adjmxM mxE (bigD1 j) ?big1=>[//||/=].
+    by move=>k /negPf Pk; rewrite 3!mxE Pv eq_sym Pk conjC0 mulr0.
+  rewrite mulmxA mul_mx_diag mxE -[svd_u A]adjmxK dot_dotmxE.
+  rewrite row_idem 2!mxE Pv eqxx conjC1 mulr1 addr0 mulrC=>->.
+  rewrite !adjmxM !adjmxK !mulmxA -2!mulmxA mxE (bigD1 i) ?big1=>[//||/=].
+    by move=>k /negPf Pk; rewrite Pv eq_sym Pk mul0r.
+  rewrite Pv eqxx mul1r diag_mx_adj mul_diag_mx mxE addr0 dot_dotmxE row_idem.
+  f_equal; by rewrite mxE conj_Creal// ger0_real.
+have P2 i j : l i * dotmx (v i) (u j) = l j * dotmx (u i) (v j).
+  move: (erefl ((u i) *m A *m (u j)^*t))=>/matrixP/(_ 0 0).
+  move: {+}PA=>/psdmx_herm/hermmxP{2}->.
+  rewrite [A]svdsE !mulmxA -2!mulmxA -adjmxM mxE (bigD1 i) ?big1=>[//||/=].
+    by move=>k /negPf Pk; rewrite Pu eq_sym Pk mul0r.
+  rewrite Pu eqxx mul1r mul_diag_mx mxE addr0 adjmxM dot_dotmxE row_idem=>->.
+  rewrite !adjmxM adjmxK !mulmxA -mulmxA -adjmxM mxE (bigD1 j) ?big1=>[//||/=].
+    by move=>k /negPf Pk; rewrite 3!mxE Pu eq_sym Pk conjC0 mulr0.
+  rewrite diag_mx_adj mul_mx_diag mxE -[svd_v A]adjmxK dot_dotmxE.
+  rewrite row_idem 3!mxE Pu eqxx conjC1 addr0 mulr1 mulrC.
+  f_equal; by rewrite conj_Creal// ger0_real.
+move=>i; move: (svds_d_ge0 A 0 i).
+rewrite le_eqVlt=>/orP[/eqP|Pi]; [left=>// | right].
+pose T : {pred 'I_m} := fun j => svds_d A 0 i == svds_d A 0 j.
+pose K := #|T|.
+pose fT (i : 'I_K) : 'I_m := (enum_val i).
+pose U := \matrix_(j,k) dotmx (u (fT j)) (v (fT k)).
+have Q1 j : l (fT j) = svds_d A 0 i.
+  by move: (enum_valP j); rewrite /in_mem/==>/eqP.
+have P3 j k : l i != l k -> dotmx (u (fT j)) (v k) = 0.
+  move=>/negPf Pk; move: (P1 (fT j) k) (P2 k (fT j)).
+  rewrite !Q1=>/(f_equal (fun x => l i * x)).
+  rewrite [in RHS]mulrCA -[in RHS]dotmx_adj -[l i]conjCK -rmorphM.
+  rewrite conjCK conj_Creal ?ger0_real// =>/[swap]<-.
+  rewrite rmorphM /= dotmx_adj -/(l i) conj_Creal ?ger0_real// =>/eqP.
+  rewrite -subr_eq0 !mulrA -mulrBl mulf_eq0=>/orP[|/eqP//].
+  rewrite -!expr2 subr_eq0 eqf_sqr Pk/==>/eqP Pk1.
+  move: Pi; rewrite -/(l i) Pk1 oppr_gt0=>/(le_lt_trans (svds_d_ge0 _ _ _)).
+  by rewrite ltxx.
+have P4 j k : l i != l k -> dotmx (v (fT j)) (u k) = 0.
+  move=>/negPf Pk; move: (P2 (fT j) k) (P1 k (fT j)).
+  rewrite !Q1=>/(f_equal (fun x => l i * x)).
+  rewrite [in RHS]mulrCA -[in RHS]dotmx_adj -[l i]conjCK -rmorphM.
+  rewrite conjCK conj_Creal ?ger0_real// =>/[swap]<-.
+  rewrite rmorphM /= dotmx_adj -/(l i) conj_Creal ?ger0_real// =>/eqP.
+  rewrite -subr_eq0 !mulrA -mulrBl mulf_eq0=>/orP[|/eqP//].
+  rewrite -!expr2 subr_eq0 eqf_sqr Pk/==>/eqP Pk1.
+  move: Pi; rewrite -/(l i) Pk1 oppr_gt0=>/(le_lt_trans (svds_d_ge0 _ _ _)).
+  by rewrite ltxx.
+have UU : U \is unitarymx.
+  apply/unitarymxP/matrixP=>x y.
+  rewrite -adjmxE !mxE. under eq_bigr do rewrite !mxE dotmx_adj.
+  transitivity ((u (fT x) *m (svd_v A *m (svd_v A)^*t) *m (u (fT y))^*t) 0 0).
+    rewrite mulmxA -mulmxA -adjmxM mxE [RHS](bigID (fun k => (svds_d A)``_i == (svds_d A)``_k)).
+    rewrite -[LHS](big_enum_val (fun k => dotmx _ (v k) * dotmx (v k) _))/= -[LHS]addr0.
+    f_equal.
+      apply eq_bigr=>j _; f_equal; last rewrite -dotmx_adj 2!mxE; f_equal.
+      1,2: by rewrite -[svd_v A]adjmxK mulmx_rowcol row_idem -adj_row dot_dotmxE !row_idem.
+    rewrite big1// =>k /(P3 x) Pk.
+    by rewrite -[svd_v A]adjmxK mulmx_rowcol row_idem -adj_row dot_dotmxE !row_idem Pk mul0r.
+  move: (svd_v_unitarymx A)=>/unitarymxP; rewrite -adjmxE=>->.
+  rewrite mulmx1 dot_dotmxE !row_idem -dot_dotmxE adjmxK.
+  by move: (svd_u_unitarymx A)=>/unitarymxPV->; rewrite mxE (inj_eq enum_val_inj). 
+have UP : U \is psdmx.
+  rewrite -psdmx_adj; apply/psdmx_dot=>r.
+  pose w : 'rV_m := \sum_k (r k 0)^* *: v (fT k).
+  move: PA=>/psdmx_dot/(_ w^*t); rewrite adjmxK.
+  suff ->: \tr (w *m A *m w^*t) = l i * \tr (r^*t *m U^*t *m r).
+    by rewrite !nnegrE -(ler_pdivrMl _ _ Pi) mulr0.
+  rewrite !linear_suml/= linear_sum/= trace_mx11 -mulmxA mxE mulr_sumr.
+  apply eq_bigr=>/= j _; rewrite !mxE mulrCA !linearZl/= linearZ/=; f_equal.
+  rewrite linear_sum/= !linear_sumr/= linear_sum mulr_sumr.
+  apply eq_bigr=>k _; rewrite /= adjmxZ conjCK -scalemxAr linearZ/= mulrC mulrA; f_equal.
+  rewrite [A]svdsE !mulmxA -[(_ *m (svd_v A)^*t) *m _]mulmxA trace_mx11 mxE (bigD1 (fT k))//= big1.
+    move=>x /negPf Px; rewrite mxE mulmx_rowcol -adj_row row_idem.
+    rewrite dot_dotmxE !row_idem -dot_dotmxE adjmxK.
+    by move: (svd_v_unitarymx A)=>/unitarymxPV->; rewrite mxE Px mulr0.
+  rewrite mul_mx_diag mxE addr0 mulrAC [RHS]mulrC; f_equal;
+    last by move: (Q1 k).
+  rewrite mulmx_rowcol row_idem -[svd_u A]adjmxK -adj_row dot_dotmxE !row_idem.
+  rewrite mulmx_rowcol -adj_row row_idem dot_dotmxE !row_idem -[RHS]mulr1;
+    f_equal; first by rewrite !mxE dotmx_adj.
+  rewrite -dot_dotmxE adjmxK.
+  by move: (svd_v_unitarymx A)=>/unitarymxPV->; rewrite mxE eqxx.
+move: (psdmx_unitaryP UU UP)=>PU.
+have Pin : i \in T by rewrite /in_mem /mem//= /T.
+pose j : 'I_K := enum_rank_in Pin i.
+move: PU=>/matrixP/(_ j j); rewrite !mxE eqxx=>P5.
+rewrite -[svd_u A]adjmxK -[svd_v A]adjmxK -!adj_row; f_equal.
+suff: u (fT j) = v (fT j) by rewrite /fT/= enum_rankK_in.
+apply/dotmx_eqP; rewrite P5 -2!dot_dotmxE !unitarymxK// !mxE -dotmx_adj P5.
+by rewrite eqxx conjC1.
+Qed.

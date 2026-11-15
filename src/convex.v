@@ -1,15 +1,8 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.classical Require Import boolp classical_sets.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
-From quantum.external Require Import complex.
-(* topology and setoid has notation conflicts *)
-(* several lemma in classical_sets and finset have the same name. *)
-
-Require Import mcextra mcaextra notation.
-Import Order.TTheory GRing.Theory Num.Theory Num.Def.
+Require Import mcextra mcaextra.
+Import Order.TTheory GRing.Theory Num.Theory.
 
 (****************************************************************************)
 (*                  A simple formalization of Convex hulls                  *)
@@ -146,7 +139,7 @@ by rewrite linearZ/=; move: (projT2 (cid (Pi i)))=>[] _ ->.
 move=>[y] + <-; rewrite /conv/==>[[F][c][g][Pi1][Pi2][Pi3]Pi4].
 exists F; exists c; exists (fun i => f (g i)); do ! split=>//.
 by move=>i; rewrite inE/=; exists (g i)=>//; move: (Pi3 i); rewrite inE.
-by rewrite Pi4 linear_sum; under eq_bigr do rewrite linearZ.
+by rewrite Pi4 linear_sum; apply eq_bigr=>i _; rewrite linearZ.
 Qed.
 
 Lemma ler_conj (R : numClosedFieldType) (a b : R) :
@@ -164,16 +157,16 @@ have Pi: forall i, exists xi, S xi /\ f xi = g i.
 exists (\sum_i (c i)^* *: projT1 (cid (Pi i))).
 exists F; exists (fun i => (c i)^*); exists (fun i => projT1 (cid (Pi i))); do ! split=>//.
 by move=>i; rewrite -conjC0 -conjC1 !ler_conj.
-by rewrite -rmorph_sum Pi2 conjC1.
+by rewrite -rmorph_sum Pi2 rmorph1.
 by move=>i; rewrite inE; move: (projT2 (cid (Pi i)))=>[].
 rewrite linear_sum Pi4; apply eq_bigr=>i _.
 by rewrite linearZ/= conjCK; move: (projT2 (cid (Pi i)))=>[] _ ->.
 move=>[y] + <-; rewrite /conv/==>[[F][c][g][Pi1][Pi2][Pi3]Pi4].
 exists F; exists (fun i => (c i)^*); exists (fun i => f (g i)); do ! split=>//.
 by move=>i; rewrite -conjC0 -conjC1 !ler_conj.
-by rewrite -rmorph_sum Pi2 conjC1.
+by rewrite -rmorph_sum Pi2 rmorph1.
 by move=>i; rewrite inE/=; exists (g i)=>//; move: (Pi3 i); rewrite inE.
-by rewrite Pi4 linear_sum; under eq_bigr do rewrite linearZ.
+by rewrite Pi4 linear_sum; apply eq_bigr=>i _; rewrite linearZ.
 Qed.
 
 End ConvexLinear.
@@ -467,7 +460,7 @@ exists a=>//; exists (b \o c); first by exists b=>//; exists c.
 by rewrite comp_lfunA.
 Qed.
 
-HB.instance Definition _ := Monoid.isLaw.Build (set 'End(U)) [set \1]
+HB.instance Definition _ := bigop.Monoid.isLaw.Build (set 'End(U)) [set \1]
   set_comp set_compA set_comp1l set_comp1r.
 
 Lemma set_compxl u A : [set u] `\o` A = [set u \o i | i in A].
@@ -579,11 +572,10 @@ apply/seteqP; split.
     exists (fa i1); first by move: (Pa3 i1); rewrite inE.
     by exists (fb i2)=>//; move: (Pb3 i2); rewrite inE.
   - under eq_bigr do rewrite -scalerA comp_lfunZr comp_lfunZl.
-    rewrite Pa4 Pb4 pair_bigV/= linear_suml; apply eq_bigr=>i _.
+    rewrite Pa4 Pb4 pair_bigV/= linear_sumlz; apply eq_bigr=>i _.
     by rewrite/= linear_sumr.
 by apply/conv_le_hom/set_comp_le; apply/conv_le.
 Qed.
 
 End SetComp.
 Infix "`\o`" := set_comp (at level 50).
-

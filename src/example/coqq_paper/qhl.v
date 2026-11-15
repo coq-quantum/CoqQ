@@ -1,17 +1,14 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.classical Require Import boolp classical_sets functions.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals topology normedtype sequences.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From quantum.external Require Import complex.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets functions.
+From mathcomp.analysis Require Import topology normedtype sequences.
 From mathcomp Require Import finset.
-
-Require Import mcextra mcaextra autonat notation mxpred extnum ctopology.
-Require Import hermitian quantum hspace inhabited prodvect tensor qreg qmem.
+Require Import mcextra mcaextra autonat notation mxpred extnum ctopology
+  hermitian lfpred superop quantum hspace inhabited prodvect tensor qreg qmem.
 From quantum.dirac Require Import setdec hstensor dirac.
 From quantum.example.coqq_paper Require Import qwhile.
-
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 Import HermitianTopology DefaultQMem.Exports.
 
@@ -123,7 +120,7 @@ Proof. by rewrite global_hoare.unlock; case: pt; case: st=>x; rewrite fsemE soE.
 Global Arguments Ax_Sk_G {pt st P}.
 
 Lemma Ax_In_G pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) P : 
-  ⊨g [pt,st] { (liftfso (initialso (tv2v x v)))^*o P } (init_ x v) { P }.
+  ⊨g [pt,st] { (liftfso (initialso (tv2v x (v : ('Ht T : hermitianType)))))^*o P } (init_ x v) { P }.
 Proof.
 case: st; apply/no_while_enoughg=>//; 
 by rewrite global_hoare.unlock=>y; rewrite fsemE dualso_trlfEV.
@@ -171,8 +168,8 @@ Proof.
 rewrite global_hoare.unlock; case: pt; 
   first by move=>/lef_trden P1 /lef_trden P2 IH x;
   apply/(le_trans (P1 x))/(le_trans (IH x)); apply: P2. 
-rewrite !leEsub/= cplmt_lef=>/lef_trden P1.
-rewrite cplmt_lef=>/lef_trden P2 IH x; 
+rewrite !leEsub/= -cplmt_lef=>/lef_trden P1.
+rewrite -cplmt_lef=>/lef_trden P2 IH x; 
 apply/(le_trans _ (P1 x))/(le_trans _ (IH x)).
 by move: (P2 (fsem c x)).
 Qed.
@@ -185,7 +182,7 @@ Lemma R_LP_GP T (x : 'QReg[T]) (M : 'QM) b (D: cmd_)
 Proof.
 set R := dualqm (liftf_fun (tm2m x x M)) P.
 rewrite global_hoare.unlock=>P1 y; rewrite [in X in _ <= X]/= fsemE.
-set f := (lftrace (H:=Hs msys setT) \o comp_lfun (cplmt (P (~~b))))%FUN.
+set f := (lftrace (U:=Hs msys setT) \o comp_lfun (cplmt (P (~~b))))%FUN.
 have sf: scalar f by move=>a b' c; rewrite /f/= linearPr/= linearP/=.
 suff: forall i, f (whileso_iter (liftf_fun (tm2m x x M)) b (fsem D) i y) <= \Tr (cplmt R \o y).
   by move=>/(while_sf_le_cst sf)/=.
@@ -214,13 +211,15 @@ rewrite global_hoare.unlock=>+P2 y; move=>/rankingP /(_ y)/=.
 set cf := (fun n => \Tr ((elemso (liftf_fun (tm2m x x M)) b) ^*o (P b) \o 
   whileso_incr (liftf_fun (tm2m x x M)) b (fsem D) n y)).
 move=>cvgcf.
-set f := (lftrace (H:=Hs msys setT) \o comp_lfun ((P (~~b))))%FUN.
+set f := (lftrace (U:=Hs msys setT) \o comp_lfun ((P (~~b))))%FUN.
 have sf: scalar f by move=>a b' c; rewrite /f/= linearPr/= linearP/=.
 set cg := (fun n=>\Tr (R \o y) - cf n).
 set cg1 := [sequence if (n <= 0)%N then (fun i:nat=>0) n else [sequence cg (k - 1)%N]_k n]_n.
 have: cg1 @ \oo --> \Tr (R \o y).
-  rewrite cvg_restrict cvg_centern -[X in _ --> X]subr0.
-  apply ccvgnB; [apply: cvg_cst | by []].
+  rewrite cvg_restrict cvg_centern.
+  have Cg : cg @ \oo --> \Tr (R \o y) - 0.
+    apply ccvgnB; [apply: cvg_cst | exact: cvgcf].
+  by rewrite subr0 in Cg.
 rewrite ccvgn_limnE=>[[P1 P3]].
 have scf: scalar f by move=>a b' c; rewrite /f/= linearPr/= linearP/=.
 suff: forall i, cg1 i <= f (whileso_iter (liftf_fun (tm2m x x M)) b (fsem D) i y).
@@ -261,7 +260,7 @@ Lemma wlpso_least (E: 'SO) P Q :
   (forall (x : 'FD), \Tr (P^⟂ \o E x) <= 
   \Tr (Q^⟂ \o x)) -> Q ⊑ (wlpso E P).
 Proof. 
-move=>H1. rewrite cplmt_lef. apply/lef_trden=>x.
+move=>H1. rewrite -cplmt_lef. apply/lef_trden=>x.
 apply: (le_trans _ (H1 x)). by rewrite wlpso_trE.
 Qed.
 
@@ -269,13 +268,13 @@ Lemma wlpso_saturated (E: 'SO) P Q :
   (forall (x : 'FD_setT), \Tr (P^⟂ \o E x) = 
   \Tr (Q^⟂ \o x)) -> Q = (wlpso E P).
 Proof.
-move=>H1; apply/le_anti/andP; split; rewrite cplmt_lef; apply/lef_trden=>x.
+move=>H1; apply/le_anti/andP; split; rewrite -cplmt_lef; apply/lef_trden=>x.
 by rewrite -[X in _ <= X]H1 wlpso_trE. by rewrite -[X in X <= _]H1 wlpso_trE.
 Qed.
 
 Lemma wlpso_preserve_order (E: 'CP) P Q :
   P ⊑ Q -> wlpso E P ⊑ wlpso E Q.
-Proof. by rewrite /wlpso -cplmt_lef cplmt_lef; apply/cp_preserve_order. Qed.
+Proof. by rewrite /wlpso cplmt_lef -cplmt_lef; apply/cp_preserve_order. Qed.
 
 Definition wlp (c: cmd_) (P : 'FO) := wlpso (fsem c) P.
 Lemma wlpE (c: cmd_) (P : 'FO) : wlpso (fsem c) P = wlp c P. by []. Qed.
@@ -295,8 +294,8 @@ Proof. by rewrite /wlp /wlpso fsemE dualso0 soE cplmt0. Qed.
 Lemma wlp_Sk P : wlp skip_ P = P.
 Proof. by rewrite /wlp /wlpso fsemE dualso1 soE cplmtK. Qed.
 
-Lemma wlp_In T (x : 'QReg[T]) (v : 'NS) P : 
-  wlp (init_ x v) P = (liftfso (initialso (tv2v x v)))^*o P.
+Lemma wlp_In T (x : 'QReg[T]) (v : 'NS('Ht T)) P : 
+  wlp (init_ x v) P = (liftfso (initialso (tv2v x (v : ('Ht T : hermitianType)))))^*o P.
 Proof. by rewrite /wlp /wlpso fsemE cplmt_dualC/= cplmtK. Qed.
 
 Lemma wlp_UT T (x : 'QReg[T]) (U : 'FU) P : 
@@ -393,8 +392,8 @@ Proof. by rewrite /wp /wpso fsemE dualso0 soE. Qed.
 Lemma wp_Sk P : wp skip_ P = P.
 Proof. by rewrite /wp /wpso fsemE dualso1 soE. Qed.
 
-Lemma wp_In T (x : 'QReg[T]) (v : 'NS) P : 
-  wp (init_ x v) P = (liftfso (initialso (tv2v x v)))^*o P.
+Lemma wp_In T (x : 'QReg[T]) (v : 'NS('Ht T)) P : 
+  wp (init_ x v) P = (liftfso (initialso (tv2v x (v : ('Ht T : hermitianType)))))^*o P.
 Proof. by rewrite /wp fsemE. Qed.
 
 Lemma wp_UT T (x : 'QReg[T]) (U : 'FU) P : 
@@ -432,7 +431,7 @@ Lemma wp_LP2 T (x : 'QReg[T]) (M : 'QM) b (c: cmd_) P :
     ((elemso (liftf_fun (tm2m x x M)) b)^*o (wp c (wp (while_ x M b c) P))) t).
 Proof.
 apply rankingP=> y/=; rewrite fsemE.
-set f := (lftrace (H:=Hs msys setT) \o comp_lfun (P))%FUN.
+set f := (lftrace (U:=Hs msys setT) \o comp_lfun (P))%FUN.
 have sf: scalar f by move=>a b' d; rewrite /f/= linearPr/= linearP/=.
 set cc := (fun n: nat=> (\Tr (P \o whileso (liftf_fun (tm2m x x M)) b (fsem c) y))).
 set cf := [sequence (fun i=> f (whileso_iter (liftf_fun (tm2m x x M)) b (fsem c) i y)) n.+1]_n.
@@ -538,7 +537,7 @@ Global Arguments Ax_Ab_LT {st T S P}.
 Lemma Ax_Ab_LP st T S (P: 'F_S) : ⊨pl[st] { (\1 : 'F_T) } abort_ { P }.
 Proof.
 by rewrite local_hoare.unlock; case: st=>x; 
-rewrite fsemE soE cplmt1 linear0 comp_lfun0r comp_lfun0l linear0.
+rewrite fsemE soE cplmt1 !linear0 !comp_lfun0l !linear0.
 Qed.
 Global Arguments Ax_Ab_LP {st T S P}.
 
@@ -549,8 +548,8 @@ rewrite local_hoare.unlock=>x; rewrite fsemE soE.
 Qed.
 Global Arguments Ax_Sk_L {pt st S P}.
 
-Lemma Ax_In_L pt st T (x : 'QReg[T]) (v : 'NS) (F : finType) (onb : 'ONB(F;'Ht T)) S (P: 'F_S) : 
-  ⊨l [pt, st] { \sum_i [> tv2v x (onb i) ; tv2v x v <] \O P \O [> tv2v x v ; tv2v x (onb i) <] } (init_ x v) { P }.
+Lemma Ax_In_L pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) (F : finType) (onb : 'ONB(F;'Ht T)) S (P: 'F_S) : 
+  ⊨l [pt, st] { \sum_i [> tv2v x (onb i) ; tv2v x (v : ('Ht T : hermitianType)) <] \O P \O [> tv2v x (v : ('Ht T : hermitianType)) ; tv2v x (onb i) <] } (init_ x v) { P }.
 Proof.
 apply/no_while_enoughl=>//; rewrite local_hoare.unlock=> y /=;
 rewrite fsemE dualso_trlfEV -(initialso_onb _ (tv2v_fun _ x onb)); 
@@ -559,8 +558,8 @@ by apply eq_bigr=>i _; rewrite -liftf_lf_adj adj_outp !liftf_lf_sdot.
 Qed.
 Global Arguments Ax_In_L [pt st T x v F] onb {S P}.
 
-Lemma Ax_InF_L pt st T (x : 'QReg[T]) (v : 'NS) S : 
-  ⊨l [pt,st] { (\1 : 'F_S) } (init_ x v) { [> tv2v x v ; tv2v x v <] }.
+Lemma Ax_InF_L pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) S : 
+  ⊨l [pt,st] { (\1 : 'F_S) } (init_ x v) { [> tv2v x (v : ('Ht T : hermitianType)) ; tv2v x (v : ('Ht T : hermitianType)) <] }.
 Proof.
 apply/no_while_enoughl=>//; rewrite local_hoare.unlock=> y /=;
 rewrite liftf_lf1 fsemE dualso_trlfEV liftfso_krausso dualso_krausE/= liftf_funE.
@@ -596,10 +595,11 @@ Lemma R_IF_L pt st T (F: finType) (x : 'QReg[T]) (M : 'QM) (f : F -> cmd_) S
 Proof.
 case: pt; rewrite local_hoare.unlock.
 - case: st=>IH y/=; rewrite fsemE ifso_elemE linear_sumr linear_sum/=;
-  rewrite linear_suml !linear_sum/= ?ler_sum//; first apply eq_bigr; move=>i _;
+  rewrite linear_sumlz !linear_sum/= ?ler_sum//; first apply eq_bigr; move=>i _;
   move: (IH i (elemso (liftf_fun (tm2m x x M)) i y))=>/= P1;
   rewrite soE liftf_funE !liftf_lf_sdot -?P1; last apply/(le_trans _ P1)/lec_eq;
-  by rewrite soE liftf_lf_adj !comp_lfunA lftraceC !comp_lfunA.
+  by rewrite soE liftf_funE liftf_lf_adj /tm2m !comp_lfunA
+    -(comp_lfunA _ _ y) -(comp_lfunA _ _ (_ \o y)) lftraceC !comp_lfunA.
 have P0: liftf_lf (\sum_i (tf2f x x (M i))^A \O P i \O tf2f x x (M i))^⟂ = 
   \sum_i liftf_lf ((tf2f x x (M i))^A \O (P i)^⟂ \O tf2f x x (M i)).
   rewrite /cplmt linearB/= liftf_lf1 linear_sum/=.
@@ -608,10 +608,11 @@ have P0: liftf_lf (\sum_i (tf2f x x (M i))^A \O P i \O tf2f x x (M i))^⟂ =
   rewrite -(qmeasure_tpE (liftf_fun (tm2m x x M))); apply eq_bigr=>i _.
   by rewrite /= liftf_funE !liftf_lf_sdot liftf_lf1 comp_lfun1r liftf_lf_adj.
 case: st=>IH y/=; rewrite fsemE ifso_elemE linear_sumr linear_sum/= P0;
-rewrite linear_suml linear_sum/= ?ler_sum//; first apply eq_bigr; move=>i _;
+rewrite linear_sumlz linear_sum/= ?ler_sum//; first apply eq_bigr; move=>i _;
 move: (IH i (elemso (liftf_fun (tm2m x x M)) i y))=>/= P1;
 rewrite soE liftf_funE !liftf_lf_sdot ?P1; last apply/(le_trans P1)/lec_eq;
-by rewrite soE liftf_lf_adj !comp_lfunA lftraceC !comp_lfunA.
+by symmetry; rewrite soE liftf_funE liftf_lf_adj /tm2m !comp_lfunA
+    -(comp_lfunA _ _ y) -(comp_lfunA _ _ (_ \o y)) lftraceC !comp_lfunA.
 Qed.
 Global Arguments R_IF_L [pt st T F x M f S P W Q].
 
@@ -628,9 +629,9 @@ Global Arguments R_SC_L [pt st T] Q [S W P] [R c1 c2].
 Lemma R_Or_L pt S T (P : 'F_S) (Q : 'F_T) P' Q' c :
   (P' ⊑ P) -> (Q ⊑ Q') -> ⊨l [pt] { P } c { Q } -> ⊨l [pt] { P' } c { Q' }.
 Proof.
-rewrite local_hoare.unlock; case: pt; last rewrite cplmt_lef/=;
+rewrite local_hoare.unlock; case: pt; last rewrite -cplmt_lef/=;
 rewrite -[in X in X -> _]liftf_lf_lef=>/lef_trden P1;
-last rewrite cplmt_lef; rewrite -liftf_lf_lef =>/lef_trden P2 IH x.
+last rewrite -cplmt_lef; rewrite -liftf_lf_lef =>/lef_trden P2 IH x.
 apply/(le_trans (P1 x))/(le_trans (IH x))/P2.
 apply/(le_trans _ (P1 x))/(le_trans _ (IH x))/P2.
 Qed.
@@ -648,7 +649,7 @@ set P' := fun b' => if b' == b then Q else P.
 set R' := \sum_i (tf2f x x (M i))^A \O P' i \O (tf2f x x (M i)).
 have eqR: R = R' by rewrite /R /R' addrC (big_boolb b)/=/P' eqxx neqb.
 move=>PR P1 y; rewrite [in X in _ <= X]/= fsemE.
-set f := (lftrace (H:=Hs msys setT) \o comp_lfun (liftf_lf P^⟂))%FUN.
+set f := (lftrace (U:=Hs msys setT) \o comp_lfun (liftf_lf P^⟂))%FUN.
 have sf: scalar f by move=>a b' c; rewrite /f/= linearPr/= linearP/=.
 suff: forall i, f (whileso_iter (liftf_fun (tm2m x x M)) b (fsem D) i y) <= \Tr (liftf_lf R^⟂ \o y).
 by move=>/(while_sf_le_cst sf).
@@ -1261,9 +1262,9 @@ Proof. rewrite ![R\⊗_]tendC; exact: R_Frame_PS. Qed.
 Global Arguments R_Framel_PS [W R S P T Q c].
 
 (* initialization *)
-Lemma Ax_In_onb pt st T (x : 'QReg[T]) (v : 'NS) 
+Lemma Ax_In_onb pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) 
   (F : finType) (onb : 'ONB(F;'Ht T)) S (P: 'D_S) : 
-  ⊨ [pt,st] { \sum_i (dform ('| v >< onb i ; x|) P) } (init_ x v) { P }.
+  ⊨ [pt,st] { \sum_i (dform ('| (NormalState.sort v) >< onb i ; x|) P) } (init_ x v) { P }.
 Proof.
 move: (@Ax_In_L pt st _ x v _ onb _ (P S S))=>/=.
 rewrite -dirac_localP -sqrdiracE; apply/R_back.
@@ -1273,7 +1274,7 @@ by rewrite tket_adj tbra_adj QMemory.tket.unlock QMemory.tbra.unlock.
 Qed.
 Global Arguments Ax_In_onb [pt st T x v F] onb [S].
 
-Lemma Ax_InF pt st W T (x : 'QReg[T]) (v : 'NS) : 
+Lemma Ax_InF pt st W T (x : 'QReg[T]) (v : 'NS('Ht T)) : 
   ⊨ [pt,st] { \1_W } (init_ x v) { '[ [> v ; v <] ; x ] }.
 Proof.
 apply/dirac_sqrP=>/=; rewrite QMemory.tlin.unlock !lind_id -tv2v_out;
@@ -1325,7 +1326,7 @@ Qed.
 
 Lemma led_liftf_cplmt S W (P : 'D[msys]_S) (Q : 'D_W) :
   (P : 'D) ⊑ Q -> liftf_lf (Q W W)^⟂ ⊑ liftf_lf (P S S)^⟂.
-Proof. rewrite !liftf_lf_cplmt -cplmt_lef; exact: led_liftf. Qed.
+Proof. rewrite !liftf_lf_cplmt cplmt_lef; exact: led_liftf. Qed.
 
 Lemma R_Orl pt (P Q : 'D) S (P' : 'D_S) (c : cmd_) :
   ((P' : 'D) ⊑ P) -> ⊨ [pt] { P } c { Q } -> ⊨ [pt] { P' } c { Q }.
@@ -1879,8 +1880,8 @@ Lemma RV_Framel_PS W (u : 'H_W) S S'
 Proof. rewrite !['|u>\⊗_]tendC; exact: RV_Frame_PS. Qed.
 Global Arguments RV_Framel_PS [W u S S' P T T' Q c].
 
-Lemma Ax_In pt st T (x : 'QReg[T]) (v : 'NS) S (P: 'D_S) : 
-  ⊨ [pt,st] { (dform '|v;x> P) } (init_ x v) { P }.
+Lemma Ax_In pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) S (P: 'D_S) : 
+  ⊨ [pt,st] { (dform '|(v : ('Ht T : hermitianType));x> P) } (init_ x v) { P }.
 Proof.
 rewrite -(@R_El _ _ (mset x))/= 1?tendC; last first.
 apply: (R_back _ (Ax_In_onb eb _)).
@@ -1894,8 +1895,8 @@ all: setdec.
 Qed.
 Global Arguments Ax_In [pt st T x v S].
 
-Lemma AxS_In pt st T (x : 'QReg[T]) (v : 'NS) S (P : 'D_S) : 
-  ⊨s [pt,st] { '<v;x| \· P } (init_ x v) { P }.
+Lemma AxS_In pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) S (P : 'D_S) : 
+  ⊨s [pt,st] { '<(v : ('Ht T : hermitianType));x| \· P } (init_ x v) { P }.
 Proof.
 rewrite stateE; apply: (R_back _ (Ax_In _)).
 rewrite dformE/= adjdG tket_adj tbra_adj -!dotd_mul/= !dotdA_cond//.
@@ -1903,8 +1904,8 @@ all: setdec.
 Qed.
 Global Arguments AxS_In [pt st T x v S].
 
-Lemma AxV_In pt st T (x : 'QReg[T]) (v : 'NS) S (P : 'Ket_S) : 
-  ⊨s [pt,st] { '<v;x| \· P } (init_ x v) { P }.
+Lemma AxV_In pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) S (P : 'Ket_S) : 
+  ⊨s [pt,st] { '<(v : ('Ht T : hermitianType));x| \· P } (init_ x v) { P }.
 Proof.
 rewrite stateE; apply: (R_back _ (Ax_In _)).
 rewrite dformE/= adjdG tket_adj tbra_adj -!dotd_mul/= !dotdA_cond//.
@@ -1962,7 +1963,7 @@ Section TypedFinQHL.
 (* initialization *)
 Lemma tAx_In pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) (A : 'End{T}) S (P: 'D_S) : 
   [disjoint mset x & S] ->
-  ⊨ [pt, st] { [< v%:V ; A v%:V >] *: (P : 'D) } (init_ x v) { '[A;x] \⊗ P }.
+  ⊨ [pt, st] { [< (NormalState.sort v)%:V ; A (NormalState.sort v)%:V >] *: (P : 'D) } (init_ x v) { '[A;x] \⊗ P }.
 Proof.
 move=>dis; apply: (R_back _ (Ax_In _)).
 by rewrite/= dformE tket_adj dotdTll//= tlin_bra dotdTrl//= tinner adj_dotEl numdTl.
@@ -1981,7 +1982,7 @@ Global Arguments tAx_InF [pt st T x v S P].
 (* initialization *)
 Lemma tAxV_In pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) (u : 'Ht T) S (P: 'Ket_S) : 
   [disjoint mset x & S] ->
-  ⊨s [pt,st] { [< v%:V ; u >] *: (P : 'D) } (init_ x v) { '|u;x> \⊗ P }.
+  ⊨s [pt,st] { [< (NormalState.sort v)%:V ; u >] *: (P : 'D) } (init_ x v) { '|u;x> \⊗ P }.
 Proof.
 move=>dis. rewrite stateE adjdZ adjdT muldZr muldZl scalerA.
 rewrite tend_mul ?disjointX0//= tket_adj touterM.
@@ -1992,7 +1993,7 @@ Global Arguments tAxV_In [pt st T x v u S P].
 
 Lemma tAxV_InF pt st T (x : 'QReg[T]) (v : 'NS('Ht T)) S (P: 'Ket_S) : 
   [disjoint mset x & S] ->
-  ⊨s [pt,st] { P } (init_ x v) { '|v;x> \⊗ P }.
+  ⊨s [pt,st] { P } (init_ x v) { '|(v : ('Ht T : hermitianType));x> \⊗ P }.
 Proof.
 by move=>dis; apply: (RS_back _ (tAxV_In dis)); rewrite ns_dot scale1r.
 Qed.
@@ -2185,7 +2186,7 @@ Lemma tAx_InP_seq pt st (F : eqType) (r : seq F) (P : pred F)
   (forall i j, P i -> P j -> (i != j) -> [disjoint mset (x i) & mset (x j)]) ->
   uniq r ->
   (forall i, P i -> [disjoint W & mset (x i)]) ->
-  ⊨ [pt,st] { (\prod_(i <- r | P i) [< (v i)%:V ; A i (v i)%:V >]) *: (Q : 'D) } 
+  ⊨ [pt,st] { (\prod_(i <- r | P i) [< (NormalState.sort (v i))%:V ; A i (NormalState.sort (v i))%:V >]) *: (Q : 'D) } 
     [for i <- r | P i do init_ (x i) (v i)]
     { (\ten_(i <- r | P i) '[A i; x i]) \⊗ Q }.
 Proof.
@@ -2208,7 +2209,7 @@ Lemma tAx_InP pt st (F : finType) (P : pred F)
   (v : forall i : F, 'NS('Ht (T i))) (A : forall i : F, 'End{T i}) W (Q : 'D_W):
   (forall i j, (i != j) -> [disjoint mset (x i) & mset (x j)]) ->
   (forall i, P i -> [disjoint W & mset (x i)]) ->
-  ⊨ [pt,st] { (\prod_(i | P i) [< (v i)%:V ; A i (v i)%:V >]) *: (Q : 'D) } 
+  ⊨ [pt,st] { (\prod_(i | P i) [< (NormalState.sort (v i))%:V ; A i (NormalState.sort (v i))%:V >]) *: (Q : 'D) } 
     [for i | P i do init_ (x i) (v i)]
     { (\ten_(i | P i) '[A i; x i]) \⊗ Q }.
 Proof. move=>IH; apply: tAx_InP_seq=>[i j _ _|]; [exact: IH | apply: index_enum_uniq]. Qed.
@@ -2217,7 +2218,7 @@ Global Arguments tAx_InP [pt st F P T x v A W Q].
 Lemma tAx_InP_tuple pt st n T (x : 'QReg[T.[n]]) 
   (v : 'I_n -> 'NS('Ht T)) (A : 'I_n -> 'End{T}) W (Q : 'D_W):
   (forall i, [disjoint W & mset <{x.[i]}>]) ->
-  ⊨ [pt,st] { (\prod_i [< (v i)%:V ; A i (v i)%:V >]) *: (Q : 'D) } 
+  ⊨ [pt,st] { (\prod_i [< (NormalState.sort (v i))%:V ; A i (NormalState.sort (v i))%:V >]) *: (Q : 'D) } 
     [for i do [it x.[i] := v i]]
     { (\ten_i '[A i; x.[i]]) \⊗ Q }.
 Proof. by move=>IH; apply: tAx_InP=>//=; tac_qwhile_auto. Qed.
@@ -2226,7 +2227,7 @@ Global Arguments tAx_InP_tuple [pt st n T x v A W Q].
 Lemma tAx_InP_ffun pt st n (T : 'I_n -> qType) (x : 'QReg[{qffun T}]) 
   (v : forall i, 'NS('Ht (T i))) (A : forall i, 'End{T i}) W (Q : 'D_W):
   (forall i, [disjoint W & mset <{x.-[i]}>]) ->
-  ⊨ [pt,st] { (\prod_i [< (v i)%:V ; A i (v i)%:V >]) *: (Q : 'D) } 
+  ⊨ [pt,st] { (\prod_i [< (NormalState.sort (v i))%:V ; A i (NormalState.sort (v i))%:V >]) *: (Q : 'D) } 
     [for i do [it x.-[i] := v i]]
     { (\ten_i '[A i; x.-[i]]) \⊗ Q }.
 Proof. by move=>IH; apply: tAx_InP=>//=; tac_qwhile_auto. Qed.
@@ -2278,7 +2279,7 @@ Lemma tAxV_InP_seq pt st (F : eqType) (r : seq F) (P : pred F)
   (forall i j, P i -> P j -> (i != j) -> [disjoint mset (x i) & mset (x j)]) ->
   uniq r ->
   (forall i, P i -> [disjoint W & mset (x i)]) ->
-  ⊨s [pt,st] { (\prod_(i <- r | P i) [< (v i)%:V ; (u i) >]) *: (Q : 'D) } 
+  ⊨s [pt,st] { (\prod_(i <- r | P i) [< (NormalState.sort (v i))%:V ; (u i) >]) *: (Q : 'D) } 
     [for i <- r | P i do init_ (x i) (v i)]
     { (\ten_(i <- r | P i) '|u i; x i>) \⊗ Q }.
 Proof.
@@ -2297,7 +2298,7 @@ Lemma tAxV_InP pt st (F : finType) (P : pred F)
   (v : forall i : F, 'NS('Ht (T i))) (u : forall i : F, 'Ht (T i)) W (Q : 'Ket_W):
   (forall i j, (i != j) -> [disjoint mset (x i) & mset (x j)]) ->
   (forall i, P i -> [disjoint W & mset (x i)]) ->
-  ⊨s [pt,st] { (\prod_(i | P i) [< (v i)%:V ; (u i) >]) *: (Q : 'D) } 
+  ⊨s [pt,st] { (\prod_(i | P i) [< (NormalState.sort (v i))%:V ; (u i) >]) *: (Q : 'D) } 
     [for i | P i do init_ (x i) (v i)]
     { (\ten_(i | P i) '|u i; x i>) \⊗ Q }.
 Proof. move=>IH; apply: tAxV_InP_seq=>[i j _ _|]; [exact: IH | apply: index_enum_uniq]. Qed.
@@ -2306,7 +2307,7 @@ Global Arguments tAxV_InP [pt st F P T x v u W Q].
 Lemma tAxV_InP_tuple pt st n T (x : 'QReg[T.[n]]) 
   (v : 'I_n -> 'NS('Ht T)) (u : 'I_n -> 'Ht T) W (Q : 'Ket_W):
   (forall i, [disjoint W & mset <{x.[i]}>]) ->
-  ⊨s [pt,st] { (\prod_i [< (v i)%:V ; (u i) >]) *: (Q : 'D) } 
+  ⊨s [pt,st] { (\prod_i [< (NormalState.sort (v i))%:V ; (u i) >]) *: (Q : 'D) } 
     [for i do [it x.[i] := (v i)]]
     { (\ten_i '|u i; x.[i] >) \⊗ Q }.
 Proof. by move=>IH; apply: tAxV_InP=>//=; tac_qwhile_auto. Qed.
@@ -2315,7 +2316,7 @@ Global Arguments tAxV_InP_tuple [pt st n T x v u W Q].
 Lemma tAxV_InP_ffun pt st n (T : 'I_n -> qType) (x : 'QReg[{qffun T}]) 
   (v : forall i, 'NS('Ht (T i))) (u : forall i, 'Ht (T i)) W (Q : 'Ket_W):
   (forall i, [disjoint W & mset <{x.-[i]}>]) ->
-  ⊨s [pt,st] { (\prod_i [< (v i)%:V ; (u i) >]) *: (Q : 'D) } 
+  ⊨s [pt,st] { (\prod_i [< (NormalState.sort (v i))%:V ; (u i) >]) *: (Q : 'D) } 
     [for i do [it x.-[i] := (v i)]]
     { (\ten_i '|u i; x.-[i] >) \⊗ Q }.
 Proof. by move=>IH; apply: tAxV_InP=>//=; tac_qwhile_auto. Qed.
@@ -2328,7 +2329,7 @@ Lemma tAxV_InFP_seq pt st (F : eqType) (r : seq F) (P : pred F)
   uniq r ->
   (forall i, P i -> [disjoint W & mset (x i)]) ->
   ⊨s [pt,st] { Q } [for i <- r | P i do init_ (x i) (v i)]
-    { (\ten_(i <- r | P i) '|v i; x i>) \⊗ Q }.
+    { (\ten_(i <- r | P i) '|(NormalState.sort (v i)); x i>) \⊗ Q }.
 Proof.
 move=>disx ur dis; apply: (RS_back _ (tAxV_InP_seq disx ur dis)).
 by rewrite big1 ?scale1r// =>i _; rewrite ns_dot.
@@ -2341,7 +2342,7 @@ Lemma tAxV_InFP pt st (F : finType) (P : pred F)
   (forall i j, (i != j) -> [disjoint mset (x i) & mset (x j)]) ->
   (forall i, P i -> [disjoint W & mset (x i)]) ->
   ⊨s [pt,st] { Q } [for i | P i do init_ (x i) (v i)]
-    { (\ten_(i | P i) '|v i; x i>) \⊗ Q }.
+    { (\ten_(i | P i) '|(NormalState.sort (v i)); x i>) \⊗ Q }.
 Proof. move=>IH; apply: tAxV_InFP_seq=>[i j _ _|]; [exact: IH | apply: index_enum_uniq]. Qed.
 Global Arguments tAxV_InFP [pt st F P T x v W Q].
 
@@ -2349,7 +2350,7 @@ Lemma tAxV_InFP_tuple pt st n T (x : 'QReg[T.[n]])
   (v : 'I_n -> 'NS('Ht T)) (u : 'I_n -> 'Ht T) W (Q : 'Ket_W):
   (forall i, [disjoint W & mset <{x.[i]}>]) ->
   ⊨s [pt,st] { Q } [for i do [it x.[i] := v i]]
-    { (\ten_i '|v i; x.[i] >) \⊗ Q }.
+    { (\ten_i '|(NormalState.sort (v i)); x.[i] >) \⊗ Q }.
 Proof. by move=>IH; apply: tAxV_InFP=>//=; tac_qwhile_auto. Qed.
 Global Arguments tAxV_InFP_tuple [pt st n T x v u W Q].
 
@@ -2357,7 +2358,7 @@ Lemma tAxV_InFP_ffun pt st n (T : 'I_n -> qType) (x : 'QReg[{qffun T}])
   (v : forall i, 'NS('Ht (T i))) (u : forall i, 'Ht (T i)) W (Q : 'Ket_W):
   (forall i, [disjoint W & mset <{x.-[i]}>]) ->
   ⊨s [pt,st] { Q } [for i do [it x.-[i] := v i]]
-    { (\ten_i '|v i; x.-[i] >) \⊗ Q }.
+    { (\ten_i '|(NormalState.sort (v i)); x.-[i] >) \⊗ Q }.
 Proof. by move=>IH; apply: tAxV_InFP=>//=; tac_qwhile_auto. Qed.
 Global Arguments tAxV_InFP_ffun [pt st n T x v u W Q].
 

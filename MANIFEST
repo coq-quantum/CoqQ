@@ -2,13 +2,19 @@
 Makefile
 MANIFEST
 README.md
+LICENSE
+CHANGELOG.md
 _CoqProject
 coq-mathcomp-quantum.opam
 dune-project
+dune-workspace
 
 # Proofs
 src/dune
 find:src:*.v
+find:src:*.md
+src/example/UPSTREAM-LICENSE
+src/example/classical/UPSTREAM-LICENSE
 
 # Scripts
 scripts/install-sh

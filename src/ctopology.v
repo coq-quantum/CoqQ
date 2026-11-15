@@ -1,21 +1,18 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.classical Require Import boolp cardinality mathcomp_extra
-  classical_sets functions.
-From mathcomp.analysis Require Import ereal reals signed topology 
-  prodnormedzmodule normedtype sequences.
-From mathcomp.analysis Require Import -(notations)forms.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra interval_inference.
 From quantum.external Require Import complex.
-Require Import mcextra mcaextra notation mxpred extnum cpo.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets functions.
+From mathcomp.analysis Require Import topology normedtype sequences.
+Require Import mcextra mcaextra mxpred extnum.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.
 
-Import Order Order.Theory GRing.Theory.
-Import numFieldTopology.Exports numFieldNormedType.Exports.
-Import VNorm.Exports VOrder.Exports.
+Import Order.Theory GRing.Theory.
+Import numFieldNormedType.Exports.
 Import ExtNumTopology.
 
 Local Open Scope classical_set_scope.
@@ -25,13 +22,13 @@ Local Open Scope ring_scope.
 (*                Topology of R[i] and vector space over R[i]                 *)
 (* -------------------------------------------------------------------------- *)
 (* Specify extnum theory for R[i] : topology/theory of R[i], 'M[R[i]] and     *)
-(*    finNormedModType R[i]                                                   *)
+(*    normedVectType R[i]                                                     *)
 (******************************************************************************)
 
 Module CTopology.
 
 Section C_extNumType.
-Import Num.Def Num.Theory.
+Import Num.Theory.
 Variable (R : realType).
 Notation C := R[i].
 
@@ -66,7 +63,8 @@ Lemma mx2c_continuous : continuous mx2c.
 Proof.
 move=> x s/= /nbhs_ballP [/=[e1 e2] /andP[/eqP e2eq0 e1gt0] Pb]; 
 apply/nbhs_ballP; exists (e1/(Num.sqrt 2))=>//=; first by rewrite divr_gt0//.
-move=>y/=; rewrite{1}/ball/=/mx_ball=>P; apply Pb.
+move=>y/=; rewrite{1}/ball/=/mx_ball.
+move=> [e_pos P]; apply Pb.
 move: (P 0 0) (P 0 1); rewrite -!ball_normE/ball_ /= e2eq0 /mx2c; simpc.
 rewrite -![`| _ | < _ / _](ltr_pXn2r (_ : (0 < 2)%N)) ?real_normK ?num_real// 
   ?nnegrE// ?divr_ge0// ?ltW//= => P1 P2.
@@ -484,14 +482,13 @@ Proof. by move=> ?; apply/cmxcvgn_limn/cmxcvgnZl. Qed.
 Lemma cmxlimnZr k f : cvgn f -> limn (k *: f) = k *: limn f.
 Proof.  by move=> ?; apply/cmxcvgn_limn/mxcvgnZr. Qed.
 
-(* since only nontrivial matrix are canonical to normZmodType *)
-Lemma cmxcvgn_norm (h : nat->'M[C]_(m.+1,n.+1)) (x : 'M[C]_(m.+1,n.+1)) : 
+Lemma cmxcvgn_norm (h : nat->'M[C]_(m,n)) (x : 'M[C]_(m,n)) : 
   h @ \oo --> x -> (Num.norm \o h) @ \oo --> `|x|.
 Proof. exact: cvg_norm. Qed.
-Lemma is_cmxcvgn_norm (h : nat->'M[C]_(m.+1,n.+1)) : 
+Lemma is_cmxcvgn_norm (h : nat->'M[C]_(m,n)) : 
   cvgn h -> cvgn (Num.norm \o h).
 Proof. exact: is_cvg_norm. Qed.
-Lemma cmxlimn_norm (h : nat->'M[C]_(m.+1,n.+1)) : 
+Lemma cmxlimn_norm (h : nat->'M[C]_(m,n)) : 
   cvgn h -> limn (Num.norm \o h) = `|limn h|.
 Proof. exact: lim_norm. Qed.
 
@@ -670,13 +667,13 @@ Proof. exact: mxcauchy_seqvP. Qed.
 
 End CmxNormExtNumEqual.
 
-HB.instance Definition _ (C : numFieldType) := Lmodule_hasFinDim.Build _
+HB.instance Definition _ (C : numFieldType) := LSemiModule_hasFinDim.Build _
   C^o (regular_vect_iso C).
 #[non_forgetful_inheritance]
-HB.instance Definition _ (C : numFieldType) := FinNormedModule.copy C C^o.
-HB.instance Definition _ (R : rcfType) := FinNormedModule.copy R[i] (R[i]: numFieldType).
+HB.instance Definition _ (C : numFieldType) := NormedVector.copy C C^o.
+HB.instance Definition _ (R : rcfType) := NormedVector.copy R[i] (R[i]: numFieldType).
 
-Section C_vorderFinNormedModType.
+Section C_vorderNormedVectType.
 Variable (R : realType).
 Local Notation C := R[i].
 
@@ -690,9 +687,9 @@ Canonical C_vorderType := VOrder.Pack (VOrder.Class C_vorderMixin).
 
 HB.instance Definition _ := VOrder.copy C C^o.
 
-HB.instance Definition C_vorderFinNormedModMixin := 
-  FinNormedModule_isVOrderFinNormedModule.Build C C (@cclosed_ge _ 0).
-Canonical ctopology_C__canonical__extnum_VOrderFinNormedModule := 
-  VOrderFinNormedModule.Pack (VOrderFinNormedModule.Class C_vorderFinNormedModMixin).
+HB.instance Definition C_vorderNormedVectMixin := 
+  NormedVector_isVOrderNormedVector.Build C C (@cclosed_ge _ 0).
+Canonical ctopology_C__canonical__extnum_VOrderNormedVector := 
+  VOrderNormedVector.Pack (VOrderNormedVector.Class C_vorderNormedVectMixin).
 
-End C_vorderFinNormedModType.
+End C_vorderNormedVectType.

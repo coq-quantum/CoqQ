@@ -1,17 +1,12 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From quantum.external Require Import spectral.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra spectral sesquilinear.
+From Stdlib Require Import EqdepFacts Eqdep_dec.
 From quantum.external Require Import complex.
 From mathcomp.real_closed Require Import mxtens.
-Require Import EqdepFacts Eqdep_dec.
-(* -------------------------------------------------------------------- *)
-
-Require Import mcextra mcaextra notation hermitian prodvect tensor cpo mxpred extnum ctopology svd mxnorm quantum.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp.
+Require Import mcextra mcaextra notation hermitian prodvect tensor cpo mxpred
+  extnum ctopology svd mxnorm lfpred superop quantum.
 From quantum.dirac Require Import setdec.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def MxLownerOrder.
 Import VectorInternalTheory.
@@ -83,7 +78,7 @@ Reserved Notation "''H_' S"      (at level 8, S at level 2, format "''H_' S").
 Reserved Notation "''H[' H ]_ S" (at level 8, S at level 2). (* only parsing *)
 Reserved Notation "''Idx_' S"      (at level 8, S at level 2, format "''Idx_' S").
 Reserved Notation "''Idx[' H ]_ S" (at level 8, S at level 2). (* only parsing *)
-Reserved Notation "''F_' S"     (at level 8, S at level 2, format "''F_' S").
+Reserved Notation "''F_' S"     (at level 0, S at level 2, format "''F_' S").
 Reserved Notation "''FV_' S"    (at level 8, S at level 2, format "''FV_' S").
 Reserved Notation "''FdV_' S"   (at level 8, S at level 2, format "''FdV_' S").
 Reserved Notation "''F_' ( S )" (at level 8). (* only parsing *)
@@ -1015,7 +1010,7 @@ Lemma tenv_h2cE A B (u : Hs A) (v : Hs B) :
 Proof.
 have P0: mxtens_index (ord0,ord0) = 0 :> 'I_(1 * 1) by rewrite ord1.
 apply/matrixP=>i j; rewrite tenv.unlock [in RHS](dec_dv u) [in RHS](dec_dv v) 
-  !linear_sum/= linear_suml/= linear_sumr/= !summxE ord1.
+  !linear_sum/= linear_sumlz/= linear_sumr/= !summxE ord1.
 rewrite (bigD1 (n2i i))//= big1=>[k /negPf nki|].
   by rewrite linearZ/= mxE deltav.unlock h2c_eb mxE eqxx andbT
     -(can2_eq (@n2iK _ _ _) (@i2nK _ _ _)) eq_sym nki mulr0.
@@ -1076,7 +1071,7 @@ Lemma tenvMNnl A B (v: Hs B) (u: Hs A) n : tenv (u *- n) v = (tenv u v) *- n.
 Proof. exact: linearMNnl. Qed.
 Lemma tenv_suml L r (P : pred L) A B (F: L -> Hs A) (u: Hs B) : 
   (\sum_(i <- r | P i) F i) ⊗v u = \sum_(i <- r | P i) ((F i) ⊗v u).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 Lemma ten0v A B (u: Hs B) : (0: Hs A) ⊗v u = 0.
 Proof. exact: linear0l. Qed.
 Lemma tenvNr A B (u: Hs A) (v: Hs B) : u ⊗v (-v) = - (u ⊗v v).
@@ -1172,11 +1167,7 @@ Qed.
 
 Lemma tenv_conj A B (u: Hs A) (v: Hs B) : ((u^*v) ⊗v (v^*v) = (u ⊗v v)^*v)%VF.
 Proof.
-rewrite (dec_dv u) raddf_sum/= !linear_suml raddf_sum/=; apply eq_bigr=>i _. 
-rewrite (dec_dv v) raddf_sum/= linear_sum linear_sumr raddf_sum/=.
-apply eq_bigr=>j _; rewrite !conjvZ !linearZl_LR !linearZr/= !conjvZ.
-congr (_ *: (_ *: _)); rewrite !conj_dv; apply/cdvP=>k.
-by rewrite conj_cdv !cdvT rmorphM -!conj_cdv !conj_dv.
+by apply/cdvP=>i; rewrite !cdvT !conj_cdv cdvT rmorphM.
 Qed.
 
 Lemma tenv_castA S1 S2 S3 (u: 'H[E]_S1) (v: 'H_S2) (w: 'H_S3) :
@@ -1333,7 +1324,8 @@ HB.instance Definition _ {I : finType} {E : I -> chsType} [S T S' T']
     C 'H_(S :|: S') 'H_(T :|: T') *:%R (ten_lfun_fun f g)
       (ten_lfun_fun_is_linear f g).
 Definition ten_lfun {I : finType} {E : I -> chsType} [S T S' T'] 
-  (f: 'F[E]_(S,T)) (g: 'F_(S',T')) := linfun (ten_lfun_fun f g).
+  (f: 'F[E]_(S,T)) (g: 'F_(S',T')) : 'F[E]_(S :|: S', T :|: T') :=
+  linfun (ten_lfun_fun f g).
 
 (* with auto-lifting *)
 HB.lock Definition dot_lfun {I : finType} {E : I -> chsType} [S T S' T'] 
@@ -1419,13 +1411,14 @@ by move=>a; apply/lfunP=>u; rewrite/s2sf/sf2s lfunE/= lfunE/=
 Qed.
 Lemma s2sf_inj : injective s2sf. Proof. exact (can_inj s2sfK). Qed.
 Lemma sf2s_inj : injective sf2s. Proof. exact (can_inj sf2sK). Qed.
-Lemma v2fK S : cancel (@v2f S) (@f2v S). Proof. by move=>v; rewrite/f2v outpE. Qed.
+Lemma v2fK S : cancel (@v2f S) (@f2v S).
+Proof. by move=>v; rewrite/f2v outpE dv_dot eqxx scale1r. Qed.
 Lemma f2vK S : cancel (@f2v S) (@v2f S).
 Proof. by move=>v; apply/lfunP=>u; rewrite/v2f/f2v outpE {2}(dec_sv u) cdvE linearZ. Qed.
 Lemma v2f_inj S : injective (@v2f S). Proof. exact (can_inj (@v2fK S)). Qed.
 Lemma f2v_inj S : injective (@f2v S). Proof. exact (can_inj (@f2vK S)). Qed.
 Lemma v2dfK S : cancel (@v2df S) (@df2v S).
-Proof. by move=>v; rewrite/df2v/v2df adj_outp outpE. Qed.
+Proof. by move=>v; rewrite/df2v/v2df adj_outp outpE dv_dot eqxx scale1r. Qed.
 Lemma df2vK S : cancel (@df2v S) (@v2df S).
 Proof. by move=>v; apply/lfunP=>u; rewrite outpE adj_dotEl [RHS]dec_sv cdvE. Qed.
 Lemma v2df_inj S : injective (@v2df S). Proof. exact (can_inj (@v2dfK S)). Qed.
@@ -1493,10 +1486,10 @@ Lemma comp_out S T (u : 'H_S) (v : 'H_T) : (v2f u \o (v2df v))%VF = [>u ; v<].
 Proof. by rewrite outp_comp dotp_dv0Z. Qed.
 
 Lemma v2f_comp S T (f : 'F_(S, T)) v : f2v (f \o (v2f v)) = f v.
-Proof. by rewrite/f2v outp_compr outpE. Qed.
+Proof. by rewrite/f2v outp_compr outpE dv_dot eqxx scale1r. Qed.
 
 Lemma v2df_comp S T (f : 'F_(S, T)) v : df2v (v2df v \o f) = f^A v.
-Proof. by rewrite outp_compl/df2v adj_outp outpE. Qed.
+Proof. by rewrite outp_compl/df2v adj_outp outpE dv_dot eqxx scale1r. Qed.
 
 Lemma tenf_dv S T S' T' (f: 'F[E]_(S,T)) (g: 'F[E]_(S',T')) i: 
   (f (deltav (idxSl i))) ⊗v (g (deltav (idxSr i))) = (ten_lfun f g) (deltav i).
@@ -1510,7 +1503,7 @@ Lemma tenf_outp S T S' T' (u : 'H[E]_S) (v : 'H_S') (w : 'H_T) (t : 'H_T'):
   [> u ; v <] \⊗ [> w ; t <] = [> u ⊗v w; v ⊗v t <].
 Proof.
 apply/lfunPD=>i; rewrite -tenf_dv !outpE linearZl_LR linearZr/= scalerA.
-by f_equal; rewrite -[RHS]conj_dotp -cdvE cdvT !cdvE rmorphM !conj_dotp.
+by f_equal; rewrite -[RHS]conj_dotp -cdvE cdvT !cdvE rmorphM /= !conj_dotp.
 Qed.
 
 Lemma linear_tenf S T S' T' f : linear (@ten_lfun I E S T S' T' f).
@@ -1535,11 +1528,11 @@ Lemma h2mx_tenf S T S' T' (f: 'F[E]_(S,T)) (g: 'F[E]_(S',T')) :
   h2mx (ten_lfun f g) = tenv_mxU *m (h2mx f *t h2mx g) *m tenv_mxU^*t.
 Proof.
 rewrite (onb_lfun2 deltav deltav f) (onb_lfun2 deltav deltav g) !pair_big/=.
-rewrite !linear_suml/= !linear_sum/= linear_suml/= mulmx_sumr mulmx_suml.
+rewrite !linear_sumlz/= !linear_sum/= linear_sumlz/= mulmx_sumr mulmx_suml.
 apply eq_bigr=>[[i1 i2]] _ /=; rewrite !linear_sumr/= linear_sum/= mulmx_suml.
 apply eq_bigr=>[[j1 j2]] _ /=; rewrite !linearZl/= !linearZ/= linearZl linearZr linearZl/=.
 f_equal; rewrite !linearZr linearZl/=; f_equal.
-by rewrite tenf_outp outp.unlock !mx2hK !tenv_h2cE adjmxM mulmxA mulmxACA -tensmx_mul -adjmx_tens.
+by rewrite tenf_outp !h2mx_outp !tenv_h2cE adjmxM mulmxA mulmxACA -tensmx_mul -adjmx_tens.
 Qed.
 
 Lemma tenf_apply S T S' T' (f: 'F[E]_(S,T)) (g: 'F_(S',T')) : 
@@ -1547,7 +1540,7 @@ Lemma tenf_apply S T S' T' (f: 'F[E]_(S,T)) (g: 'F_(S',T')) :
   forall u v, (f \⊗ g) (u ⊗v v) = (f u) ⊗v (g v).
 Proof.
 move=>dis u v; symmetry; rewrite {1}(dec_dv u) (dec_dv (tenv u v)).
-rewrite !linear_sum linear_suml/= idxSsum//; apply eq_bigr=>i _.
+rewrite !linear_sum linear_sumlz/= idxSsum//; apply eq_bigr=>i _.
 rewrite {1}(dec_dv v) !linear_sum /=; apply eq_bigr=>j _.
 rewrite !linearZ /= linearZl_LR/= -tenf_dv idxSUl// idxSUr// scalerA.
 congr (_ *: _); rewrite tenv.unlock linear_sum/= (bigD1 (idxU i j))// big1/=.
@@ -1581,7 +1574,7 @@ Lemma tenf_norm S T S' T' (f: 'F[E]_(S,T)) (g: 'F_(S',T')) :
   [disjoint S & S'] -> [disjoint T & T'] ->
   `|f \⊗ g| = `|f| * `|g|.
 Proof.
-move=>dS dT; rewrite /Num.norm/= /trfnorm h2mx_tenf
+move=>dS dT; rewrite /Num.norm/=  schfnorm.unlock  h2mx_tenf
   schnormUr ?schnormUl_cond ?schnorm_tens// ?tenv_dim//.
 all: by apply/tenv_mxU_adj_unitarymx.
 Qed.
@@ -1590,7 +1583,7 @@ Lemma tenf_i2fnorm S T S' T' (f: 'F[E]_(S,T)) (g: 'F_(S',T')) :
   [disjoint S & S'] -> [disjoint T & T'] ->
   i2fnorm (f \⊗ g) = i2fnorm f * i2fnorm g.
 Proof.
-move=>dS dT; rewrite /Num.norm/= /i2fnorm h2mx_tenf  
+move=>dS dT; rewrite /Num.norm/=  !opfnorm_h2mx_i2  h2mx_tenf  
   i2normUr ?i2normUl_cond ?i2norm_tens// ?tenv_dim//.
 all: by apply/tenv_mxU_adj_unitarymx.
 Qed.
@@ -1852,7 +1845,7 @@ Proof. exact: linearMNnr. Qed.
 
 Lemma tenf_suml g J r (P: pred J) (F: J -> 'F[E]_(S, T)) :
  (\sum_(i <- r | P i) F i) \⊗ g = \sum_(i <- r | P i) (F i \⊗ g).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 
 Lemma tenf_sumr f J r (P: pred J) (F: J -> 'F[E]_(S', T')) :
  f \⊗ (\sum_(i <- r | P i) F i) = \sum_(i <- r | P i) (f \⊗ F i).
@@ -1916,7 +1909,7 @@ Proof. exact: linearMNnr. Qed.
 
 Lemma dotf_suml g J r (P: pred J) (F: J -> 'F_(S, T)) :
  (\sum_(i <- r | P i) F i) \· g = \sum_(i <- r | P i) ((F i) \· g).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 
 Lemma dotf_sumr f J r (P: pred J) (F: J -> 'F_(S', T')) :
   f \· (\sum_(i <- r | P i) F i) = \sum_(i <- r | P i) (f \· (F i)).
@@ -1985,7 +1978,7 @@ Proof. exact: linearMNnr. Qed.
 
 Lemma sdotf_suml g J r (P: pred J) (F: J -> 'F_S) :
  (\sum_(i <- r | P i) F i) \O g = \sum_(i <- r | P i) ((F i) \O g).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 
 Lemma sdotf_sumr f J r (P: pred J) (F: J -> 'F_T) :
   f \O (\sum_(i <- r | P i) F i) = \sum_(i <- r | P i) (f \O (F i)).
@@ -2010,18 +2003,18 @@ Definition Hnd_ten (x y : Hnd) : Hnd := (of_Hnd x) ⊗v (of_Hnd y).
 
 Inductive Fnd := FND (A B : {set I}) & 'F[H]_(A,B).
 Definition to_Fnd A B (f : 'F[H]_(A,B)) := FND f.
-Coercion to_Fnd : hom >-> Fnd.
+Coercion to_Fnd : forward_hom >-> Fnd.
 Definition tdom (x : Fnd) := let: FND x _ _ := x in x. 
 Definition tcdom (x : Fnd) := let: FND _ x _ := x in x. 
 Definition of_Fnd (x : Fnd) : 'F[H]_(tdom x, tcdom x) := 
   let: FND _ _ f := x in f.
-Coercion of_Fnd : Fnd >-> hom.
+Coercion of_Fnd : Fnd >-> forward_hom.
 
 Definition Fnd_adj (x : Fnd) : Fnd := x^A.
 Definition Fnd_conj (x : Fnd) : Fnd := x^C.
 Definition Fnd_tr (x : Fnd) : Fnd := x^T.
-Definition Fnd_scale (c : C) (x : Fnd) : Fnd := c *: (of_Fnd x).
-Definition Fnd_opp (x : Fnd) : Fnd := - (of_Fnd x).
+Definition Fnd_scale (c : C) (x : Fnd) : Fnd := to_Fnd (c *: (of_Fnd x)).
+Definition Fnd_opp (x : Fnd) : Fnd := to_Fnd (- (of_Fnd x)).
 Definition Fnd_dot (x y : Fnd) : Fnd := (of_Fnd x) \· (of_Fnd y).
 Definition Fnd_ten (x y : Fnd) : Fnd := (of_Fnd x) \⊗ (of_Fnd y).
 
@@ -2238,7 +2231,7 @@ Lemma tenV1 : right_id (to_Hnd (deltav idx0)) (@Hnd_ten _ H).
 Proof. by move=>[A v]; rewrite -to_HndE tenv_idx0r Hnd_cast. Qed.
 Lemma ten1V : left_id (to_Hnd (deltav idx0)) (@Hnd_ten _ H).
 Proof. by move=>v; rewrite tenVC tenV1. Qed.
-HB.instance Definition _ := Monoid.isComLaw.Build _ _ (@Hnd_ten _ H) tenVA tenVC ten1V.
+HB.instance Definition _ := bigop.Monoid.isComLaw.Build _ _ (@Hnd_ten _ H) tenVA tenVC ten1V.
 
 Lemma tenvm_bij_cast (F G : finType) (f : G -> F) (bf : bijective f) 
   (dt : F -> {set L}) :
@@ -2474,7 +2467,7 @@ Proof. by move=>x; apply/tenF1P. Qed.
 Lemma ten1F : left_id (\1 : 'F[H]_set0) (@Fnd_ten _ H).
 Proof. by move=>x; apply/ten1FP. Qed.
 
-HB.instance Definition _ := Monoid.isComLaw.Build _ _ (@Fnd_ten _ H) tenFA tenFC ten1F.
+HB.instance Definition _ := bigop.Monoid.isComLaw.Build _ _ (@Fnd_ten _ H) tenFA tenFC ten1F.
 
 Lemma tenf_cast1l A B (f: 'F[H]_(A,B))  : 
   castlf ((set0U A),(set0U B)) ((\1 : 'F[H]_set0) \⊗ f) = f.
@@ -2986,8 +2979,8 @@ Lemma tenso_correct S T S' T' (E : 'SO[H]_(S,T)) (F : 'SO[H]_(S',T')) :
 Proof.
 move=>dis u v.
 rewrite (onb_lfun2id deltav u).
-rewrite linear_suml !linear_sum linear_suml/=. apply eq_bigr=>i _.
-rewrite linear_suml !linear_sum linear_suml/=. apply eq_bigr=>j _.
+rewrite linear_sumlz !linear_sum linear_sumlz/=. apply eq_bigr=>i _.
+rewrite linear_sumlz !linear_sum linear_sumlz/=. apply eq_bigr=>j _.
 rewrite (onb_lfun2id deltav v).
 rewrite linear_sumr !linear_sum/=. apply eq_bigr=>m _.
 rewrite linear_sumr !linear_sum/=. apply eq_bigr=>n _.
@@ -3101,7 +3094,7 @@ Proof. exact: linearMNnr. Qed.
 
 Lemma tenso_suml g I r (P: pred I) (E: I -> 'SO[H]_(S, T)) :
  (\sum_(i <- r | P i) E i) :⊗ g = \sum_(i <- r | P i) (E i :⊗ g).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 
 Lemma tenso_sumr f I r (P: pred I) (E: I -> 'SO[H]_(S', T')) :
  f :⊗ (\sum_(i <- r | P i) E i) = \sum_(i <- r | P i) (f :⊗ E i).
@@ -3354,7 +3347,7 @@ Lemma tenso_krausso S T S' T' (dis : [disjoint S & S']) (F G : finType)
   (f : F -> 'F[H]_(S,T)) (g : G -> 'F[H]_(S',T')) :
   krausso f :⊗ krausso g = krausso (fun i : F * G => f i.1 \⊗ g i.2).
 Proof.
-apply/superopPD=>i j; rewrite -tensodf !soE linear_suml/=.
+apply/superopPD=>i j; rewrite -tensodf !soE linear_sumlz/=.
 under eq_bigr do rewrite linear_sum/=.
 rewrite pair_big/=; apply eq_bigr=>[[m n]] _/=.
 by rewrite !tenf_comp// tenf_outp tenf_adj !dv_split.
@@ -3452,7 +3445,7 @@ rewrite [X in X :⊗ _](krausopE) [X in _ :⊗ X](krausopE) tenso_krausso//.
 apply/krausso_qoP. rewrite /trace_nincr -tenf11 pair_bigV/=.
 under eq_bigr do under eq_bigr do rewrite tenf_adj -(tenf_comp _ _ _ _ disT).
 under eq_bigr do rewrite -linear_sumr/=.
-rewrite -linear_suml/=. apply: lev_pbreg2=>//.
+rewrite -linear_sumlz/=. apply: lev_pbreg2=>//.
 1,2: by rewrite sumv_ge0//==>i _; rewrite form_gef0.
 all: apply: krausop_tn.
 Qed.
@@ -3465,7 +3458,7 @@ rewrite [X in X :⊗ _](krausopE) [X in _ :⊗ X](krausopE) tenso_krausso//.
 apply/krausso_qcP. rewrite /trace_presv -tenf11 pair_bigV/=.
 under eq_bigr do under eq_bigr do rewrite tenf_adj -(tenf_comp _ _ _ _ disT).
 under eq_bigr do rewrite -linear_sumr/= qmeasure_tpE.
-by rewrite -linear_suml/= qmeasure_tpE.
+by rewrite -linear_sumlz/= qmeasure_tpE.
 Qed.
 Canonical tenso_qcType S T S' T' disS disT E F := 
   QChannel_Build (@tenso_qc S T S' T' disS disT E F).
@@ -3656,12 +3649,14 @@ HB.instance Definition _ (P : 'FO_S) :=
 HB.instance Definition _ (P : 'FU_S) :=
   Bound1_isIsoLf.Build _ _ (lift_lf sub P) (unitarylf_iso (lift_lf_unitary P)).
 HB.instance Definition _ (P : 'FU_S) :=
-  Iso_isGisoLf.Build _ _ (lift_lf sub P) (unitarylf_giso (lift_lf_unitary P)).
+  Bound1_isIsovLf.Build _ _ (lift_lf sub P) (unitarylf_isov (lift_lf_unitary P)).
+HB.instance Definition _ (P : 'FU_S) :=
+  GisoLf.Class (IsoLf.on (lift_lf sub P)) (IsovLf.on (lift_lf sub P)).
 HB.instance Definition _ (P : 'FP_S) :=
   Obs_isProjLf.Build _ (lift_lf sub P) (lift_lf_proj P).
 
 Lemma lift_lf_norm (P: 'F_S) : `|lift_lf sub P| = `|P| * (dim 'H[H]_(T :\: S))%:R.
-Proof. by rewrite /lift_lf castlf_norm tenf_norm ?disjointXD// trfnorm1. Qed.
+Proof. by rewrite /lift_lf castlf_norm tenf_norm ?disjointXD// !trfnormE trfnorm1. Qed.
 
 Lemma lift_lf_i2fnorm (P: 'F_S) : i2fnorm (lift_lf sub P) = i2fnorm P.
 Proof. by rewrite /lift_lf castlf_i2fnorm tenf_i2fnorm ?disjointXD// i2fnorm1 mulr1. Qed.
@@ -3848,9 +3843,9 @@ have ->: \Tr (x [> v; v <]) *: \1 = \sum_i ((v2df (deltav i))\o(x [> v; v <])\o(
   rewrite (onb_trlf deltav)/= scaler_suml; apply eq_bigr=>i _.
   apply/lfunP=>u; rewrite !lfunE/= [RHS]lfunE/= v2dfE lfunE/= v2fE linearZ/= linearZ/=.
   by apply/sv2s_inj; rewrite s2svK linearZ/= mulrC.
-rewrite linear_suml/= linear_sum/= pair_bigV/= exchange_big/=; apply eq_bigr=>i _.
+rewrite linear_sumlz/= linear_sum/= pair_bigV/= exchange_big/=; apply eq_bigr=>i _.
 under eq_bigr do rewrite /K/= castlf_adj/= -!castlf_complf !adjf_comp !comp_lfunA.
-rewrite -linear_sum/=; f_equal; rewrite -linear_suml/=.
+rewrite -linear_sum/=; f_equal; rewrite -linear_sumlz/=.
 under eq_bigr do rewrite -!comp_lfunA; rewrite -linear_sumr/=.
 suff ->: (\sum_i0 (krausop (x :⊗ y) i0 \o (v2f v \⊗ \1 \o (\1 \⊗ z \o 
   ((v2f v \⊗ \1)^A \o (krausop (x :⊗ y) i0)^A))))) = (x :⊗ y) ([> v; v<] \⊗ z).
@@ -4274,9 +4269,9 @@ move=>dis; have ls : S :<=: ~: T by rewrite -disjointX_subset.
 rewrite -(liftfso2 (subsetT _)) [liftso _ E]liftfsoE liftfso_cast -{1}(liftf_lf2 ls).
 set g' := (castlf (esym(setUCr T),esym(setUCr T)) g).
 have Hg: g = liftf_lf g' by rewrite liftf_lf_cast liftf_lf_id.
-rewrite Hg [g'](onb_lfun2id deltav) pair_big/= !linear_sum/= 
-  !linear_sumr/= linear_sum/=; apply eq_bigr=>i _.
-rewrite !linearZ/= -!comp_lfunZr linearZ/=; f_equal.
+rewrite Hg [g'](onb_lfun2id deltav) pair_big/= !linear_sum/=.
+apply eq_bigr=>i _.
+rewrite !linearZ/=; f_equal.
 move: (disjointXC T)=>lt.
 rewrite !dv_split -!tenf_outp -!liftf_lf_compT// [in LHS]liftf_lf_compC//
   comp_lfunA -liftf_lf_comp [in LHS]liftf_lf_compC ?disjointCX//
@@ -4293,8 +4288,8 @@ move=>dis; have ls : S :<=: ~: T by rewrite -disjointX_subset.
 rewrite -(liftfso2 (subsetT _)) [liftso _ E]liftfsoE liftfso_cast -{1}(liftf_lf2 ls).
 set g' := (castlf (esym(setUCr T),esym(setUCr T)) g).
 have Hg: g = liftf_lf g' by rewrite liftf_lf_cast liftf_lf_id.
-rewrite Hg [g'](onb_lfun2id deltav) pair_big/= !linear_sum/= 
-  !linear_suml/= linear_sum/=; apply eq_bigr=>i _.
+rewrite Hg [g'](onb_lfun2id deltav) pair_big/= !linear_sum/=
+  !linear_sumlz/= linear_sum/=; apply eq_bigr=>i _.
 rewrite !linearZ/= -!comp_lfunZl linearZ/=; f_equal.
 move: (disjointXC T)=>lt.
 by rewrite !dv_split -!tenf_outp -!liftf_lf_compT// -comp_lfunA -liftf_lf_comp
@@ -4303,3 +4298,9 @@ by rewrite !dv_split -!tenf_outp -!liftf_lf_compT// -comp_lfunA -liftf_lf_comp
 Qed.
 
 End LiftFullSpace.
+
+(* Newer names for the induced 2-norm API. *)
+Definition tenf_opfnorm := @tenf_i2fnorm.
+Definition castlf_opfnorm := @castlf_i2fnorm.
+Definition lift_lf_opfnorm := @lift_lf_i2fnorm.
+Definition liftf_lf_opfnorm := @liftf_lf_i2fnorm.

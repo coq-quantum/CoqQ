@@ -1,17 +1,15 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra finmap.
-From mathcomp.classical Require Import boolp classical_sets.
-From mathcomp.analysis Require Import -(notations)forms topology.
-From mathcomp.analysis Require Import reals normedtype sequences.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets.
+From mathcomp.analysis Require Import topology normedtype sequences.
 Require Import Relation_Definitions.
-Require Import -(notations)Setoid.
-(* topology and setoid has notation conflicts *)
-(* several lemma in classical_sets and finset have the same name. *)
-
-Require Import mcextra mcaextra notation mxpred extnum ctopology summable.
-Require Import hermitian quantum hspace hspace_extra inhabited prodvect tensor qreg qmem cpo qtype.
+Require Import -(notations) Setoid.
+Require Import mcextra mcaextra notation mxpred extnum ctopology summable
+  hermitian lfpred superop quantum hspace inhabited prodvect tensor qreg qmem
+  cpo qtype.
 From quantum.dirac Require Import hstensor.
 From quantum.example.qlaws Require Import basic_def circuit.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def HermitianTopology.
@@ -108,22 +106,22 @@ Notation "[ x ] '*' c " := (while_ x bvmeas_reverse_coercion c)
   (in custom cmd at level 20, x custom reg,
   format "[ x ]  '*'  c").
 Notation "''[' M [ x ] ]" := (cond2_ x M skip_ skip_)
-  (in custom cmd at level 20, x custom reg, M constr,
+  (in custom cmd at level 0, x custom reg, M constr,
   format "''['  M [ x ]  ]").
 Notation "''(' M [ x ] ]" := (cond2_ x M abort_ skip_)
-  (in custom cmd at level 20, x custom reg, M constr,
+  (in custom cmd at level 0, x custom reg, M constr,
   format "''('  M [ x ]  ]").
 Notation "''[' M [ x ] )" := (cond2_ x M skip_ abort_)
-  (in custom cmd at level 20, x custom reg, M constr,
+  (in custom cmd at level 0, x custom reg, M constr,
   format "''['  M [ x ]  )").
 Notation "''[' M ]" := (cond2_ _ M skip_ skip_)
-  (in custom cmd at level 20, M constr, only printing,
+  (in custom cmd at level 0, M constr, only printing,
   format "''[' M ]").
 Notation "''(' M ]" := (cond2_ _ M abort_ skip_)
-  (in custom cmd at level 20, M constr, only printing,
+  (in custom cmd at level 0, M constr, only printing,
   format "''(' M ]").
 Notation "''[' M )" := (cond2_ _ M skip_ abort_)
-  (in custom cmd at level 20, M constr, only printing,
+  (in custom cmd at level 0, M constr, only printing,
   format "''[' M )").
 Notation "'call' i" := (call_ i) (in custom cmd at level 20, i constr,
   format "'call'  i").
@@ -133,8 +131,8 @@ Notation setT := finset.setT.
 Notation set0 := finset.set0.
 
 Module Export Semantics.
-From mathcomp.analysis Require Import topology.
 From mathcomp.classical Require Import functions.
+From mathcomp.analysis Require Import topology.
 Import QOCPO.Exports.
 Local Open Scope classical_set_scope.
 
@@ -171,7 +169,7 @@ Fixpoint fsem_no_call (c : cmd_) : 'SO :=
   match c with
   | skip_ => \:1
   | abort_ => 0
-  | init_ T x v => liftfso (initialso (tv2v x v))
+  | init_ T x v => liftfso (initialso (tv2v x (NormalState.sort v)))
   | circuit_  u => formso (usem u)
   | seqc_ c1 c2 => (fsem_no_call c2) :o (fsem_no_call c1)
   | cond_  T fT x M fc => 
@@ -229,7 +227,7 @@ Fixpoint reps (c : cmd_) (X : F -> 'SO) : 'SO :=
   match c with
   | skip_ => \:1
   | abort_ => 0
-  | init_ T x v => liftfso (initialso (tv2v x v))
+  | init_ T x v => liftfso (initialso (tv2v x (NormalState.sort v)))
   | circuit_  u => formso (usem u)
   | seqc_ c1 c2 => (reps c2 X) :o (reps c1 X)
   | cond_  T fT x M fc => 
@@ -337,7 +335,7 @@ rewrite -cvg_shiftS/=; apply: cvg_cst.
 Qed.
 
 Lemma fsem_initE T (x : qreg T) v : 
-  fsem <{[ [x] := v ]}> = liftfso (initialso (tv2v x v)).
+  fsem <{[ [x] := v ]}> = liftfso (initialso (tv2v x (NormalState.sort v))).
 Proof.
 rewrite fsem_repsnE; apply: norm_cvg_lim.
 rewrite -cvg_shiftS/=; apply: cvg_cst.
@@ -626,7 +624,8 @@ Add Parametric Relation F f : (@cmd_ F) (eq_fsem f)
   as eq_fsem_rel.
 
 Module Export EQ_FSEM.
-Require Import Setoid.
+From Stdlib Require Import -(notations) Setoid.
+Local Notation "R ==> R'" := (Morphisms.respectful R R') (right associativity, at level 55) : signature_scope.
 
 Add Parametric Morphism F f (T : qType) : (@init_ F T)
   with signature (@eq_qreg T) ==> (@eq _) ==> (@eq_fsem F f) as eq_fsem_init.
@@ -717,7 +716,7 @@ Lemma seqc_circuitA c u1 u2 :
 Proof. by rewrite seqc_circuit eq_fsem.unlock !fsemE comp_soA. Qed.
 
 Lemma eq_init (T : qType) (x : qreg T) (v1 v2 : 'NS('Ht T)) :
-  v1 = v2 :> 'Ht T -> <{[ [x] := v1 ]}> =c <{[ [x] := v2 ]}>.
+  v1 = v2 :> ('Ht T : hermitianType) -> <{[ [x] := v1 ]}> =c <{[ [x] := v2 ]}>.
 Proof. by move=>Pv; rewrite eq_fsem.unlock !fsemE/= Pv. Qed.
 
 Lemma eq_while (T : qType) (x : qreg T) (M1 M2 : 'QM) c :
@@ -943,7 +942,7 @@ Proof.
 elim: c=>//=.
 by exists \:1; rewrite fsemE liftfso1.
 by exists (0 : 'SO); rewrite fsemE linear0.
-by move=>T q v; rewrite cmd_vsetE; exists (initialso (tv2v q v)); rewrite fsemE.
+by move=>T q v; rewrite cmd_vsetE; exists (initialso (tv2v q (NormalState.sort v))); rewrite fsemE.
 - move=>u; move: (usem_local u)=>[U PU]; rewrite cmd_vsetE.
   by exists (formso U); rewrite fsemE PU liftfso_formso.
 - move=>c1 P1 c2 P2 /andP[] /P1 [E1 IH1] /P2 [E2 IH2]; rewrite cmd_vsetE.
@@ -1192,7 +1191,7 @@ Qed.
 Lemma init_circuitK T (x : 'QReg[T]) phi (u : ucmd_) (sc : 'FU('Ht T)) :
   usem u = liftf_lf (tf2f x x sc) -> 
   <{[ ([x] := phi) ;; ([cir u ]) ]}> =c
-    <{[ [x] := NormalState.clone _ (sc (phi : 'Ht T)) _ ]}>.
+    <{[ [x] := NormalState.clone _ (sc (phi : ('Ht T : hermitianType))) _ ]}>.
 Proof.
 rewrite eq_fsem.unlock !fsemE /==>->; rewrite -liftfso_formso -liftfso_comp.
 by f_equal; apply/superopP =>y; rewrite soE !initialsoE formsoE 
@@ -1201,18 +1200,18 @@ Qed.
 
 Lemma init_unitaryK T (x : 'QReg[T]) phi (u : 'FU('Ht T)) :
     <{[ ([x] := phi) ;; ([cir [x] *= u ]) ]}> =c 
-      <{[ [x] := NormalState.clone _ (u (phi : 'Ht T)) _ ]}>.
+      <{[ [x] := NormalState.clone _ (u (phi : ('Ht T : hermitianType))) _ ]}>.
 Proof. by rewrite -(init_circuitK _ (u := <{[ [x] *= u ]}>))// usemE. Qed.
 
 Lemma init_unitaryKP T (x : 'QReg[T]) (phi v : 'NS) (u : 'FU('Ht T)) :
-v = u (phi : 'Ht T) :> 'Ht T ->
+v = u (phi : ('Ht T : hermitianType)) :> ('Ht T : hermitianType) ->
   <{[ ([x] := phi) ;; ([cir [x] *= u ]) ]}> =c <{[ [x] := v ]}>.
 Proof. by move=>P; rewrite init_unitaryK; apply eq_init. Qed.
 
 (* proposition 5.1 (3) : initialization law, qif-elimination *)
 Lemma init_qifTK (x : qreg Bool) (psi : 'NS('Ht Bool)) 
   (phi : 'ONB(bool; 'Ht Bool)) c0 c1 {H : `{{ucmd_var_disj x c1}}} :
-  [< (psi : 'Ht _) ; phi false >] = 0 ->
+  [< (NormalState.sort psi) ; phi false >] = 0 ->
   <{[ ([x] := psi) ;; ([cir c0 ← phi[x] → c1 ]) ]}> =c
     <{[ ([x] := phi true) ;; ([cir c1 ]) ]}>.
 Proof.
@@ -1227,13 +1226,13 @@ have ->: phi1 \o phi1 = phi1
 rewrite !comp_lfunDl adjfD !comp_lfunDr !adjf_comp !comp_lfunA.
 have -> : phi1^A = phi1 by rewrite -liftf_lf_adj tf2f_adj adj_outp.
 have -> : phi0^A = phi0 by rewrite -liftf_lf_adj tf2f_adj adj_outp.
-have P2 : forall A : 'F[msys]_setT, A \o liftfso (initialso (tv2v x psi)) y \o phi0 = 0.
-  move=>A; rewrite liftfso_krausso kraussoE/= -comp_lfunA linear_suml/= big1 ?comp_lfun0r// =>i _.
+have P2 : forall A : 'F[msys]_setT, A \o liftfso (initialso (tv2v x (NormalState.sort psi))) y \o phi0 = 0.
+  move=>A; rewrite liftfso_krausso kraussoE/= -comp_lfunA linear_sumlz/= big1 ?comp_lfun0r// =>i _.
   by rewrite liftf_funE -liftf_lf_adj -!comp_lfunA -liftf_lf_comp 
     adj_outp -tv2v_out outp_comp tv2v_dot P1 scale0r linear0 !comp_lfun0r.
 rewrite !P2 !comp_lfun0l !addr0 -[RHS]addr0; f_equal.
 f_equal; rewrite -!comp_lfunA; f_equal; rewrite !liftfso_krausso 
-  !kraussoE linear_suml linear_sumr; apply eq_bigr=>i _ /=.
+  !kraussoE linear_sumlz linear_sumr; apply eq_bigr=>i _ /=.
 rewrite !liftf_funE -!liftf_lf_adj !adj_outp !comp_lfunA -comp_lfunA -!liftf_lf_comp -!tv2v_out
   !outp_comp !tv2v_dot !(linearZ, linearZl, linearZr)/= scalerA -[RHS]scale1r.
   f_equal. rewrite -(ns_dot psi).
@@ -1248,7 +1247,7 @@ Qed.
 
 Lemma init_qifTK1 (x : qreg Bool) (psi : 'NS('Ht Bool)) 
   (phi : 'ONB(bool; 'Ht Bool)) c0 c1 {H : `{{ucmd_var_disj x c1}}} :
-  [< (psi : 'Ht _) ; phi false >] = 0 ->
+  [< (NormalState.sort psi) ; phi false >] = 0 ->
     <{[ ([x] := psi) ;; ([cir c0 ← phi[x] → c1 ]) ]}> =c 
       <{[ ([x] := psi) ;; ([cir c1 ]) ]}>.
 Proof.
@@ -1262,7 +1261,7 @@ Qed.
 
 Lemma init_qifFK (x : qreg Bool) (psi : 'NS('Ht Bool)) 
   (phi : 'ONB(bool; 'Ht Bool)) c0 c1 {H : `{{ucmd_var_disj x c0}}} :
-  [< (psi : 'Ht _) ; phi true >] = 0 ->
+  [< (NormalState.sort psi) ; phi true >] = 0 ->
   <{[ ([x] := psi) ;; ([cir c0 ← phi[x] → c1 ]) ]}> =c
     <{[ ([x] := phi false) ;; ([cir c0 ]) ]}>.
 Proof.
@@ -1273,7 +1272,7 @@ Qed.
 
 (* proposition 5.1 (4) : initialization law, if-elimination *)
 Lemma init_ifTK T (x : 'QReg[T]) (psi : 'NS('Ht T)) c0 c1 :
-  <{[ ([x] := psi) ;; (c0 ◁ '[| psi >][x] ▷ c1) ]}> =c 
+  <{[ ([x] := psi) ;; (c0 ◁ '[| NormalState.sort psi >][x] ▷ c1) ]}> =c 
     <{[ ([x] := psi) ;; c1 ]}>.
 Proof.
 rewrite eq_fsem.unlock !fsemE linearDl/= -!comp_soA -!liftfso_formso -!liftfso_comp -[RHS]addr0.
@@ -1286,8 +1285,8 @@ by apply/superopP=>y; rewrite /t soE initialsoE !soE linearZr/= tv2v_out tf2f_co
 Qed.
 
 Lemma init_ifFK (x : qreg Bool) (phi psi : 'NS('Ht Bool)) c0 c1 :
-  [< (phi : 'Ht _); (psi : 'Ht _) >] = 0 ->
-  <{[ ([x] := phi) ;; (c0 ◁ '[| psi >][x] ▷ c1) ]}> =c 
+  [< (NormalState.sort phi); (NormalState.sort psi) >] = 0 ->
+  <{[ ([x] := phi) ;; (c0 ◁ '[| NormalState.sort psi >][x] ▷ c1) ]}> =c 
     <{[ ([x] := phi) ;; c0 ]}>.
 Proof.
 move=>P.
@@ -1317,13 +1316,13 @@ apply eq_bigr; rewrite -/evalQT=>i _.
 rewrite -linear_sumr/= !comp_soA.
 move: (fsem_local ff (P i))=>[E ->]; rewrite liftfso_compC ?cmd_var_disjP//.
 rewrite -!comp_soA; f_equal.
-transitivity (liftfso (initialso (tv2v <{(x1, x2)}> phi)) :o 
+transitivity (liftfso (initialso (tv2v <{(x1, x2)}> (NormalState.sort phi))) :o 
   formso (liftf_lf (tf2f  <{(x1, x2)}> <{(x1, x2)}> ([> ''i ; '' i <] ⊗f \1)))).
 by rewrite /elemso liftf_funE -tf2f_pair liftf_lf_cast tf2f1 liftf_lf_tenf1r -?disj_setE.
 under eq_bigr do rewrite /elemso liftf_funE -liftfso_formso.
 rewrite -linear_sum/= -liftfso_formso -!liftfso_comp; f_equal.
-rewrite -(initialso_onb (tv2v <{ (x1, x2) }> phi) (tv2v_fun _ <{ (x1, x2) }> t2tv)).
-rewrite -elemso_sum !linear_suml/=; apply eq_bigr=>[[j1 j2]] _.
+rewrite -(initialso_onb (tv2v <{ (x1, x2) }> (NormalState.sort phi)) (tv2v_fun _ <{ (x1, x2) }> t2tv)).
+rewrite -elemso_sum !linear_sumlz/=; apply eq_bigr=>[[j1 j2]] _.
 rewrite /elemso linear_sumr/= (bigD1 j2)//= big1=>[k /negPf nkj|];
 rewrite !formso_comp tm2mE tmeasE /tv2v_fun tv2v_out !tf2f_comp outp_comp.
 by rewrite -!tentv_t2tv tentv_dot !t2tv_dot [_ == k]eq_sym nkj mulr0 scale0r tf2f0 formso0.
@@ -1484,7 +1483,7 @@ Lemma if_reduce_tmeas T1 T2 (x1 : qreg T1) (x2 : qreg T2)
   =c <{[ If tmeas[(x1,x2)] = k then P k.1 k.2 fI ]}>.
 Proof.
 rewrite eq_fsem.unlock !fsemE !ifso_elem.
-under eq_bigr do rewrite fsemE ifso_elem linear_suml/=.
+under eq_bigr do rewrite fsemE ifso_elem linear_sumlz/=.
 rewrite pair_big/=; apply eq_bigr=>[[m n]] _ /=.
 rewrite -comp_soA; f_equal.
 rewrite /elemso !liftf_funE !tm2mE formso_comp !tmeasE -tentv_t2tv 
@@ -1630,7 +1629,7 @@ Lemma qif_if T (F : finType) (x : 'QReg[T]) (phi : 'ONB(F; 'Ht T))
   (u : F -> ucmd_) (c : F -> cmd_) {H : `{{forall i, (ucmd_var_disj x (u i))}}}:
   <{[ [cir qif phi[x] = i then u i fiq] ;; If (onb_meas phi)[x] = i then c i fI]}> =c <{[ If (onb_meas phi)[x] = i then seqc_ (circuit_ (u i)) (c i) fI]}>.
 Proof.
-rewrite eq_fsem.unlock !fsemE !ifso_elem linear_suml/=.
+rewrite eq_fsem.unlock !fsemE !ifso_elem linear_sumlz/=.
 apply eq_bigr=>i _; rewrite /elemso liftf_funE tm2mE onb_measE !fsemE 
   -!comp_soA !usemE !formso_comp; do 2 f_equal.
 rewrite linear_sumr/= (bigD1 i)//= big1=>[j /negPf nji|];

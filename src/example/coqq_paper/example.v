@@ -1,16 +1,14 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra all_fingroup.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals exp trigo.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_fingroup all_algebra
+  sesquilinear.
 From quantum.external Require Import complex.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets.
+From mathcomp.analysis Require Import exp trigo.
 From mathcomp Require Import finset.
-Require Import Relation_Definitions.
-Require Import Setoid.
-
-Require Import mcextra mcaextra autonat notation mxpred ctopology tensor.
-Require Import hermitian quantum hspace inhabited qtype qreg qmem.
+Require Import Relation_Definitions Setoid.
+Require Import mcextra mcaextra autonat notation mxpred ctopology tensor
+  hermitian lfpred superop quantum hspace inhabited qtype qreg qmem.
 From quantum.dirac Require Import setdec hstensor dirac.
 From quantum.example.coqq_paper Require Import qwhile qhl.
 
@@ -362,8 +360,8 @@ Hypothesis (Hyp : forall i, pi * 2%:R * (δ i)%:R = λ i * t0).
 Hypothesis (D_neq0 : forall i, (0 < (δ i))%N).
 (* to construct a valid control gate between p and auxiliary system r *)
 Hypothesis (cc_bound : `|cc| <= 1).
-Let β := (fun i=> [<u i ; b : 'Ht 'I_m >]).
-Lemma decb : ((b : 'Ht 'I_m) = \sum_i (β i) *: (u i)).
+Let β := (fun i=> [<u i ; b : ('Ht 'I_m : hermitianType) >]).
+Lemma decb : ((b : ('Ht 'I_m : hermitianType)) = \sum_i (β i) *: (u i)).
 Proof. exact: onb_vec. Qed.
 Lemma lambda_gt0 : forall i, λ i != 0.
 Proof. 
@@ -385,13 +383,13 @@ Lemma c_gt0 : c > 0.
 Proof.
 have : exists i, β i != 0.
   rewrite not_existsP=>P.
-  have Pb : (b : 'Hs _) = 0 by rewrite decb big1// =>i _; 
+  have Pb : (NormalState.sort b) = 0 by rewrite decb big1// =>i _; 
     move: (P i)=>/negP/negbNE/eqP->; rewrite scale0r.
   by move: (ns_dot b); rewrite Pb linear0=>/eqP; rewrite eq_sym oner_eq0.
 move=>[i/negPf Pi]. rewrite /c lt_def normr_ge0 andbT hnormE sqrtC_eq0.
 rewrite /x_uns linear_sumr/= psumr_eq0=>[j _|].
 2: rewrite -big_all big_negb_all big_orE; apply/existsP; exists i=>/=.
-1: rewrite linear_suml/= (bigD1 j)//=. 2: rewrite linear_suml/= (bigD1 i)//=.
+1: rewrite linear_sumlz/= (bigD1 j)//=. 2: rewrite linear_sumlz/= (bigD1 i)//=.
 all: rewrite big1=>[k/negPf nk|];
 rewrite dotpZl dotpZr onb_dot ?nk ?mulr0// eqxx mulr1 addr0 -normCKC ?exprn_ge0//.
 by rewrite sqrf_eq0 normr_eq0 mulf_eq0 Pi/= invr_eq0 realc_eq0 lambda_gt0.
@@ -405,7 +403,7 @@ Qed.
 HB.instance Definition _ := isNormalState.Build ('Ht 'I_m) x x_ns.
 (* Canonical x_nsType := NSType x_ns. *)
 (* Ub |0;p> -> b *)
-Let Ub := VUnitary ''ord0 b.
+Let Ub := @VUnitary ('Ht 'I_m) [NS of (''ord0 : 'Ht 'I_m)] b.
 Let Uf_fun := (fun i : 'I_n.+1 => expmxip u λ (i%:R * t0 / pi / n.+1%:R)).
 (* Uf is a Multiplexer *)
 Let Uf := Multiplexer Uf_fun.
@@ -463,10 +461,10 @@ Definition HHL_body :=
   [ut p := ('Hn^A)%VF ].
 
 Definition HHL :=
-  [it p := ''ord0 ];;
-  [it q := ''ord0 ];;
-  [it r := '0 ];;
-  [while tmeas[ r ] = false do [it q := ''ord0] ;; HHL_body].
+  [it p := [NS of ''ord0] ];;
+  [it q := [NS of ''ord0] ];;
+  [it r := [NS of '0] ];;
+  [while tmeas[ r ] = false do [it q := [NS of ''ord0]] ;; HHL_body].
 
 (* we show the correctness w.r.t. local correctness *)
 Let P := '[ [> ''ord0; ''ord0 <]; p ] \⊗ '[ \1; q ] \⊗ '[ [> '0; '0 <]; r ].
@@ -488,14 +486,14 @@ Proof.
 by apply/projlfP; rewrite /pp0 tentf_adj adj_outp adjf1 
   tentf_comp comp_lfun1l outp_comp onb_dot scale1r.
 Qed.
-HB.instance Definition _ := isProjLf.Build ('Ht 'I_m * Bool) pp0 pp0_proj.
+HB.instance Definition _ := isProjLf.Build ('Ht ('I_m * Bool)) pp0 pp0_proj.
 (* Local Canonical pp0_projfType := ProjfType pp0_proj. *)
 Lemma pp1_proj : pp1 \is projlf.
 Proof.
 by apply/projlfP; rewrite /pp1 tentf_adj !adj_outp
   tentf_comp !outp_comp !ns_dot !scale1r.
 Qed.
-HB.instance Definition _ := isProjLf.Build ('Ht 'I_m * Bool) pp1 pp1_proj.
+HB.instance Definition _ := isProjLf.Build ('Ht ('I_m * Bool)) pp1 pp1_proj.
 (* Local Canonical pp1_projfType := ProjfType pp1_proj. *)
 Lemma pp0_ortho_pp1 : (pp0 \o pp1)%VF = 0.
 Proof. by rewrite /pp0 /pp1 tentf_comp outp_comp onb_dot/= scale0r tentf0. Qed.
@@ -535,9 +533,9 @@ rewrite /HHL_body /R.
   rewrite tlin_ket VUnitaryE/= uniformtvE card_ord/= -tketZ tendZl /vv -tket_sum -tket_sum tend_sumr.
 + apply: (RS_SC _ _ (AxV_UT _))=>/=.
   rewrite adjfK dotdZr dotd_sumr.
-  under eq_bigr do rewrite tend_suml dotd_sumr/=.
+  under [\sum_(i < m.+1) _]eq_bigr do rewrite tend_suml dotd_sumr/=.
   have P1: [disjoint mset <{(p,q)}> & mset r] by tac_qwhile_auto.
-  under eq_bigr do under eq_bigr do rewrite -tketT tendA tketT 
+  under [\sum_(i < m.+1) _]eq_bigr do under eq_bigr do rewrite -tketT tendA tketT 
     (dotdTll _ _ _ P1 P1)/= tlin_ket.
 + apply: (RS_SC _ _ (AxV_UT _))=>/=.
 + apply: (RS_forward (R := \sum_j('|''(δ j) ⊗t v (δ j); (p,r)> \⊗ '|β j *: u j; q>))).
@@ -566,7 +564,7 @@ rewrite /HHL_body /R.
 + apply: RV_UTF.
 rewrite/= !VUnitaryE/= uniformtvE card_ord decb 2!linear_sum/= -tket_sum dotd_sumr.
 apply eq_bigr=>i _.
-rewrite linearZl/= [in RHS]linearZ/= -[in RHS]tketZ linear_suml/= linear_sum/= -tket_sum.
+rewrite linearZl/= [in RHS]linearZ/= -[in RHS]tketZ linear_sumlz/= linear_sum/= -tket_sum.
 under eq_bigr do rewrite 2!linearZ/= MultiplexerEt expmxipEt -tentvZS -linearZr/= -tketT
   mulrA -[ _ / pi]mulrA [_%:R * _]mulrC !mulrA -Hyp -[ _ / pi]mulrC 
   !mulrA (mulVf (pi_neq0 _)) mul1r -[_%:R * _ * _]mulrA -natrM -runityE.
@@ -591,7 +589,7 @@ Qed.
 Let P' := '[ [> ''ord0; ''ord0 <]; p ] \⊗ '[ [> ''ord0; ''ord0 <]; q ] \⊗ '[ [> '0; '0 <]; r ].
 Lemma R_HHL_loop_P :
   ⊨p { dform ('[ [> ''(~~false) ; ''(~~false) <]; r ]) Q + dform ('[ [> '0 ; '0 <]; r ]) P } 
-  [while tmeas[r] = false do [it q := ''ord0] ;; HHL_body]
+  [while tmeas[r] = false do [it q := [NS of ''ord0]] ;; HHL_body]
   { Q }.
 Proof.
 rewrite /P /Q !tlinT.
@@ -650,7 +648,7 @@ Lemma SS_inP y : y \in SS -> A y.1 y.2 = true /\ (y.1 < y.2)%N /\ y.1 != y.2.
 Proof. by rewrite inE=>/andP[/eqP]; split=>//; split=>//; apply: ltn_neq. Qed.
 
 Definition HLF_sub1 :=
-  [for i do [it x.[i] := '0 ]];;
+  [for i do [it x.[i] := [NS of '0] ]];;
   [for i do [ut x.[i] := ''H ]].
 
 Definition HLF_sub2 (r1 : seq 'I_N.+1) (SP1 : pred 'I_N.+1) :=
@@ -660,7 +658,7 @@ Definition HLF_sub3 (r2 : seq ('I_N.+1 * 'I_N.+1)) (SP2 : pred ('I_N.+1 * 'I_N.+
   [for i <- r2 | SP2 i do [ut (x.[i.1] , x.[i.2]) := ''CZ ]].
 
 Definition HLF :=
-  [for i do [it x.[i] := '0 ]];;
+  [for i do [it x.[i] := [NS of '0] ]];;
   [for i do [ut x.[i] := ''H ]];;
   [for i in SD do [ut x.[i] := ''S ]];;
   [for i in SS do [ut (x.[i.1] , x.[i.2]) := ''CZ ]];;
@@ -743,7 +741,8 @@ apply: (RS_SC _ (RS_HLF_sub _ _ _ _)).
 by move=>i; rewrite inE=>/andP[] _; exact: ltn_neq.
 apply: (RS_forward _ (AxV_UTFP_seq _ _))=>/=[|//|]; last by tac_qwhile_auto.
 rewrite/= dotdZr dotd_sumr.
-under eq_bigr do rewrite dotdZr (ParaHadamard_tuple x) linear_sum/=.
+under [\sum_(k : N.+1.-tuple bool) _ \· _]eq_bigr do
+  rewrite dotdZr (ParaHadamard_tuple x) linear_sum/=.
 rewrite exchange_big !linear_sum/=; apply eq_bigr=>bs _.
 under eq_bigr do rewrite scalerA mulrC scalerA -mulrA -scalerA.
 rewrite -linear_sum/= scalerA -invfM -expr2 exprAC sqrtCK -scaler_suml; do 2 f_equal.
@@ -805,7 +804,7 @@ by rewrite /Ut0 linearBr/= linearZr/= outp_compr VUnitaryE/= comp_lfun1r
 Qed.
 Lemma Ut0_unitary : Ut0 \is unitarylf.
 Proof.
-apply/unitarylfP; rewrite /Us raddfB/= adjf1 adjfZ conjC_nat adj_outp.
+apply/unitarylfP; rewrite /Ut0 adjfB adjf1 adjfZ conjC_nat adj_outp.
 rewrite linearBr/= !linearBl/= !comp_lfun1l comp_lfun1r linearZl/= linearZr/=.
 rewrite scalerA outp_comp ns_dot scale1r opprB -scalerBl [\1 - _]addrC.
 by rewrite addrA -scalerBl mulr_natr mulr2n addrK subrr scale0r add0r.
@@ -822,7 +821,7 @@ Definition Grover_sub :=
   [ut x := 'Hn].
 
 Definition Grover (r : nat) :=
-  [it x := ''t0 ];;
+  [it x := [NS of ''t0] ];;
   [ut x := 'Hn ];;
   [for i < r do Grover_sub].
 
@@ -874,7 +873,7 @@ by rewrite dotp_sumr (bigD1 i)//= big1=>[j/andP[_]/negPf Pj|];
 Qed.
 Lemma vwc_dot : [<vwc ; vwc >] = (cos t ^+ 2)%:C.
 Proof.
-move: (ns_dot us); rewrite/= us_vwE dotpD vw_vwc_dot vw_dot conjC0 !addr0=>/eqP.
+move: (ns_dot [NS of us]); rewrite/= us_vwE dotpD vw_vwc_dot vw_dot conjC0 !addr0=>/eqP.
 by rewrite eq_sym addrC -subr_eq=>/eqP<-; rewrite -cos2Dsin2c addrK.
 Qed.
 Lemma Uw_vw : Uw vw = - vw.
@@ -947,7 +946,7 @@ Lemma solution_proj : solution \is projlf.
 Proof.
 apply/projlfP; split.
 by rewrite /solution raddf_sum/=; under eq_bigr do rewrite adj_outp.
-rewrite /solution linear_suml/=; apply eq_bigr=>i Pi.
+rewrite /solution linear_sumlz/=; apply eq_bigr=>i Pi.
 rewrite linear_sumr/= (bigD1 i)//= big1=>[j/andP[] _/negPf nj|];
 by rewrite outp_comp ?ns_dot ?scale1r ?addr0// onb_dot eq_sym nj scale0r.
 Qed.
@@ -999,7 +998,7 @@ Let Uf_fun := (fun i : 'I_n.+1 => U%:VF ^+ i).
 Let Uf := Multiplexer Uf_fun.
 
 Definition QPE :=
-  [it x := ''ord0 ];;
+  [it x := [NS of ''ord0] ];;
   [ut x := 'Hn ];;
   [ut (x,y) := Uf ];;
   [ut x := IQFT ].
@@ -1189,7 +1188,8 @@ rewrite [RHS](reindex (fun x => h + x)); last first.
 apply eq_bigl=>y; apply/eqb_iff; split=>P.
 by move: (groupM Ph1 P).
 move: (groupM (groupVr Ph1) P).
-by rewrite/invg/=/mulg/= addrA addNr add0r.
+change (- h + (h + y) \in H -> y \in H).
+by rewrite addrA addNr add0r.
 exists (fun x => - h + x)=>y _; by rewrite addrA ?(addNr, addrN) add0r.
 by move/eqP; rewrite -[X in _ == X]mul1r -subr_eq0 -mulrBl mulf_eq0 subr_eq0 Ph2/==>/eqP.
 Qed.
@@ -1286,10 +1286,10 @@ rewrite /FG linearZl linearZr/=; f_equal.
 rewrite /tau {1}exchange_big/= linear_sumr/= [LHS](eq_bigr (fun i=>
 (phi t \o (\sum_j charZZ j i *: [> ''j ; ''i <]) )%VF))=>[i _|]; last first.
 by rewrite -linear_sumr [in LHS]exchange_big/=.
-rewrite exchange_big linear_suml [RHS]linear_sumr/=; apply eq_bigr=>j _.
-rewrite [LHS]linear_suml (bigD1 (i + repr t))//= big1=>[k/negPf nk|];
+rewrite exchange_big linear_sumlz [RHS]linear_sumr/=; apply eq_bigr=>j _.
+rewrite [LHS]linear_sumlz (bigD1 (i + repr t))//= big1=>[k/negPf nk|];
 rewrite linearZl/= outp_comp ?ns_dot ?onb_dot ?nk ?scale0r ?scaler0//.
-rewrite addr0 scale1r /phi linear_suml/= (bigD1 j)//= big1=>[k/negPf nk|];
+rewrite addr0 scale1r /phi linear_sumlz/= (bigD1 j)//= big1=>[k/negPf nk|];
 rewrite linearZl linearZr/= outp_comp ?ns_dot ?onb_dot ?nk ?scale0r ?scaler0//.
 by rewrite addr0 scale1r scalerA -charZZ_D mulrC.
 Qed.
@@ -1319,8 +1319,8 @@ Hypothesis (disy : [disjoint lb (pvars_dffun disx) & lb y]). *)
 (* Notation t0 := (ord0 : X). *)
 
 Definition HSP :=
-  [for i do [it x.-[i] := ''ord0 ]];;
-  [it y := ''ord0 ];;
+  [for i do [it x.-[i] := [NS of ''ord0] ]];;
+  [it y := [NS of ''ord0] ];;
   [for i do [ut x.-[i] := QFT ]];;
   [ut (x,y) := Oracle ff ];;
   [for i do [ut x.-[i] := QFT ]].
@@ -1353,7 +1353,7 @@ rewrite exchange_big/= !linear_sum; apply eq_bigr=>i _/=.
 rewrite linearZ/= tentf_apply -comp_lfunE FG_tauC !lfunE/= FG_H_state.
 rewrite Phi_HC_state tentvZl !scalerA tentv_suml; f_equal.
 by rewrite sqrtC_inv// -sqrtCM ?nnegrE// ?invr_ge0// [_^-1 * _]mulrC -expr2 sqrtCK.
-by under eq_bigr do rewrite tentvZS.
+by apply eq_bigr=>j _; rewrite tentvZS.
 Qed.
 
 Lemma unitaryf_norm (U : chsType) (f : 'FU(U)) (v : U) :
@@ -1499,7 +1499,7 @@ rewrite (bigD1 k)//= big1=>[l/andP[Pl/negPf nl]|].
 case: eqP; rewrite ?mulr0//; move: jk=>/eqP->/addrI/Hff_eq/rcoset_eqP.
 by move: Pk Pl=>/inr<-/inr<- kl; rewrite kl eqxx in nl.
 by rewrite jk mulr1 addr0 normrM charZZ_norm mulr1 ger0_norm// divr_ge0.
-rewrite addr0 sumr_const cardPX -mulr_natr H_rcoset_card cardHC.
+rewrite addr0 sumr_const cardPX -[LHS]mulr_natr H_rcoset_card cardHC.
 by rewrite invfM invrK expr2 mulrACA mulfVK// mulrAC mulfV// mul1r mulrC.
 Qed.
 

@@ -1,3 +1,34 @@
-_opam
-_build
-.vscode/
+/_opam/
+/_build/
+/.vscode/
+
+# Rocq compilation products and tactic caches
+*.vo
+*.vos
+*.vok
+*.glob
+*.aux
+*.vio
+.coq-native/
+.lia.cache
+.nia.cache
+
+# Local editor and operating-system files
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Local merge/build diagnostics
+/*.log
+/experiments/
+/merge-tools/
+/import-cleanup-report.json
+/import-optimization-state.json
+/merge-source-hashes.json
+/merge-shared-audit.json
+
+# Personal scratch notes
+/src/TODO.txt
+/src/note.txt
+/src/topic.txt

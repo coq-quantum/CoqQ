@@ -1,13 +1,12 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra finmap.
+From mathcomp Require Import all_ssreflect all_algebra.
+From Stdlib Require Import Program.Equality String Relation_Definitions Setoid.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
+From mathcomp.reals Require Import reals.
 From mathcomp.classical Require Import boolp classical_sets.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
-Require Import mcextra mcaextra notation quantum ctopology inhabited autonat summable.
-Require Import Coq.Program.Equality String.
-Require Import Relation_Definitions Setoid.
-
+Require Import mcextra mcaextra notation lfpred quantum ctopology inhabited
+  autonat summable hermitian.
 Import Order.LTheory GRing.Theory Num.Theory GenTree.
 Local Notation C := hermitian.C.
 
@@ -678,7 +677,7 @@ End QuantumRegister.
 (* assume the finite map between qvar and their qtypes *)
 Definition context := {fmap qvar -> qType}.
 
-Context (G : context).
+#[local] Parameter G : context.
 
 (* Class memctxt_of (x : qvar) T :=
     MemCtxt : (G.[?x] = Some T)%fmap.
@@ -1583,7 +1582,7 @@ Definition valid_qregI := nosimpl valid_qregI_rec.
 Fact fset_qreg_key : unit. Proof. by []. Qed.
 Definition fset_qreg T (x : qreg T) :=
   locked_with fset_qreg_key (seq_fset fset_qreg_key (qr2seq x)).
-Coercion fset_qreg : qreg >-> finset_of.
+Coercion fset_qreg : qreg >-> finSet.
 
 Ltac luf := rewrite/index_fst/index_snd/index_tuplei/index_ffuni
   /disjoint_qregI/disjoint_qregI_rec/valid_qregI/valid_qregI_rec
@@ -3139,8 +3138,6 @@ End TEST. *)
 
 
 
-
-
 (*
 (* memory model *)
 
@@ -3198,101 +3195,6 @@ Check M1.L.
 
 exact: MACA. rewrite MACA.
  *)
-
-
-(* dirac algebra *)
-
-
-
-
-
-
-
-
-
-
-(* Section QVarName.
-Implicit Type (T : qType).
-
-Inductive qvar_name := QVarName of string & string.
-(* Inductive cvar (T : Type) := CVar of nat. *)
-
-Definition qvar_name_eq (x y : qvar_name) :=
-  let: QVarName x1 x2 := x in let: QVarName y1 y2 := y in (x1 == y1) && (x2 == y2).
-
-Lemma qvar_name_eqP (x y : qvar_name) : reflect (x = y) (qvar_name_eq x y).
-Proof.
-by case: x y => [x1 x2] [y1 y2]; apply: (iffP andP) => [[]/eqP->/eqP->|[->->]].
-Qed.
-
-Definition qvar_name_eqMixin := EqMixin qvar_name_eqP.
-Canonical qvar_name_eqType := EqType qvar_name qvar_name_eqMixin.
-Lemma qvar_name_to_stringK : cancel 
-  (fun x : qvar_name => let: QVarName s1 s2 := x in (s1,s2))
-    (fun s => match s with | (s1,s2) => QVarName s1 s2 end).
-Proof. by case. Qed.
-Definition qvar_name_choiceMixin := CanChoiceMixin qvar_name_to_stringK.
-Canonical qvar_name_choiceType := Eval hnf in ChoiceType qvar_name qvar_name_choiceMixin.
-Definition qvar_name_countMixin := CanCountMixin qvar_name_to_stringK.
-Canonical qvar_name_countType := Eval hnf in CountType qvar_name qvar_name_countMixin.
-
-(* disjointness of qvar; here we treat qvar as variables                     *)
-(* rather than concrete constructions from string                            *)
-Definition qvar_diff_rec (x y : qvar_name) : bool := x != y.
-Definition qvar_diff := nosimpl qvar_diff_rec.
-
-Fixpoint qvar_dis_sub_rec (x : qvar_name) (s : seq qvar_name) : bool :=
-    match s with
-    | [::] => true
-    | h :: t => qvar_diff x h && (qvar_dis_sub_rec x t)
-    end.
-Definition qvar_dis_sub := nosimpl qvar_dis_sub_rec.
-
-Fixpoint qvar_dis_rec (s : seq qvar_name) : bool :=
-    match s with
-    | [::] => true
-    | h :: t => (qvar_dis_sub h t) && (qvar_dis_rec t)
-    end.
-Definition qvar_dis := nosimpl qvar_dis_rec.
-
-End QVarName.
-
-(* restriction: finite qvar_name *)
-Definition context := {fmap qvar_name -> qType}.
-Context (G : context).
-
-Section MKQVar.
-
-Inductive qvar (T : qType) := QVar (name : qvar_name) & (G.[?name]%fmap == Some T).
-Definition qname (T : qType) (q : qvar T) :=
-  let: QVar name _ := q in name.
-Coercion qname : qvar >-> qvar_name.
-
-Inductive mkqvar (T : qType) (s1 s2 : string) := MKQVar & (G.[?(QVarName s1 s2)]%fmap == Some T).
-Definition to_qvar (T : qType) (s1 s2 : string) (q : mkqvar T s1 s2) :=
-  let: MKQVar P := q in QVar P.
-Coercion to_qvar : mkqvar >-> qvar.
-
-End MKQVar. *)
-
-
-
-
-
-(*****************************************************************************)
-
-
-
-
-(* Test : computable case                                                    *)
-(* Compute index_pair_disjoint 
-  (pair_index (prime_index (QVar 1) [::qnat_ffuni (COrdinal 2 5);qnat_ffuni (COrdinal 3 5)])
-    (pair_index (prime_index (QVar 2) [::qnat_ffuni (COrdinal 3 5);qnat_ffuni (COrdinal 2 5)]) 
-      (prime_index (QVar 1) [::qnat_ffuni (COrdinal 2 5);qnat_ffuni (COrdinal 3 5)])))
-  (pair_index (prime_index (QVar 1) [::qnat_ffuni (COrdinal 3 5);qnat_ffuni (COrdinal 2 5)]) 
-    (pair_index (prime_index (QVar 1) [::qnat_ffuni (COrdinal 1 5);qnat_ffuni (COrdinal 3 5)]) 
-      (prime_index (QVar 1) [::qnat_ffuni (COrdinal 2 5);qnat_ffuni (COrdinal 4 5)]))). *)
-
 
 
 

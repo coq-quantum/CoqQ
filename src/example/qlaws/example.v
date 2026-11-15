@@ -1,8 +1,8 @@
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra.
-
-Require Import mcextra mcaextra notation convex.
-Require Import hermitian quantum inhabited qreg qtype.
+From quantum.external Require Import complex.
+Require Import mcextra mcaextra notation convex hermitian lfpred quantum
+  inhabited qreg qtype.
 From quantum.example.qlaws Require Import basic_def circuit nondeterministic.
 
 Local Notation C := hermitian.C.
@@ -25,8 +25,8 @@ Context (q q1 q2 : qvart Bool).
 Context (dis : qvar_dis [:: (q : qvar); (q1 : qvar); (q2 : qvar)]).
 
 Definition QEC := <{[  
-  [q1] := '0 ;; 
-  [q2] := '0 ;; 
+  [q1] := [NS of '0] ;; 
+  [q2] := [NS of '0] ;; 
   [cir [q] → ([q1] *= ''X)] ;; 
   [cir [q] → ([q2] *= ''X)] ;;
   ( skip ⊔ [cir [q] *= ''X] ⊔ [cir [q1] *= ''X] ⊔ [cir [q2] *= ''X] ) ;;
@@ -36,8 +36,8 @@ Definition QEC := <{[
 ]}>.
 
 Lemma QEC_simple :
-  QEC =c <{[ ([q1] := '0 ;; [q2] := '0) ⊔ ([q1] := '1 ;; [q2] := '1) ⊔
-             ([q1] := '1 ;; [q2] := '0) ⊔ ([q1] := '0 ;; [q2] := '1) ]}>.
+  QEC =c <{[ ([q1] := [NS of '0] ;; [q2] := [NS of '0]) ⊔ ([q1] := [NS of '1] ;; [q2] := [NS of '1]) ⊔
+             ([q1] := [NS of '1] ;; [q2] := [NS of '0]) ⊔ ([q1] := [NS of '0] ;; [q2] := [NS of '1]) ]}>.
 Proof.
 (* associativity of nchoice ; proposition 7.1 (2) *)
 rewrite -!nchoiceA /QEC.
@@ -112,7 +112,7 @@ do ! apply eq_nchoice.
   (* associativity of program composition ; proposition 5.4 (3) *)
   rewrite seqcA [in X in seqc_ X _]seqcA.
   (* unitary elimination ; proposition 5.1 (2) *)
-  rewrite (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/=.
+  rewrite (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/=.
     (* identify that X |0> = |1> *)
     by rewrite PauliX_cb.
   (* rearrange the program by associativity (proposition 5.4 (3))
@@ -126,7 +126,7 @@ do ! apply eq_nchoice.
   (* rearrange of the composition of circuits *)
   rewrite seqc_circuitA.
   (* unitary elimination ; proposition 5.1 (2) *)
-  rewrite (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/=.
+  rewrite (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/=.
     (* identify that X |0> = |1> *)
     by rewrite PauliX_cb.
   (* rearrange the program by associativity (proposition 5.4 (3))
@@ -156,7 +156,7 @@ do ! apply eq_nchoice.
   rewrite [in X in sequ_ _ (sequ_ _ X)]uskip_eqP/= ?PauliX_id// uskipIx.
   rewrite [in X in sequ_ _ X]unit_sequ/= [in X in sequ_ _ X]uskip_eqP/= ?PauliX_id// uskipxI.
   rewrite qif_idemB seqcC [X in seqc_ X _]seqcA.
-  rewrite (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/= ?PauliX_cb//=.
+  rewrite (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/= ?PauliX_cb//=.
   by rewrite seqcC seqcA init_ifFK/= ?onb_dot// skipxI.
 - rewrite -{2}(@qif_idemB <{q}> t2tv <{[[q2] *= ''X]}>).
   rewrite -!seqc_circuitA !qif_sequB !uskipxI !uskipIx sequC.
@@ -164,17 +164,17 @@ do ! apply eq_nchoice.
   rewrite [in X in sequ_ _ (sequ_ X _)]uskip_eqP/= ?PauliX_id// uskipIx.
   rewrite -sequA unit_sequ/= [in X in (sequ_ X _)]uskip_eqP/= ?PauliX_id// uskipIx.
   rewrite qif_idemB [X in seqc_ X _]seqcA.
-  rewrite (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/= ?PauliX_cb//=.
+  rewrite (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/= ?PauliX_cb//=.
   by rewrite seqcA init_ifTK/= -seqcA seqcC seqcA init_ifFK ?onb_dot// skipxI seqcC.
 Qed.
 
 (* nested proofs *)
 (* Lemma QEC_simple :
   QEC =c <{[
-    ([q1] := '0 ;; [q2] := '0) ⊔
-    ([q1] := '1 ;; [q2] := '1) ⊔
-    ([q1] := '1 ;; [q2] := '0) ⊔
-    ([q1] := '0 ;; [q2] := '1)
+    ([q1] := [NS of '0] ;; [q2] := [NS of '0]) ⊔
+    ([q1] := [NS of '1] ;; [q2] := [NS of '1]) ⊔
+    ([q1] := [NS of '1] ;; [q2] := [NS of '0]) ⊔
+    ([q1] := [NS of '0] ;; [q2] := [NS of '1])
   ]}>.
 Proof.
 rewrite -!nchoiceA.
@@ -188,10 +188,10 @@ do ! apply eq_nchoice.
 - rewrite -!seqc_circuitA qif_sequB -!sequA qif_sequB -qchoice_sym.
   rewrite sequA qif_sequB -!sequA !uskipIx !uskipxI sequC qif_idemB.
   rewrite sequC sequA seqc_circuitA seqcA [in X in seqc_ X _]seqcA 
-    (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/= ?PauliX_cb//=.
+    (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/= ?PauliX_cb//=.
   rewrite seqcA -[in X in seqc_ _ X]seqcA [in X in seqc_ _ (seqc_ X _)]seqcC.
   rewrite seqcA init_ifTK/= -!seqcA seqc_circuitA .
-  rewrite (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/= ?PauliX_cb//=.
+  rewrite (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/= ?PauliX_cb//=.
   rewrite [in X in seqc_ X _]seqcA seqcC seqcA init_ifTK/= seqcC.
   rewrite seqcA -[in X in seqc_ _ X]seqcA [in X in seqc_ _ X]seqcC -seqc_circuitA.
   by rewrite unit_sequ/= uskip_eqP/= ?PauliX_id// uskip_skip skipxI seqcC.
@@ -201,7 +201,7 @@ do ! apply eq_nchoice.
   rewrite [in X in sequ_ _ (sequ_ _ X)]uskip_eqP/= ?PauliX_id// uskipIx.
   rewrite [in X in sequ_ _ X]unit_sequ/= [in X in sequ_ _ X]uskip_eqP/= ?PauliX_id// uskipxI.
   rewrite qif_idemB seqcC [X in seqc_ X _]seqcA.
-  rewrite (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/= ?PauliX_cb//=.
+  rewrite (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/= ?PauliX_cb//=.
   by rewrite seqcC seqcA init_ifFK/= ?onb_dot// skipxI.
 - rewrite -{2}(@qif_idemB <{q}> t2tv <{[[q2] *= ''X]}>).
   rewrite -!seqc_circuitA !qif_sequB !uskipxI !uskipIx sequC.
@@ -209,7 +209,7 @@ do ! apply eq_nchoice.
   rewrite [in X in sequ_ _ (sequ_ X _)]uskip_eqP/= ?PauliX_id// uskipIx.
   rewrite -sequA unit_sequ/= [in X in (sequ_ X _)]uskip_eqP/= ?PauliX_id// uskipIx.
   rewrite qif_idemB [X in seqc_ X _]seqcA.
-  rewrite (init_unitaryKP _ (v := '1 : 'NS('Ht Bool)))/= ?PauliX_cb//=.
+  rewrite (init_unitaryKP (T := Bool) _ (v := [NS of '1]))/= ?PauliX_cb//=.
   by rewrite seqcA init_ifTK/= -seqcA seqcC seqcA init_ifFK ?onb_dot// skipxI seqcC.
 Qed. *)
 

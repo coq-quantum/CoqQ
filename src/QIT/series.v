@@ -1,13 +1,13 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra bigop.
-From mathcomp.analysis Require Import -(notations)forms.
-Require Import spectral.
-From mathcomp.classical Require Import boolp classical_sets.
-From mathcomp.analysis Require Import reals topology normedtype sequences exp prodnormedzmodule.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect bigop all_algebra sesquilinear
+  spectral.
+From Stdlib Require Import EqdepFacts Eqdep_dec.
 From quantum.external Require Import complex.
-Require Import mcextra mcaextra notation prodvect hermitian tensor
- cpo EqdepFacts Eqdep_dec mxpred extnum ctopology setdec quantum summable.
+From mathcomp.reals Require Import reals prodnormedzmodule.
+From mathcomp.classical Require Import boolp classical_sets.
+From mathcomp.analysis Require Import topology normedtype sequences exp.
+Require Import mcextra mcaextra notation prodvect hermitian tensor cpo mxpred
+  extnum ctopology setdec lfpred quantum summable.
 
 (****************************************************************************)
 (*                       Module for Generalized Series                      *)
@@ -32,6 +32,7 @@ Require Import mcextra mcaextra notation prodvect hermitian tensor
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.
 
 Import Order Order.Theory GRing.Theory GRing.
 Import Num.Theory Num.Def MxLownerOrder.
@@ -133,7 +134,7 @@ Local Notation F := 'End(V).
 Import HermitianTopology.
 HB.instance Definition _ := @isMulNormed.Build R C F
   (@comp_lfun C V V V) (@trfnormM V V V).
-HB.instance Definition _ := Monoid.isLaw.Build F (1%:VF)
+HB.instance Definition _ := bigop.Monoid.isLaw.Build F (1%:VF)
   (@comp_lfun C V V V) mulrA mul1r mulr1.
 
 End chsf_biMulNormed1.
@@ -270,7 +271,7 @@ Lemma mseriesMl u x:
   series (x \o*x u) = x \o*x series u.
 Proof.
 by apply: funext=> n;
-rewrite /series /= linear_suml.
+rewrite /series /= linear_sumlz.
 Qed.
 
 Lemma mseriesMr u x:
@@ -405,7 +406,7 @@ rewrite /series /conv /= big_mkord cauchy_BMreindex
   first exact: normM.
   near: n; exists (N + M)%N => // n /= HNMn.
   rewrite -(big_mkord xpredT (fun i => `|u (n - i.+1)%N| *
-    `|\sum_(j < i.+1) v j - y|)) (big_cat_nat _ _ _ (leq0n N)) //=;
+    `|\sum_(j < i.+1) v j - y|)) (big_cat_nat (leq0n N)) //=;
   last by rewrite -(leq_add2r M) (leq_trans HNMn (leq_addr _ _)).
   have ->: e / 2 = e / 2 / 2 + e / 2 / 2
   by rewrite -(mulr1 (e/2/2)) -mulrDr;
@@ -441,7 +442,7 @@ rewrite /series /conv /= big_mkord cauchy_BMreindex
     apply: (ler_wpDr (sumr_ge0 _ _)).
 - have ->: \sum_(s < n) (u (n - s.+1)%N *x y) = \sum_(s < n) (u s *x y)
   by rewrite -(big_mkord xpredT (fun s => u s *x y)) big_rev_mkord subn0.
-  rewrite -linear_suml -linearBl;
+  rewrite -linear_sumlz -linearBl;
   apply: (le_lt_trans (normM _ _ _));
   apply: (le_lt_trans (ler_wpM2l (normr_ge0 _) (ler_wpDl ler01 (lexx _)))).
   rewrite -ltr_pdivlMr -?(big_mkord xpredT);
@@ -461,9 +462,9 @@ have Hsu: cvgn (series u) by apply: mnormed_cvg.
 have ->: [sequence \sum_(i < n) \sum_(j < n) (u i *x v j)]_n
   = (series u) \*x (series v) by
   apply: funext => n;
-  rewrite /series /= linear_suml big_mkord;
+  rewrite /series /= !big_mkord linear_sumlz;
   apply: eq_bigr => ? _ /=;
-  rewrite linear_sumr big_mkord.
+  rewrite linear_sumr.
 have <-: series (u `* v) = [sequence \sum_(s<n) \sum_(k<s.+1) (u (s-k)%N *x v k) ]_n by
   apply: funext => n;
   rewrite /series /conv /= big_mkord.
@@ -494,9 +495,9 @@ rewrite -mlimM //;
 try by apply: mnormed_cvg.
 have ->: series u \*x series v = [sequence \sum_(i<n) \sum_(j<n) (u i *x v j)]_n by
   apply: funext => n;
-  rewrite /series /= linear_suml big_mkord;
+  rewrite /series /= !big_mkord linear_sumlz;
   apply: eq_bigr => ? _ /=;
-  rewrite linear_sumr big_mkord.
+  rewrite linear_sumr.
 by rewrite mlim_seriesM.
 Qed.
 
@@ -601,7 +602,7 @@ apply: (cnondecreasing_is_cvgn
     apply: mnormed_le_exp.
   - rewrite -mulr_sumr ler_wpM2l // -raddf_sum ler_r2c.
     apply: nondecreasing_cvgn_le.
-    - apply: nondecreasing_series => m t.
+    - apply: nondecreasing_series => m _ _.
       apply: exp_coeff_ge0.
       rewrite -ler0c RRe_real ?ger0_real //.
     - apply: is_cvg_series_exp_coeff.
@@ -729,9 +730,9 @@ have ->: (fun i => series (expM_coeff A) i \o B \o series (expM_coeff (-A)) i)
   = [sequence \sum_(i < n) \sum_(j < n)
           ((expM_coeff A i) \o (B \o (expM_coeff (-A) j)))]_n by
 apply: funext => n;
-  rewrite /series /= -!chsf_compE !mulr_suml big_mkord;
+  rewrite /series /= -!chsf_compE !big_mkord !mulr_suml;
   apply: eq_bigr => ? _ /=;
-  rewrite mulr_sumr big_mkord;
+  rewrite mulr_sumr;
   under eq_bigr do rewrite comp_lfunA. 
 have ->: [series (n`!%:R^-1 *: ^ n [A, B])]_n
   = [sequence \sum_(s < n) \sum_(k < s.+1)

@@ -1,17 +1,13 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra finmap.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals.
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
+From Stdlib Require Import Program.Equality String Relation_Definitions Setoid.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
-(* From mathcomp.real_closed Require Import complex. *)
-Require Import mcextra mcaextra notation quantum inhabited autonat.
-
-From quantum Require Import hermitian qreg prodvect tensor mxpred
-  orthomodular hspace hspace_extra.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp.
+Require Import mcextra mcaextra notation lfpred quantum inhabited autonat
+  hermitian qreg prodvect tensor mxpred orthomodular hspace.
 From quantum.dirac Require Import hstensor dirac.
-Require Import Coq.Program.Equality String.
-Require Import Relation_Definitions Setoid.
 
 (*****************************************************************************)
 (*                   Formalization of Quantum Memory System                  *)
@@ -81,7 +77,7 @@ Class qmem_expose (P : Prop) := QMemExpose : P.
 Class dirac_expose (P : Prop) := DiracExpose : P.
 
 Reserved Notation "''[' x ; y , z ]"
-  (at level 2, x at level 60, y custom reg, z custom reg,
+  (at level 0, x at level 200, y custom reg, z custom reg,
    format "''[' x ; y , z ]").
 
 Module QMemory.
@@ -248,7 +244,7 @@ Export QMemory.Exports.
 
 (* TODO : in quantum, adding bi_isolfType; adding QMP projective quantum measurement *)
 (* isolf theory *)
-From quantum.external Require Import spectral.
+From mathcomp Require Import spectral.
 
 Section QMemoryTheory.
 Variable (QMem : qmemType).
@@ -275,7 +271,7 @@ Lemma tv2v_dot T (x : 'QReg[T]) (u v : 'Ht T) :
 Proof.
 rewrite [v](onb_vec (@t2tv _))/= !linear_sum; apply eq_bigr => i _.
 rewrite/= !linearZ; f_equal.
-rewrite [u](onb_vec t2tv)/= linear_sum !linear_suml.
+rewrite [u](onb_vec t2tv)/= linear_sum !linear_sumlz.
 apply eq_bigr => j _/=; rewrite/= linearZ !linearZl_LR; f_equal.
 by rewrite /= onb_dot tv2v_onb_t2tv.
 Qed.
@@ -288,7 +284,7 @@ Definition tv2v_fun T (x : qreg T) (F : finType) (f : F -> 'Ht T) :=
   (fun i : F => tv2v x (f i)).
 Lemma tv2v_onb T (x : 'QReg[T]) (F : finType) (ponb : 'PONB(F; 'Ht T)) :
   forall i j, [< tv2v x (ponb i) ; tv2v x (ponb j) >] = (i == j)%:R.
-Proof. by move=>i j; rewrite tv2v_dot ponb_dot. Qed.
+Proof. by move=>i j; rewrite tv2v_dot onb_dot. Qed.
 HB.instance Definition _ T (x : 'QReg[T]) (F : finType) (ponb : 'PONB(F; 'Ht T)) := 
   isPONB.Build _ F (tv2v_fun x ponb) (@tv2v_onb T x F ponb).
 Lemma tv2v_card T (x : 'QReg[T]) (F : finType) (onb : 'ONB(F; 'Ht T)) :
@@ -323,14 +319,16 @@ HB.instance Definition _ T (x : qreg T) :=
 Lemma v2tUMV T (x : 'QReg[T]) : v2tU x \o (v2tU x)^A = \1.
 Proof.
 rewrite QMemory.v2tU.unlock [RHS](onb_lfun2id t2tv) exchange_big.
-rewrite linear_suml/=; apply eq_bigr=>i _; rewrite adjf_sum linear_sumr/=.
+rewrite linear_sumlz/=; apply eq_bigr=>i _; rewrite adjf_sum linear_sumr/=.
 by apply eq_bigr=>j _; rewrite lfunE/= adj_outp outp_comp tv2v_dot.
 Qed.
 
 Lemma v2tU_gisolf T (x : 'QReg[T]) : (v2tU x) \is gisolf.
 Proof. by rewrite gisolfE v2tUMV isofE !eqxx. Qed.
 HB.instance Definition _ T (x : 'QReg[T]) :=
-  Iso_isGisoLf.Build _ _ (v2tU x) (@v2tU_gisolf T x).
+  Bound1_isIsovLf.Build _ _ (v2tU x) (gisolf_isov (@v2tU_gisolf T x)).
+HB.instance Definition _ T (x : 'QReg[T]) :=
+  GisoLf.Class (IsoLf.on (v2tU x)) (IsovLf.on (v2tU x)).
 
 Lemma tv2v_UE T (x : qreg T) u : tv2v x u = (v2tU x)^A u.
 Proof.
@@ -352,8 +350,8 @@ Lemma tv2v_out T1 T2 (x1 : qreg T1) (x2 : qreg T2) (v1 : 'Ht T1) (v2 : 'Ht T2) :
 Proof.
 rewrite {1}[v1](onb_vec t2tv) {1}[v2](onb_vec t2tv)/=.
 rewrite ![tv2v _ _]linear_sum/= QMemory.tf2f.unlock linear_sumr/=.
-apply eq_bigr=>i _/=; rewrite linear_suml; apply eq_bigr=>j _/=.
-by rewrite linearZ linearZl_LR/= linearZ linearZr scalerA conj_dotp outpE linearZr/= mulrC.
+apply eq_bigr=>i _/=; rewrite linear_sumlz; apply eq_bigr=>j _/=.
+by rewrite linearZ linearZl_LR/= linearZ linearZr/= scalerA conj_dotp outpE linearZr/= mulrC.
 Qed.
 
 Lemma t2f_dec T1 T2 (x1 : qreg T1) (x2 : qreg T2) (f : 'F[H]_(mset x1,mset x2)) :
@@ -368,8 +366,8 @@ Qed.
 Lemma tf2f_UE T1 T2 (x1 : qreg T1) (x2 : qreg T2) f :
   tf2f x1 x2 f = (v2tU x2)^A \o f \o (v2tU x1).
 Proof.
-rewrite [f](onb_lfun2 t2tv t2tv) linear_sum/= linear_sumr/= linear_suml/=.
-apply eq_bigr=>i _; rewrite linear_sum/= linear_sumr/= linear_suml/=.
+rewrite [f](onb_lfun2 t2tv t2tv) linear_sum/= linear_sumr/= linear_sumlz/=.
+apply eq_bigr=>i _; rewrite linear_sum/= linear_sumr/= linear_sumlz/=.
 apply eq_bigr=>j _; rewrite linearZ/= linearZr linearZl/=; f_equal.
 by rewrite -tv2v_out outp_compr outp_compl -!tv2v_UE.
 Qed.
@@ -380,7 +378,7 @@ Proof.
 rewrite QMemory.f2tf.unlock.
 under eq_bigr do under eq_bigr do rewrite !tv2v_UE -!comp_lfunE -adj_dotEl -outp_comp
  -!comp_lfunE -adjf_comp -outp_compl -comp_lfunA.
-under eq_bigr do rewrite -linear_suml/= sumonb_out comp_lfun1l.
+under eq_bigr do rewrite -linear_sumlz/= sumonb_out comp_lfun1l.
 by rewrite -linear_sumr/= sumonb_out comp_lfun1r comp_lfunA.
 Qed.
 
@@ -585,7 +583,10 @@ Proof. by rewrite mset_pair (mset_eqr (eq_qreg_pair _)). Qed.
 
 Lemma mset_tuple {n T} {x : 'I_n -> qreg T} :
   \bigcup_i mset (x i) = mset <{(tuple i => x i)}>.
-Proof. by move: (t2V_tuple x (witness _)); rewrite -to_Hnd_tens=>/eq_Hnd1. Qed.
+Proof.
+by move: (t2V_tuple x (nseq_tuple n (witness (evalQT T))));
+  rewrite -to_Hnd_tens=>/eq_Hnd1.
+Qed.
 
 Lemma mset_tupleV {n T} {x : qreg (QArray n T)} :
   mset x = \bigcup_i mset <{x.[i]}>.
@@ -656,7 +657,7 @@ Lemma tv2v_pair T1 T2 (x1 : qreg T1) (x2 : qreg T2) (t1 : 'Ht T1) (t2 : 'Ht T2) 
 Proof.
 rewrite [t1](onb_vec t2tv) [t2](onb_vec t2tv).
 rewrite !linear_sum/=; apply eq_bigr=>i _.
-rewrite !linear_suml !linear_sum; apply eq_bigr=>j _.
+rewrite !linear_sumlz !linear_sum; apply eq_bigr=>j _.
 rewrite/= !linearZ/=; f_equal.
 rewrite !linearZl_LR !linearZ/=; f_equal.
 by apply/to_Hnd_inj; rewrite Hnd_cast to_HndE t2V_pair.
@@ -679,7 +680,7 @@ Lemma tf2f_pair T11 T12 T21 T22 (x11 : qreg T11) (x12 : qreg T12)
   castlf (mset_pair, mset_pair) (tf2f x11 x12 f1 \⊗ tf2f x21 x22 f2) = 
     tf2f <{(x11,x21)}> <{(x12,x22)}> (f1 ⊗f f2).
 Proof.
-rewrite [f1](onb_lfun2 t2tv t2tv) pair_big/= linear_sum !linear_suml !linear_sum.
+rewrite [f1](onb_lfun2 t2tv t2tv) pair_big/= linear_sum !linear_sumlz !linear_sum.
 apply eq_bigr=>[[i1 i2]] _/=; rewrite linearZ/= 2!linearZl_LR/= !linearZ; f_equal.
 rewrite [f2](onb_lfun2 t2tv t2tv) pair_big/= !linear_sum.
 apply eq_bigr=>[[j1 j2]] _/=; rewrite !linearZ/=; f_equal.
@@ -879,16 +880,16 @@ Lemma tv2v_dot_ler T (x : qreg T) (v : 'Ht T) :
 Proof. by rewrite tv2v_UE isofA_dot. Qed.
 
 Lemma tv2v_ps T (x : qreg T) (v : 'PS('Ht T)) :
-  [< tv2v x v ; tv2v x v >] <= 1.
+  [< tv2v x (v : ('Ht T : hermitianType)) ; tv2v x (v : ('Ht T : hermitianType)) >] <= 1.
 Proof. by move: (ps_dot v); apply le_trans; apply/tv2v_dot_ler. Qed.
 HB.instance Definition _ T (x : qreg T) (v : 'PS('Ht T)) := 
-  isPartialState.Build 'H[H]_(mset x) (tv2v x v) (@tv2v_ps T x v).
+  isPartialState.Build 'H[H]_(mset x) (tv2v x (v : ('Ht T : hermitianType))) (@tv2v_ps T x v).
 
 Lemma tv2v_ns T (x : 'QReg[T]) (v : 'NS('Ht T)) :
-  [< tv2v x v ; tv2v x v >] = 1.
+  [< tv2v x (v : ('Ht T : hermitianType)) ; tv2v x (v : ('Ht T : hermitianType)) >] = 1.
 Proof. by rewrite tv2v_dot ns_dot. Qed.
 HB.instance Definition _ T (x : 'QReg[T]) (v : 'NS('Ht T)) := 
-  Partial_isNormalState.Build _ (tv2v x v) (@tv2v_ns T x v).
+  Partial_isNormalState.Build _ (tv2v x (v : ('Ht T : hermitianType))) (@tv2v_ns T x v).
 
 Section EndProp.
 
@@ -960,7 +961,7 @@ rewrite -psd_trfnorm; first by apply/tf2f_psdP.
 rewrite tf2f_UE. apply: (le_trans (trfnormMl _ _)).
 rewrite i2fnorm_iso ?v2tU_isolf// mulr1.
 apply: (le_trans (trfnormMr _ _)).
-by rewrite i2fnorm_adj i2fnorm_iso ?v2tU_isolf// mul1r psd_trfnorm.
+by rewrite i2fnorm_adj i2fnorm_iso ?v2tU_isolf// mul1r trfnorm_psd.
 Qed.
 Lemma tf2f_denE f : tf2f y y f \is denlf = (f \is denlf).
 Proof.
@@ -1042,7 +1043,9 @@ Lemma tf2f_giso T' y (z : 'QReg[T']) (g : 'FGI('Ht T, 'Ht T')) :
   tf2f y z g \is gisolf.
 Proof. by rewrite tf2f_gisoE is_gisolf. Qed.
 HB.instance Definition _ T' y (z : 'QReg[T']) (g : 'FGI('Ht T, 'Ht T')) :=
-  Iso_isGisoLf.Build _ _ (tf2f y z g) (@tf2f_giso T' y z g).
+  Bound1_isIsovLf.Build _ _ (tf2f y z g) (gisolf_isov (@tf2f_giso T' y z g)).
+HB.instance Definition _ T' y (z : 'QReg[T']) (g : 'FGI('Ht T, 'Ht T')) :=
+  GisoLf.Class (IsoLf.on (tf2f y z g)) (IsovLf.on (tf2f y z g)).
 
 (* Lemma tf2f_unitary y (g : 'FU(_)) : tf2f y y g \is unitarylf.
 Proof. by rewrite tf2f_unitaryE is_unitarylf. Qed.
@@ -1101,7 +1104,7 @@ Proof.
 rewrite /trace_nincr /tm2m.
 move: (@is_trnincr _ _ _ g); rewrite /trace_nincr=>/(tf2f_lefP xa).
 rewrite tf2f1; apply le_trans.
-rewrite linear_sum. apply lev_sum=>i _.
+rewrite linear_sum/=. apply: lev_sum=>i _.
 rewrite tf2f_adj. apply tf2f_lef_formV.
 Qed.
 HB.instance Definition _ xa xb (F : finType) (g : 'TN(F;'Ht T1, 'Ht T2)) :=
@@ -2465,7 +2468,7 @@ Lemma tlinT_swap T1 T2 T3 T4 (x1 : qreg (T2 * T1)) (x2 : qreg (T4 * T3))
   (f : 'Hom{T1 * T2, T3 * T4}) :
   '[ swaptf \o f \o swaptf ; x1, x2 ] = '[ f ; (x1.2,x1.1) , (x2.2,x2.1) ].
 Proof.
-rewrite (onb_lfun2 t2tv t2tv f) pair_big/= linear_sumr linear_suml !linear_sum/=.
+rewrite (onb_lfun2 t2tv t2tv f) pair_big/= linear_sumr linear_sumlz !linear_sum/=.
 apply eq_bigr=>[][][]i1 i2[]j1 j2 _; rewrite linearZr linearZl/= !linearZ/=; f_equal.
 by rewrite outp_compr outp_compl swaptf_adj -!tentv_t2tv !swaptfEtv -!tentv_out tlinTC !eq_qrE.
 Qed.
@@ -2983,4 +2986,3 @@ Check <{'x}>.
 Check qreg_r_cst <{'x}>.
 Check qreg_r_tuplei_expr (qreg_r_cst <{'y}>) (`ci)%X.
 Check qreg_r_pair_expr (qreg_r_tuplei_expr (qreg_r_cst <{'y}>) (`ci + 0%:S)%X) (qreg_r_ffuni_expr (qreg_r_cst <{'x}>) (`ci + 1%:S)%X). *)
-

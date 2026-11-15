@@ -5,17 +5,21 @@ license: "CeCILL-B"
 authors: ["Coq Quantum Dev. Team"]
 build: [ "dune" "build" "-p" name "-j" jobs ]
 depends: [
-  "coq"                      { = "8.18.0"           }
-  "coq-core"                 { = "8.18.0"           }
-  "coq-elpi"                 { = "2.0.0"            }
-  "dune"                     {>= "3.2" & <= "3.13.0"}
-  "dune-configurator"        { = "3.12.1"           }
-  "coq-hierarchy-builder"    { = "1.7.0"            }
-  "coq-mathcomp-ssreflect"   { = "2.2.0"            }
-  "coq-mathcomp-algebra"     { = "2.2.0"            }
-  "coq-mathcomp-fingroup"    { = "2.2.0"            }
-  "coq-mathcomp-analysis"    { = "1.3.1"            }
-  "coq-mathcomp-real-closed" { = "2.0.0"            }
-  "coq-mathcomp-finmap"      { = "2.1.0"            }
+  "rocq-core"                  { = "9.1.1" }
+  "coq-core"                   { = "9.1.1" }
+  "rocq-stdlib"                { = "9.2.0" }
+  "rocq-elpi"                  { = "3.5.1" }
+  "dune"                       { >= "3.13" & < "3.24" }
+  "rocq-hierarchy-builder"     { = "1.10.3" }
+  "rocq-mathcomp-ssreflect"     { = "2.6.0" }
+  "rocq-mathcomp-algebra"       { = "2.6.0" }
+  "rocq-mathcomp-finite-group"  { = "2.6.0" }
+  "rocq-mathcomp-classical"     { = "1.18.0" }
+  "rocq-mathcomp-reals"         { = "1.18.0" }
+  "rocq-mathcomp-reals-stdlib"  { = "1.18.0" }
+  "rocq-mathcomp-experimental-reals" { = "1.18.0" }
+  "rocq-mathcomp-analysis"      { = "1.18.0" }
+  "rocq-mathcomp-real-closed"   { = "2.0.6" }
+  "rocq-mathcomp-finmap"        { = "2.2.4" }
 ]
 synopsis: "Quantum et al"

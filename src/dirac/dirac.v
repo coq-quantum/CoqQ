@@ -1,15 +1,10 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.analysis Require Import -(notations)forms.
-From quantum.external Require Import spectral.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear spectral.
 From quantum.external Require Import complex.
-
-Require Import mcextra mcaextra notation prodvect hermitian tensor.
-Require Import mxpred extnum ctopology quantum.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp.
+Require Import mcextra mcaextra notation prodvect hermitian tensor mxpred extnum
+  ctopology lfpred quantum.
 From quantum.dirac Require Import setdec hstensor.
 
 (*****************************************************************************)
@@ -58,10 +53,8 @@ From quantum.dirac Require Import setdec hstensor.
 (*                                  & (e2-e1) S T = 0 if (S != T)            *)
 (*****************************************************************************)
 
-(* ------------------------------------------------------------------------- *)
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 
-(* ------------------------------------------------------------------------- *)
 Set   Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -74,7 +67,6 @@ Local Open Scope ring_scope.
 Local Open Scope lfun_scope.
 Local Notation C := hermitian.C.
 
-(* ------------------------------------------------------------------------- *)
 Import VectorInternalTheory.
 
 Declare Scope dirac_scope.
@@ -649,8 +641,8 @@ rewrite  (eq_bigr (fun d1 => \sum_d0 \sum_d3 \sum_d2
 2: rewrite  [RHS](eq_bigr (fun j => \sum_d1 \sum_d2 \sum_i
 (lind (lind (f d1.1 d1.2 \⊗ g d2.1 d2.2) i.1 i.2 \⊗ h j.1 j.2)))).
 1,2: by move=>i _; rewrite exchange_bigR/= exchange_bigR/=; apply eq_bigr=>j _;
-rewrite dirac_sumE 1 ?linear_suml/= 2 ?linear_sum/=; apply eq_bigr=>k _;
-rewrite dirac_sumE 1 ?linear_suml/= 2 ?linear_sum/=; apply eq_bigr.
+rewrite dirac_sumE 1 ?linear_sumlz/= 2 ?linear_sum/=; apply eq_bigr=>k _;
+rewrite dirac_sumE 1 ?linear_sumlz/= 2 ?linear_sum/=; apply eq_bigr.
 rewrite [RHS]exchange_bigR/=; apply eq_bigr=>[[i1 i2]] _; 
 apply eq_bigr=>[[j1 j2]] _; apply eq_bigr=>[[k1 k2]] _.
 rewrite (bigD1 (j1 :|: k1, j2 :|: k2))// big1/=.
@@ -724,7 +716,7 @@ Definition tendnAl := tendMnl.
 Lemma tendMNnl z n : {morph ⊗%D^~ z : x / x *- n}. Proof. exact: linearMNnl. Qed.
 Lemma tend_suml z I r (P : pred I) E :
   (\sum_(i <- r | P i) E i) \⊗ z = \sum_(i <- r | P i) (E i \⊗ z).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 Lemma tendZl z a : {morph ⊗%D^~ z : x / a *: x}. Proof. exact: linearZl_LR. Qed.
 Lemma tendPl z a : {morph ⊗%D^~ z : u v / a *: u + v}. Proof. exact: linearPl. Qed.
 Lemma tendZlr x y a b : (a *: x) \⊗ (b *: y) = a *: (b *: (x \⊗ y)). 
@@ -739,7 +731,7 @@ by rewrite numd1I lind_id diracE (@oner_eq0 ('F[H]_set0 : ringType)).
 Qed.
 
 Definition tend_comRingMixin :=
-  GRing.Zmodule_isComRing.Build 'D[H] tendA tendC ten1d tendDl oned_neq0.
+  GRing.Zmodule_isComNzRing.Build 'D[H] tendA tendC ten1d tendDl oned_neq0.
 Definition tend_ringType : ringType := 
   HB.pack 'D[H] tend_comRingMixin.
 
@@ -749,7 +741,7 @@ move=>x y z; rewrite muld.unlock.
 apply/diracP=>i j; rewrite !diracE.
 under eq_bigr do rewrite !diracE linear_sumr/=.
 rewrite exchange_big/=. apply eq_bigr=>k _.
-rewrite diracE/= linear_suml/=. 
+rewrite diracE/= linear_sumlz/=. 
 by under eq_bigr do rewrite comp_lfunA.
 Qed.
 
@@ -794,7 +786,7 @@ Definition muldnAl := muldMnl.
 Lemma muldMNnl z n : {morph o%D^~ z : x / x *- n}. Proof. exact: linearMNnl. Qed.
 Lemma muld_suml z I r (P : pred I) E :
   (\sum_(i <- r | P i) E i) \o z = \sum_(i <- r | P i) (E i \o z).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 Lemma muldZl z a : {morph o%D^~ z : x / a *: x}. Proof. exact: linearZl_LR. Qed.
 Lemma muldPl z a : {morph o%D^~ z : u v / a *: u + v}. Proof. exact: linearPl. Qed.
 Lemma muldZlr x y a b : (a *: x) \o (b *: y) = a *: (b *: (x \o y)). 
@@ -862,7 +854,7 @@ Definition dotdnAl := dotdMnl.
 Lemma dotdMNnl z n : {morph ·%D^~ z : x / x *- n}. Proof. exact: linearMNnl. Qed.
 Lemma dotd_suml z I r (P : pred I) E :
   (\sum_(i <- r | P i) E i) \· z = \sum_(i <- r | P i) (E i \· z).
-Proof. exact: linear_suml. Qed.
+Proof. exact: linear_sumlz. Qed.
 Lemma dotdZl z a : {morph ·%D^~ z : x / a *: x}. Proof. exact: linearZl_LR. Qed.
 Lemma dotdPl z a : {morph ·%D^~ z : u v / a *: u + v}. Proof. exact: linearPl. Qed.
 Lemma dotdZlr x y a b : (a *: x) \· (b *: y) = a *: (b *: (x \· y)). 
@@ -1089,22 +1081,22 @@ Context {L : finType} (H : L -> chsType).
 (* since generally we need to import GRing.Theory, *)
 (* canonical of addoid here will be ignored, so we reclaim distribution lemmas *)
 (* Canonical  muld_monoid := Monoid.Law (@muldA _ H) (@mulIId _ H) (@muldII _ H). *)
-HB.instance Definition _ := Monoid.isMulLaw.Build 
+HB.instance Definition _ := bigop.Monoid.isMulLaw.Build 
   'D[H] 0 (@muld _ H) (@mul0d _ H) (@muld0 _ H).
 Definition muld_addoid : @Monoid.add_law 'D[H] 0 (@muld _ H) := HB.pack +%R
-  (Monoid.isAddLaw.Build 'D[H] (@muld _ H) +%R (@muldDl _ H) (@muldDr _ H)).
+  (bigop.Monoid.isAddLaw.Build 'D[H] (@muld _ H) +%R (@muldDl _ H) (@muldDr _ H)).
 
-HB.instance Definition _ := Monoid.isMulLaw.Build 
+HB.instance Definition _ := bigop.Monoid.isMulLaw.Build 
   'D[H] 0 (@tend _ H) (@ten0d _ H) (@tend0 _ H).
-HB.instance Definition _ := Monoid.isComLaw.Build 
+HB.instance Definition _ := bigop.Monoid.isComLaw.Build 
   'D[H] :1 (@tend _ H) (@tendA _ H) (@tendC _ H) (@ten1d _ H).
 Definition tend_addoid : @Monoid.add_law 'D[H] 0 (@tend _ H) := HB.pack +%R
-  (Monoid.isAddLaw.Build 'D[H] (@tend _ H) +%R (@tendDl _ H) (@tendDr _ H)).
+  (bigop.Monoid.isAddLaw.Build 'D[H] (@tend _ H) +%R (@tendDl _ H) (@tendDr _ H)).
 
-HB.instance Definition _ := Monoid.isMulLaw.Build 
+HB.instance Definition _ := bigop.Monoid.isMulLaw.Build 
   'D[H] 0 (@dotd _ H) (@dot0d _ H) (@dotd0 _ H).
 Definition dotd_addoid : @Monoid.add_law 'D[H] 0 (@dotd _ H) := HB.pack +%R
-  (Monoid.isAddLaw.Build 'D[H] (@dotd _ H) +%R (@dotdDl _ H) (@dotdDr _ H)).
+  (bigop.Monoid.isAddLaw.Build 'D[H] (@dotd _ H) +%R (@dotdDl _ H) (@dotdDr _ H)).
 
 Lemma tendsumE : (+%R : 'D[H] -> 'D -> 'D) = tend_addoid. by []. Qed.
 Lemma muldsumE : (+%R : 'D[H] -> 'D -> 'D) = muld_addoid. by []. Qed.
@@ -1859,7 +1851,7 @@ Definition ketd_tr   := (@trd_ket _ H).
 Lemma ketdT S T (u: 'H[H]_S) (v: 'H_T) : '|u> \⊗ '|v> = '|u ⊗v v>.
 Proof.
 rewrite 2!ketd_lin tend_correct /v2f tenf_outp tenv_idx0r -outerM -[RHS]muldI/=.
-by f_equal; rewrite brad_cast !numd_simp /sf2s /sv2s lfunE/= dv_dot eqxx conjc1.
+by f_equal; rewrite brad_cast !numd_simp /sf2s /sv2s lfunE/= dv_dot eqxx rmorph1.
 Qed.
 
 Definition brad_conj := (@conjd_bra _ H).
@@ -2284,7 +2276,7 @@ Lemma onb_lfunM2 (e : 'D_S) :
   (e : 'D) = \sum_i \sum_j ((f j)^A \o e \o (f i)) \· ((f j) \o (f i)^A).
 Proof.
 rewrite {1}onb_lfunM; apply eq_bigr=>i _/=.
-rewrite [e \o f i]onb_vecM/= linear_suml; apply eq_bigr=>j _/=.
+rewrite [e \o f i]onb_vecM/= linear_sumlz; apply eq_bigr=>j _/=.
 by rewrite !muldA -d2cK/= !numdGl muldZl.
 Qed.
 
@@ -2302,10 +2294,10 @@ Proof. by rewrite onb_innerM eqxx. Qed.
 #[non_forgetful_inheritance]
 HB.instance Definition _ i := isNSDirac.Build L H S (f i) is_ketdirac (@onbd_ns i).
 
-Lemma ketns_innerM (v : 'NS[H]_S) : '|v>^A \o '|v> = 1%:D.
+Lemma ketns_innerM (v : 'NS[H]_S) : '|(v : ('H[H]_S : hermitianType))>^A \o '|(v : ('H[H]_S : hermitianType))> = 1%:D.
 Proof. by rewrite ketd_adj innerM ns_dot. Qed.
 HB.instance Definition _ (v : 'NS[H]_S) := isNSDirac.Build L H S 
-  '|v> is_ketdirac (ketns_innerM v).
+  '|(v : ('H[H]_S : hermitianType))> is_ketdirac (ketns_innerM v).
 
 End QEONBTheory.
 

@@ -1,16 +1,14 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra perm.
-From mathcomp.classical Require Import boolp cardinality mathcomp_extra
-  classical_sets functions.
-From mathcomp.analysis Require Import ereal reals exp trigo signed
-  derive topology prodnormedzmodule normedtype sequences.
-From mathcomp.analysis Require Import -(notations)forms.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra interval_inference
+  sesquilinear.
 From quantum.external Require Import complex.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets.
+From mathcomp.analysis Require Import trigo derive topology normedtype
+  sequences.
 Require Import mcextra autonat.
-
-Import Order.TTheory GRing.Theory Num.Theory ComplexField Num.Def complex.
-Import VectorInternalTheory numFieldNormedType.Exports.
+Import Order.TTheory GRing.Theory Num.Theory.
+Import numFieldNormedType.Exports.
 
 (*****************************************************************************)
 (*                  Extra theories for Mathcomp-Analysis                     *)
@@ -49,15 +47,15 @@ End BilinearWrap.
 (* similar to linear, using Bilinear.type directly instead of Bilinear.map *)
 Notation "{ 'bilinear' U '->' V '->' W '|' s '&' t }" := 
   (@Bilinear.type _ U%type V%type W%type s t)
-  (at level 0, U at level 97, V at level 98, W at level 99, 
+  (at level 0, U at level 98, V at level 98, W at level 99, 
   format "{ 'bilinear'  U  ->  V  ->  W  |  s  &  t }") : ring_scope.
 Notation "{ 'bilinear' U '->' V  '->'  W '|' s }" := 
   (@Bilinear.type _ U%type V%type W%type s.1 s.2)
-  (at level 0, U at level 97, V at level 98, W at level 99, 
+  (at level 0, U at level 98, V at level 98, W at level 99, 
   format "{ 'bilinear'  U  ->  V  ->  W  |  s }") : ring_scope.
 Notation "{ 'bilinear' U '->' V '->' W }" := 
   (@Bilinear.type _ U%type V%type W%type *:%R *:%R)
-  (at level 0, U at level 97, V at level 98, W at level 99, 
+  (at level 0, U at level 98, V at level 98, W at level 99, 
   format "{ 'bilinear'  U  ->  V  ->  W }") : ring_scope.
 Notation "{ 'biscalar' U }" := (@Bilinear.type _ U%type U%type _ *%R *%R)
   (at level 0, format "{ 'biscalar'  U }") : ring_scope.
@@ -123,7 +121,7 @@ HB.instance Definition _ := bilinear_isBilinear.Build R 'Hom(vT, rT) 'Hom(aT, vT
 
 End BiLinearComplfun.
 
-Lemma eq_lim (T : Type) (T' : topologicalType) (F : set_system T) (f g : T -> T') :
+Lemma eq_lim (T : Type) (T' : ptopologicalType) (F : set_system T) (f g : T -> T') :
   f =1 g -> lim (f @ F)%classic = lim (g @ F)%classic.
 Proof. by move=> /funext->. Qed.
 
@@ -136,7 +134,7 @@ Notation C := R[i].
 Lemma conjcC : (@conjc R) = Num.conj_op. Proof. by []. Qed.
 Lemma conjCc : (@Num.conj_op _ : R[i] -> R[i]) = (@conjc R). Proof. by []. Qed.
 Lemma conjC_inj (x y : R[i]) : x^* = y^* -> x = y.
-Proof. by move=> P; rewrite -(conjcK x) P conjcK. Qed.
+Proof. exact: (can_inj (@conjcK R)). Qed.
 
 Lemma natrC n : n%:R%:C = n%:R :> C. Proof. exact: raddfMn. Qed.
 Lemma realcN x : (- x)%:C = - x%:C. Proof. exact: raddfN. Qed.
@@ -201,7 +199,7 @@ Proof. by rewrite -expr2 sqrtCK. Qed.
 Definition divc_simp := (invcM, divcM1, divcM2, divcM3, divcM4, 
   conjcM, conjc_inv_, conjc_sqrt, sqrtcMK).
 
-Lemma conjCN1 : (-1 : C)^* = -1. Proof. by rewrite rmorphN conjC1. Qed.
+Lemma conjCN1 : (-1 : C)^* = -1. Proof. by rewrite rmorphN rmorph1. Qed.
 Lemma oppcK (x : C) : - (- x) = x. Proof. exact: opprK. Qed.
 Definition sign_simp := (conjC0, conjC1, conjCN1, mulN1r, mulrN1, 
   mulNr, mulrN, mulr1, mul1r, invrN, oppcK, addNr, addrN).
@@ -304,10 +302,10 @@ Section Extra_continuity_pseudoMetricNormedZmodType.
 Context {K : numFieldType} {V : pseudoMetricNormedZmodType K}.
 
 Lemma addr_continuous  (x : V) : continuous (fun z => x + z).
-Proof. by move=> t; apply: (cvg_comp2 (cvg_cst _) cvg_id (@add_continuous _ _ (_, _))). Qed.
+Proof. by move=> t; apply: cvgD; [exact: cvg_cst | exact: cvg_id]. Qed.
 
 Lemma addl_continuous (x : V) : continuous (fun z => z + x).
-Proof. by move=> t; apply: (cvg_comp2 cvg_id (cvg_cst _) (@add_continuous _ _ (_, _))). Qed.
+Proof. by move=> t; apply: cvgD; [exact: cvg_id | exact: cvg_cst]. Qed.
 
 Lemma opp_continuous : continuous (@GRing.opp V).
 Proof.
@@ -336,7 +334,7 @@ End Extra_continuity_pseudoMetricNormedZmodType.
 
 Section NatShift.
 
-Lemma is_cvgn_centern N (V : topologicalType) (u_ : nat -> V) :
+Lemma is_cvgn_centern N (V : ptopologicalType) (u_ : nat -> V) :
   cvgn [sequence u_ (n - N)%N]_n = cvgn u_.
 Proof.
 rewrite propeqE; split.
@@ -344,7 +342,7 @@ by rewrite cvg_centern=>/cvgP.
 by rewrite -(cvg_centern N)=>/cvgP.
 Qed.
 
-Lemma is_cvgn_shiftn N (V : topologicalType) (u_ : nat -> V) :
+Lemma is_cvgn_shiftn N (V : ptopologicalType) (u_ : nat -> V) :
   cvgn [sequence u_ (n + N)%N]_n = cvgn u_.
 Proof.
 rewrite propeqE; split.
@@ -352,7 +350,7 @@ by rewrite cvg_shiftn=>/cvgP.
 by rewrite -(cvg_shiftn N)=>/cvgP.
 Qed.
 
-Lemma is_cvgn_shiftS (V : topologicalType) (u_ : nat -> V) :
+Lemma is_cvgn_shiftS (V : ptopologicalType) (u_ : nat -> V) :
   cvgn [sequence u_ n.+1]_n = cvgn u_.
 Proof.
 rewrite -[RHS](is_cvgn_shiftn 1).
@@ -386,7 +384,7 @@ End NatShift.
 
 (* Cauchy Sequence Characterization *)
 Section CauchySeq.
-Import Num.Def Num.Theory.
+
 Variable (R: numFieldType) (V: completeNormedModType R).
 
 (* to use cauchy_seq for other functions *)
@@ -571,7 +569,7 @@ Proof. exact. Qed.
 (* compact R set has maximum and minimum *)
 Section R_compact_min_max.
 Variable (R: realType).
-Import Num.Theory numFieldNormedType.Exports.
+
 
 Lemma compact_max (S: set R) : 
   compact S -> S !=set0 -> exists2 x, S x & (forall y, S y -> y <= x).
@@ -590,7 +588,7 @@ Lemma compact_min (S: set R) :
 Proof.
 move=>P1 P2; have cS : compact [set - x | x in S]
   by apply/continuous_compact=>//; apply/continuous_subspaceT=>x?; apply: opp_continuous.
-have nS : [set - x | x in S] !=set0 by apply set_interval.nonemptyN.
+have nS : [set - x | x in S] !=set0 by move: P2=>[x Sx]; exists (-x); exists x.
 have inS: forall x, [set - x | x in S] (-x) <-> S x.
 move=>x; split=>[[y Py /oppr_inj<-//]|Px]; by exists x.
 move: (compact_max cS nS)=>[x Px lex].
@@ -601,7 +599,7 @@ Qed.
 End R_compact_min_max.
 
 Section bounded_compact_complete.
-Import Num.Def Num.Theory numFieldNormedType.Exports.
+
 Variable (C : numFieldType) (V : normedModType C).
 Hypothesis (bc : forall (e : C), compact [set y : V | `|y| <= e]).
 
@@ -992,7 +990,7 @@ Qed.
 End IsDeriveDiv.
 
 Lemma pi_gt1 : 1 < pi :> R.
-Proof. by apply:(lt_le_trans _ (pi_ge2 R)) => //; rewrite (natrD _ 1 1) ltrDl. Qed.
+Proof. by apply:(lt_le_trans _ (@pi_ge2 R)) => //; rewrite (natrD _ 1 1) ltrDl. Qed.
 
 Lemma pi_le4 : pi <= 4%:R :> R.
 Proof.
@@ -1018,10 +1016,10 @@ have nz_cos c: c \in `[0, x] -> cos c != 0.
   - by rewrite cos_pihalf.
 have dt: forall y, y \in `]0, x[ -> is_derive y 1 tan (cos y ^- 2).
 - move=> y rg_y; apply: is_derive_tan.
-  by apply: nz_cos; apply: subset_itv rg_y.
+  by apply: nz_cos; exact: subset_itv_oo_cc rg_y.
 have ct: {within `[0, x], continuous tan}%classic.
 - apply: continuous_in_subspaceT=>c; rewrite mem_setE /= => rg_c.
-  by apply/continuous_tan/nz_cos; apply: subset_itv rg_c.
+  by apply/continuous_tan/nz_cos.
 have [d +] := MVT gt0_x dt ct; rewrite in_itv /= => /andP[gt0_d lt_dx].
 rewrite tan0 !subr0 => ->; rewrite ler_peMl //; first by apply/ltW.
 rewrite invf_ge1; last first.
@@ -1052,7 +1050,7 @@ move=> {}a /andP[+ le1_a]; rewrite le_eqVlt => /orP[|lt0_a].
 have := @MVT R sin cos 0 a lt0_a (fun x _ => is_derive_sin x).
 case; first by apply/continuous_subspaceT/continuous_sin.
 move=> c rg_c; rewrite sin0 !subr0 => ->.
-by rewrite ler_piMl //; [apply/ltW | apply/cos_le1].
+by apply: ler_piMl; [exact: ltW lt0_a | exact: cos_le1].
 Qed.
 
 Lemma ger_abs_sin (a : R) : `|a| <= pi / 2%:R -> (2%:R * `|a| / pi) <= `|sin a|.
@@ -1081,7 +1079,7 @@ have fF (c : R): c \in `[a, pi / 2%:R] -> is_derive c 1 f (F c).
   set d := (X in is_derive _ _ _ X -> _) => h; suff <-: d = F c by done.
   by rewrite {h}/d {}/F /= [LHS]mulrC mulr1 [c * cos c]mulrC.
 have h1 (c : R): c \in `]a, pi / 2%:R[ -> is_derive c 1 f (F c).
-- by move=> rg_c; apply: fF; apply: subset_itv rg_c.
+- by move=> rg_c; apply: fF; exact: subset_itv_oo_cc rg_c.
 have h2: {within `[a, pi / 2%:R], continuous f}%classic.
   (* this should be a direct consequence of `fF`! *)
 - apply: continuous_in_subspaceT => c rg_c.
@@ -1106,7 +1104,7 @@ by rewrite !ltW // (lt_trans gt0_a).
 Qed.
 
 Lemma pi_neq0 : (pi : R) != 0.
-Proof. by move: (pi_gt0 R)=>/lt0r_neq0/negPf->/=. Qed.
+Proof. by move: (@pi_gt0 R)=>/lt0r_neq0/negPf->/=. Qed.
 
 Lemma pi_eq0 : (pi : R) == 0 = false.
 Proof. apply/eqP/eqP/pi_neq0. Qed.
@@ -1176,3 +1174,43 @@ Lemma cos2x_sin x : cos (x *+ 2) = 1 - ((sin x) ^+ 2) *+ 2.
 Proof. by rewrite cos2x -(cos2Dsin2 x) mulr2n opprD addrACA subrr addr0. Qed.
 
 End trigoExtra.
+
+
+Section Continuous.
+Local Open Scope classical_set_scope.
+
+Lemma bounded_near_cst {K : numFieldType} (V : normedModType K) (x : V):
+  \forall x0 \near nbhs +oo, \forall x1 \near x, `|x1| <= x0.
+Proof.
+exists (`|x|+1); split; first by rewrite ger0_real// addr_ge0.
+move=>M PM; have: (x --> x)%classic by apply: cvg_refl.
+move=>/fcvgrPdist_lt/(_ 1 ltr01); rewrite near_simpl=>Py.
+near=>y. have Pxy: `|x - y| < 1 by near: y.
+apply/ltW/(lt_trans _ PM). rewrite -ltrBlDl.
+by apply/(le_lt_trans (lerB_dist _ _)); rewrite -normrN opprB.
+Unshelve. end_near.
+Qed.
+
+Lemma bilinear_continuousP {K : numFieldType} {U V W : normedModType K} 
+  (f : U -> V -> W) :
+  (forall a b c, f a b - f a c = f a (b - c)) ->
+  (forall a b c, f a c - f b c = f (a - b) c) ->
+  (forall a b, `|f a b| <= `|a| * `|b|) ->
+  continuous (fun z : U * V => f z.1 z.2).
+Proof.
+move=>H1 H2 H3 [/= k x]; apply/cvgrPdist_lt => _/posnumP[e]; near +oo_K => M.
+have M0 : 0 < M by [].
+near=> l z => /=.
+rewrite (@distm_lt_split _ _ (f k z))// ?(H1, H2).
+rewrite (@le_lt_trans _ _ (M * `|x - z|)) ?ler_wpM2r -?ltr_pdivlMl//.
+apply/(le_trans (H3 _ _))/ler_wpM2r=>[//|].
+by apply/ltW; near: M; exists `|k|; split=>//.
+by near: z; apply: cvgr_dist_lt; rewrite // mulrC divr_gt0.
+rewrite (@le_lt_trans _ _ (`|k - l| * M)) ?ler_wpM2l -?ltr_pdivlMr//.
+apply/(le_trans (H3 _ _))/ler_wpM2l=>[//|].
+by near: z; rewrite near_simpl/=; near: M; apply: bounded_near_cst.
+by near: l; apply: cvgr_dist_lt; rewrite // divr_gt0.
+Unshelve. all: end_near.
+Qed.
+
+End Continuous.

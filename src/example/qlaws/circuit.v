@@ -1,17 +1,15 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra finmap.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
+From Stdlib Require Import -(notations) Setoid.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp.
 Require Import Relation_Definitions.
-Require Import Setoid.
-(* topology and setoid has notation conflicts *)
-(* several lemma in classical_sets and finset have the same name. *)
+Local Notation "R ==> R'" := (Morphisms.respectful R R') (right associativity, at level 55) : signature_scope.
 
-Require Import mcextra mcaextra notation mxpred.
-Require Import hermitian quantum hspace inhabited prodvect tensor qreg qmem qtype.
+Require Import mcextra mcaextra notation mxpred hermitian lfpred quantum hspace
+  inhabited prodvect tensor qreg qmem qtype.
 From quantum.dirac Require Import hstensor.
 From quantum.example.qlaws Require Import basic_def.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
@@ -74,7 +72,7 @@ Notation " 'qif' [ x ] '=' i 'then' F 'fiq'" := (qcond_ x t2tv (fun i => F))
   (in custom cmd at level 20, x custom reg, i name, F constr, only parsing,
   format "'[v''qif'  [ x ]  '='  i  'then'  '/' '['     F ']' '/' 'fiq' ']'").
 Notation " 'qif' [ x ] '=' i 'then' F 'fiq'" := (qcond_ x (@reverse_coercion _ _
-  (inhabited_t2tv__canonical__quantum_ONB (eval_qtype _)) (@t2tv (eval_qtype _))) (fun i => F))
+  ([ONB of @t2tv (eval_qtype _)]) (@t2tv (eval_qtype _))) (fun i => F))
   (in custom cmd at level 20, x custom reg, i name, F constr, only printing,
   format "'[v' 'qif'  [ x ]  '='  i  'then'  '/' '['     F ']' '/' 'fiq' ']'").
 Notation " 'qif' phi [ x ] 'then' u1 'else' u0 'fiq'" := (qcond2_ x phi u0 u1)
@@ -84,20 +82,18 @@ Notation " 'qif' phi [ x ] 'then' u 'fiq'" := (qcond2_ x phi uskip_ u)
   (in custom cmd at level 20, x custom reg, phi constr,
   format "'[v' 'qif'  phi [ x ]  'then'  '/' '['     u ']' '/' 'fiq' ']'").
 Notation t2tv_reverse_coercion := (@reverse_coercion _ _
-  (inhabited_t2tv__canonical__quantum_ONB (eval_qtype QBool)) (@t2tv (eval_qtype QBool))).
+  ([ONB of @t2tv (eval_qtype QBool)]) (@t2tv (eval_qtype QBool))).
 Notation t2tv_reverse_coercion1 := (@reverse_coercion _ _
-  (inhabited_t2tv__canonical__quantum_ONB (@reverse_coercion FinInhabited.type Set
-  Datatypes_bool__canonical__inhabited_FinInhabited bool)) 
+  ([ONB of @t2tv (@reverse_coercion FinInhabited.type Set
+    Datatypes_bool__canonical__inhabited_FinInhabited bool)]) 
   (@t2tv (@reverse_coercion FinInhabited.type Set
     Datatypes_bool__canonical__inhabited_FinInhabited bool))).
 Notation bvmeas_reverse_coercion1 := (@reverse_coercion _ _
-  (basic_def_bvmeas__canonical__quantum_QMeasure 
-    (@inhabited_t2tv__canonical__quantum_NormalState (@reverse_coercion FinInhabited.type Set
-    Datatypes_bool__canonical__inhabited_FinInhabited bool) true))
+  ([QM of bvmeas (@t2tv (@reverse_coercion FinInhabited.type Set
+    Datatypes_bool__canonical__inhabited_FinInhabited bool) true)])
   (bvmeas (''false))).
 Notation bvmeas_reverse_coercion := (@reverse_coercion _ _
-  (basic_def_bvmeas__canonical__quantum_QMeasure 
-    (@inhabited_t2tv__canonical__quantum_NormalState (eval_qtype QBool) true))
+  ([QM of bvmeas (@t2tv (eval_qtype QBool) true)])
   (bvmeas (''false))).
 Notation "'qif' [ x ] 'then' u1 'else' u0 'fiq'" := (qcond2_ x t2tv_reverse_coercion1 u0 u1)
   (in custom cmd at level 20, x custom reg, only printing,
@@ -433,9 +429,9 @@ have Pd : [disjoint mset x & \bigcup_i ucmd_vset (u i)]
   by apply/bigcup_disjoint=>i _; apply/ucmd_var_disj_vsetP/P2i.
 have UU : U \is unitarylf.
 rewrite unitarylfE /U adjf_sum linear_sumr/= -tenf11 
-  -(sumonb_out (tv2v_fun _ x t)) /tv2v_fun/=/tv2v_fun linear_suml/=.
+  -(sumonb_out (tv2v_fun _ x t)) /tv2v_fun/=/tv2v_fun linear_sumlz/=.
 apply/eqP; apply eq_bigr=>i _.
-rewrite linear_suml/= [LHS](bigD1 i)//= [X in _ + X]big1.
+rewrite linear_sumlz/= [LHS](bigD1 i)//= [X in _ + X]big1.
 by move=>j /negPf nji; rewrite tenf_adj -tenf_comp// tf2f_adj 
   tf2f_comp adj_outp outp_comp onb_dot nji scale0r linear0 linear0l.
 by rewrite tenf_adj -tenf_comp// tf2f_adj tf2f_comp unitaryfEl 
@@ -535,7 +531,8 @@ Add Parametric Relation : ucmd_ eq_usem
 
 (* enable setoid rewriting for =u *)
 Module Export EQ_USEM.
-Require Import Setoid.
+From Stdlib Require Import -(notations) Setoid.
+Local Notation "R ==> R'" := (Morphisms.respectful R R') (right associativity, at level 55) : signature_scope.
 
 Add Parametric Morphism : sequ_
   with signature eq_usem ==> eq_usem ==> eq_usem as eq_usem_sequ.
@@ -625,7 +622,7 @@ Lemma qif_change_basisG T F (q : 'QReg[T]) (psi phi : 'ONB(F;'Ht T))
   <{[ qif psi[q] = i then c i fiq ]}> =u 
     <{[ ([q] *= onb_change psi phi) ; (qif phi[q] = i then c i fiq) ; ([q] *= onb_change phi psi) ]}>.
 Proof.
-rewrite eq_usem.unlock !usemE linear_suml/= linear_sumr/=; apply eq_bigr=>i _.
+rewrite eq_usem.unlock !usemE linear_sumlz/= linear_sumr/=; apply eq_bigr=>i _.
 move: (H i)=>/ucmd_var_disj_vsetP Hi.
 move: (usem_local (c i))=>[U ->].
 rewrite !comp_lfunA -liftf_lf_comp ![_ \o liftf_lf U]liftf_lf_compC// -!comp_lfunA; f_equal.
@@ -760,7 +757,7 @@ Lemma qif_nestrGB T1 T2 (q1 : 'QReg[T1]) (q2 : 'QReg[T2]) (F1 F2 : finType)
   <{[ qif tentv_onbasis phi1 phi2[(q1, q2)] = i then c i.1 i.2 fiq ]}>.
 Proof.
 rewrite eq_usem.unlock !usemE.
-under eq_bigr do rewrite usemE linear_sumr/= linear_suml/=.
+under eq_bigr do rewrite usemE linear_sumr/= linear_sumlz/=.
 rewrite exchange_big pair_big/=. apply eq_bigr=>[[i j]] _.
 rewrite /tentv_fun/= !comp_lfunA -comp_lfunA; do 2 f_equal.
 by rewrite -tentv_out -tf2f_pair -tenf_castC !liftf_lf_cast -liftf_lf_compT// disjoint_sym -disj_setE.
@@ -780,7 +777,7 @@ Lemma qif_nestlGB T1 T2 (q1 : 'QReg[T1]) (q2 : 'QReg[T2]) (F1 F2 : finType)
   <{[ qif tentv_onbasis phi1 phi2[(q1, q2)] = i then c i.1 i.2 fiq ]}>.
 Proof.
 rewrite eq_usem.unlock !usemE.
-under eq_bigr do rewrite usemE linear_sumr/= linear_suml/=.
+under eq_bigr do rewrite usemE linear_sumr/= linear_sumlz/=.
 rewrite pair_big/=. apply eq_bigr=>[[i j]] _.
 rewrite /tentv_fun/= !comp_lfunA -comp_lfunA; do 2 f_equal.
 by rewrite -tentv_out -tf2f_pair !liftf_lf_cast -liftf_lf_compT// -disj_setE.
@@ -897,7 +894,7 @@ Lemma qif_sequG T (q : 'QReg[T]) (F : finType) (phi : 'ONB(F;'Ht T))
   <{[ (qif phi[q] = i then c i fiq) ; (qif phi[q] = i then d i fiq) ]}> =u 
     <{[ qif phi[q] = i then (sequ_ (c i) (d i)) fiq ]}>.
 Proof.
-rewrite eq_usem.unlock !usemE linear_suml/=.
+rewrite eq_usem.unlock !usemE linear_sumlz/=.
 apply eq_bigr=>i _; rewrite linear_sumr/= (bigD1 i)//= big1=>[j /negPf nji|];
 rewrite !comp_lfunA -[X in X \o _ \o _]comp_lfunA 
   -liftf_lf_comp tf2f_comp outp_comp onb_dot ?eqxx.
@@ -930,7 +927,7 @@ Lemma sequ_distrrG T (q : qreg T) (F : finType) (M : 'ONB(F;'Ht T)) c f
   <{[ c ; (qif M[q] = i then f i fiq) ]}> =u 
     <{[ qif M[q] = i then sequ_ c (f i) fiq ]}>.
 Proof.
-rewrite eq_usem.unlock !usemE linear_suml/=.
+rewrite eq_usem.unlock !usemE linear_sumlz/=.
 apply eq_bigr=>i _; rewrite usemE -!comp_lfunA; do 2 f_equal.
 move: (usem_local c)=>[U ->].
 by rewrite liftf_lf_compC// disjoint_sym ucmd_var_disj_vsetP.
@@ -985,10 +982,10 @@ set x1 := liftf_lf (\sum_(j <- l | _) _).
 set x2 := \sum_(j <- l | _) _.
 set x3 := liftf_lf (f a).
 have P4: x1 \o x3 = 0.
-by rewrite /x1 /x3 -liftf_lf_comp linear_suml/= big_seq_cond big1 ?linear0// 
+by rewrite /x1 /x3 -liftf_lf_comp linear_sumlz/= big_seq_cond big1 ?linear0// 
   =>i /andP[] Pi _; move: (notin_in_neq Pa Pi); rewrite eq_sym; apply: P2.
 have P5: x2 \o x3 = 0.
-  rewrite /x2 /x3 linear_suml/= big_seq_cond big1// =>i /andP[] Pi _.
+  rewrite /x2 /x3 linear_sumlz/= big_seq_cond big1// =>i /andP[] Pi _.
   move: (notin_in_neq Pa Pi); rewrite eq_sym -!comp_lfunA -liftf_lf_comp=>/P2->;
   by rewrite linear0 !comp_lfun0r.
 rewrite linearDr/= linearBr/= comp_lfun1r linearDl/= linearBl/= 

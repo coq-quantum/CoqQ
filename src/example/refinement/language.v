@@ -1,17 +1,14 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.classical Require Import boolp classical_sets.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals topology normedtype.
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
+Require Import Coq.Program.Equality String.
 From quantum.external Require Import complex.
-(* From mathcomp.real_closed Require Import complex. *)
-Require Import mcextra mcaextra notation hermitian quantum
-  orthomodular hspace inhabited autonat hspace_extra.
-
-From quantum Require Import prodvect tensor mxpred cpo extnum
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets.
+From mathcomp.analysis Require Import topology normedtype.
+Require Import mcextra mcaextra notation hermitian lfpred superop quantum
+  orthomodular hspace inhabited autonat prodvect tensor mxpred cpo extnum
   ctopology qreg qmem.
 From quantum.dirac Require Import hstensor.
-Require Import Coq.Program.Equality String.
 (* Require Import Relation_Definitions Setoid. *)
 
 (*****************************************************************************)
@@ -95,8 +92,8 @@ Definition measure_proj (P : {hspace U}) : bool -> 'End(U) :=
 Lemma measure_proj_tp P : 
   trace_presv (@measure_proj P).
 Proof.
-by rewrite /trace_presv bool_index unlock/= /reducebig/=
-  /measure_proj !hermf_adjE !projf_idem addr0 addrC hs2lfE subrK.
+by rewrite /trace_presv big_bool /measure_proj /=
+  !hermf_adjE !projf_idem addrC hs2lfE subrK.
 Qed.
 HB.instance Definition _ (P : {hspace U}) := 
   isQMeasure.Build _ _ bool (@measure_proj P) (@measure_proj_tp P).
@@ -431,7 +428,7 @@ Proof.
 split=>[ Ph | /supph_le_trlf0P P1 x Px].
   apply /supph_trlf0_le =>/=.
   rewrite heigenE sumoutpE linear_sum/=
-    linear_suml/= linear_sum/= big1// =>i _.
+    linear_sumlz/= linear_sum/= big1// =>i _.
   rewrite scale1r; move: (heigen_mem i).
   by rewrite memhE_line hlineE=>/Ph/=/supph_le_trlf0P.
 apply/supph_trlf0_le=>/=; apply/le_anti/andP; split; 
@@ -588,9 +585,9 @@ Import HermitianTopology.
 Lemma scaleso_cp (U : chsType) (c : C) (E : 'CP(U)) :
   (0 <= c) -> (c *: (E : 'SO)) \is cpmap.
 Proof.
-move=>Pc; apply/cpmapP; rewrite linearZ/=.
+move=>Pc; apply/cpmap_so2choiP; rewrite linearZ/=.
 apply: psdmxZ=>//.
-by move: (@is_cpmap _ _ E)=>/cpmapP.
+by move: (@is_cpmap _ _ E)=>/cpmap_so2choiP.
 Qed.
 Definition scaleso_cpType (U : chsType) (c : C) (E : 'CP(U)) H :=
   CPMap_Build (@scaleso_cp U c E H).
@@ -882,10 +879,10 @@ transitivity (\cups_(x0 in [set l | (forall n : nat, fsem c (l n))])
   rewrite -so_liml. apply: Pc.
   rewrite supphE kerh_limn ?capsO.
     - apply: so_is_cvgl. apply: Pc.
-    - apply/chain_homo=>i; rewrite big_ord_recr/= soE !sum_soE levDl -psdlfE.
+    - apply/chain_homo=>i; rewrite big_ord_recr/= add_soE levDl -psdlfE.
       under eq_bigr do rewrite (QOperation_BuildE (fsem_qo (Pl _))).
       by rewrite (CPMap_BuildE (comprso_cp _ _ _)) is_psdlf.
-    - move=>n; rewrite soE; apply/psdlf_sum=>/=i _.
+    - move=>n; rewrite sum_soE; apply/psdlf_sum=>/=i _.
       under eq_bigr do rewrite (QOperation_BuildE (fsem_qo (Pl _))).
       by rewrite (CPMap_BuildE (comprso_cp _ _ _)) is_psdlf.
     - by under eq_cupsr do rewrite -supphE.
@@ -911,7 +908,7 @@ rewrite /sp (CPMap_BuildE Pt) supph_cups -(cupsUr _ _ (fsem_nonempty c)).
 apply eq_cupsr=>E Pe.
 rewrite big_ord_recl big_ord0 comp_so1r soE/=.
 under eq_bigr do rewrite/= bump0 big_ord_recl/= comp_soErl comp_soA.
-rewrite -linear_suml/= [X in _ + X]soE -/t [X in _ + t X]soE.
+rewrite -linear_sumlz/= [X in _ + X]soE -/t [X in _ + t X]soE.
 rewrite (CPMap_BuildE Pt) (QOperation_BuildE (fsem_qo Pe)) supphD 
   -[X in _ `|` X]supph_cp_supp -[in X in _ `|` supph (_ X)]supph_cp_supp/=.
 by do ! f_equal; rewrite -th2hE -liftfhE formsoE hermf_adjE sprojhE.

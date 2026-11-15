@@ -1,12 +1,14 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra finmap.
-From mathcomp.classical Require Import boolp cardinality mathcomp_extra
-  classical_sets functions.
-From mathcomp.analysis Require Import ereal reals signed topology function_spaces
-  prodnormedzmodule normedtype sequences xfinmap.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra interval_inference.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
-Require Import mcextra mcaextra extnum mxpred ctopology notation.
+From mathcomp.experimental_reals Require Import xfinmap.
+From mathcomp.reals Require Import reals prodnormedzmodule.
+From mathcomp.classical Require Import boolp cardinality mathcomp_compat
+  classical_sets functions.
+From mathcomp.analysis Require Import ereal topology function_spaces normedtype
+  sequences.
+Require Import notation mcextra mcaextra extnum mxpred ctopology.
 
 (******************************************************************************)
 (*                      Bounded and Summable functions                        *)
@@ -49,10 +51,10 @@ Lemma normf_ge0 (I : Type) (K : numDomainType) (V : normedZmodType K) (f : I -> 
 Proof. by rewrite /normf. Qed.
 Hint Resolve normf_ge0 : core.
 
-Lemma max_le_l {disp : unit} {T : porderType disp} (x y : T) :
+Lemma max_le_l {disp : Order.disp_t} {T : porderType disp} (x y : T) :
   (x <= Order.max x y)%O.
 Proof. by rewrite maxEle; case E: (x <= y)%O. Qed.
-Lemma min_le_r {disp : unit} {T : porderType disp} (x y : T) :
+Lemma min_le_r {disp : Order.disp_t} {T : porderType disp} (x y : T) :
   (Order.min x y <= y)%O.
 Proof. by rewrite minEle; case E: (x <= y)%O. Qed.
 
@@ -258,7 +260,7 @@ suff: \forall J \near (@totally I), `|f i| <= M by apply: have_near.
 near=>J; apply: (@le_trans _ _ (psum \`| f | J)); near: J; last by apply: PM.
 exists [fset i]%fset=>// J/=.
 have ->: `|f i| = psum \`|f| [fset i]%fset by rewrite psum1.
-by apply: psum_ler.
+by apply: psum_ler=> i0 _; exact: normr_ge0.
 Unshelve. end_near.
 Qed.
 
@@ -397,7 +399,7 @@ exists M=>z; rewrite/S/==>[[J ->]].
 move: PM=>[A _]/(_ (J `|` (A `\` J))%fset)/=.
 rewrite {1}fsetUDl fsetDv fsetD0=>/(_ (fsubsetUr _ _)).
 apply le_trans.
-by rewrite psumU ?fdisjointXD// lerDl /psum sumr_ge0.
+by rewrite psumU ?fdisjointXD// lerDl /psum sumr_ge0// => i _; exact: normr_ge0.
 Qed.
 
 Lemma summable_funD x y : 
@@ -438,8 +440,8 @@ rewrite /normf normrZ ler_pM//.
 2: rewrite ler_pM//.
 1,2: apply: (le_trans (y := psum \`| a | J)).
 have P3: (val i) \in J by case: i.
-by rewrite /psum (big_fset_seqE J \`| a |)/= (big_fsetD1 _ P3)/= lerDl sumr_ge0.
-2,4: by rewrite sumr_ge0.
+by rewrite /psum (big_fset_seqE J \`| a |)/= (big_fsetD1 _ P3)/= lerDl sumr_ge0// => k _; exact: normr_ge0.
+2,4: by rewrite sumr_ge0// => k _; exact: normr_ge0.
 all: near: J; by [apply Pa | apply Py].
 Unshelve. end_near.
 Qed.
@@ -539,7 +541,7 @@ Proof. by rewrite predeqE => i; split => // _; exists i. Qed.
   exists k, [/\ D k, b k t & b k `<=` b i `&` b j].
 Proof. by move=> i j t _ _ -> ->; exists j. Qed.
 
-HB.instance Definition _ := Pointed_isBaseTopological.Build 
+HB.instance Definition _ := isBaseTopological.Build 
   {fset I} bT bD.
 
 End fset_topologicalType.
@@ -626,6 +628,7 @@ Proof. by rewrite /normr /ball_ predeq3E/= /ball/=/normr/=. Qed.
 
 HB.instance Definition _ := NormedZmod_PseudoMetric_eq.Build C {bounded I -> V}
   bounded_norm_ball.
+HB.instance Definition _ := isPseudoMetricNormedZmodule.Build C {bounded I -> V}.
 HB.instance Definition _ := PseudoMetricNormedZmod_Lmodule_isNormedModule.Build
   C {bounded I -> V} bounded_normZ.
 
@@ -714,7 +717,7 @@ move:{+}hs=>/etsup_adherent hs1; move: (hs1 _ egt0)=>[y]/= [J -> Pj].
 exists J=>//= z/= Pz; rewrite ger0_norm.
 by rewrite subr_ge0; apply: (etsup_upper_bound hs); rewrite/S/=; exists z.
 rewrite ltrBlDr addrC -ltrBlDr; apply: (lt_le_trans Pj).
-by rewrite -(fsetUD_sub Pz) psumU ?fdisjointXD// lerDl /psum sumr_ge0.
+by rewrite -(fsetUD_sub Pz) psumU ?fdisjointXD// lerDl /psum sumr_ge0// => i _; exact: normr_ge0.
 Qed.
 Arguments summable_norm_cvg : clear implicits.
 
@@ -731,7 +734,8 @@ Proof.
 suff: (\forall K \near totally, psum \`| f | J <= psum \`| f | K).
 move=> /(closed_cvg (>= psum \`| f | J)) P.
 move: (summable_norm_is_cvg f); apply/P/etclosed_ge.
-near=>K. apply/psum_ler=>//. near: K. exists J=>//.
+near=>K. apply/psum_ler; first by move=> i _; exact: normr_ge0.
+near: K. exists J=>//.
 Unshelve. end_near.
 Qed.
 
@@ -786,6 +790,7 @@ Proof. by rewrite /normr /ball_ predeq3E/= /ball/=/normr/=. Qed.
 
 HB.instance Definition _ := NormedZmod_PseudoMetric_eq.Build C {summable I -> V}
   summable_norm_ball.
+HB.instance Definition _ := isPseudoMetricNormedZmodule.Build C {summable I -> V}.
 HB.instance Definition _ := PseudoMetricNormedZmod_Lmodule_isNormedModule.Build
   C {summable I -> V} summable_normZ.
 
@@ -919,7 +924,7 @@ have: ball (psum \`| f | x.1) e (psum \`| f | x.2).
 move: Px; near: x; apply: P2.
 move: Px; rewrite -!ball_normE/= -psumIB -[in X in _ -> _ -> X]psumIB -fsetD_eq0=>/eqP->.
 rewrite !psum0 !sub0r !normrN. apply: le_lt_trans. apply: (le_trans _ (real_ler_norm _)).
-apply: ler_norm_sum. by apply/ger0_real/sumr_ge0.
+apply: ler_norm_sum. by apply/ger0_real/sumr_ge0=> i _; exact: normr_ge0.
 Unshelve. end_near.
 Qed.
 
@@ -1151,7 +1156,8 @@ move=>/(_ i)/= P; apply: (le_trans (y := psum (fun i : I => `|f i|) i)).
 by apply: sumr_ge0. by apply: P.
 move=>/(_ (i `|` J)%fset)/= P.
 apply: (le_trans (y := psum (fun i : I => `|f i|) (i `|` J)%fset)).
-apply: psum_ler=>//. apply/fsubsetUr. apply/P/fsubsetUl.
+apply: psum_ler; first by move=> k _; exact: normr_ge0.
+apply/fsubsetUr. apply/P/fsubsetUl.
 Qed.
 
 Lemma summable_countn0 f : countable (suppf f).
@@ -1185,24 +1191,24 @@ Qed.
 End SummableCountable.
 
 HB.mixin Record Summable_isVDistr (I : choiceType) (R : realType)
-  (V : vorderFinNormedModType R[i]) (f : I -> V) of @Summable I R[i] V f := {
+  (V : vorderNormedVectType R[i]) (f : I -> V) of @Summable I R[i] V f := {
   vdistr_ge0  :  forall x, (0 : V) ⊑ f x;
   vdistr_sum_le1  :  `|sum f| <= 1;
 }.
 
 HB.structure Definition VDistr (I : choiceType) (R : realType)
-  (V : vorderFinNormedModType R[i]) :=
+  (V : vorderNormedVectType R[i]) :=
   { f of @Summable I R[i] V f & Summable_isVDistr I R V f}.
 
 Module VDistrExports.
 Module VDistr.
 Definition apply_deprecated (I : choiceType) (R : realType)
-  (V : vorderFinNormedModType R[i]) (phIV : phant (I -> V)) :=
+  (V : vorderNormedVectType R[i]) (phIV : phant (I -> V)) :=
     @VDistr.sort I R V.
 #[deprecated(since="mathcomp 2.0", note="Use VDistr.sort instead.")]
 Notation apply := apply_deprecated.
 Definition build (I : choiceType) (R : realType)
-  (V : vorderFinNormedModType R[i]) (f: {summable I-> V})
+  (V : vorderNormedVectType R[i]) (f: {summable I-> V})
   (H0: forall x, (0 : V) ⊑ f x) (H1: `|sum f| <= 1) :=
   VDistr.Pack (VDistr.Class (Summable_isVDistr.Axioms_ f _ (Summable.class f) H0 H1)).
     (* (@Summable_isVDistr.Build I R V (Summable.build (summablefP f)) H0 H1)). *)
@@ -1219,12 +1225,12 @@ End VDistrExports.
 HB.export VDistrExports.
 
 HB.instance Definition _ (I : choiceType) (R : realType)
-  (V : vorderFinNormedModType R[i]) := gen_eqMixin {vdistr I -> V}.
+  (V : vorderNormedVectType R[i]) := gen_eqMixin {vdistr I -> V}.
 HB.instance Definition _ (I : choiceType) (R : realType)
-  (V : vorderFinNormedModType R[i]) := gen_choiceMixin {vdistr I -> V}.
+  (V : vorderNormedVectType R[i]) := gen_choiceMixin {vdistr I -> V}.
 
 Section VDistrCoreTh.
-Context {I : choiceType} {R : realType} {V : vorderFinNormedModType R[i]}.
+Context {I : choiceType} {R : realType} {V : vorderNormedVectType R[i]}.
 Variable (f: {vdistr I -> V}).
 
 Lemma vdistrP (g h : {vdistr I -> V}) : g = h <-> g =1 h.
@@ -1327,7 +1333,7 @@ by rewrite lef_pV2// ?posrE// ler_nat.
 Qed.
 
 Section summable_porder.
-Context {I : choiceType} {R : realType} {V : vorderFinNormedModType R[i]}.
+Context {I : choiceType} {R : realType} {V : vorderNormedVectType R[i]}.
 Implicit Type (f g h : {summable I -> V}).
 
 Definition les_def f g := asbool (forall i, f i ⊑ g i).
@@ -1450,7 +1456,7 @@ Qed.
 
 (* cpo : deal with while loop *)
 Section vdistr_lim.
-Context {I : choiceType} {R : realType} {V : vorderFinNormedModType R[i]}.
+Context {I : choiceType} {R : realType} {V : vorderNormedVectType R[i]}.
 Local Notation C := R[i].
 
 Lemma vdistr_zero_subproof1 : forall i, (0 : V) ⊑ (\0 : I -> V) i.
@@ -1650,7 +1656,7 @@ Qed.
 End ExtNumMonoFSet.
 
 Section nondecreasing_vdistr_cvg.
-Context {I : choiceType} {R : realType} {V : vorderFinNormedModType R[i]}.
+Context {I : choiceType} {R : realType} {V : vorderNormedVectType R[i]}.
 
 Variable (mnorm : vnorm V).
 Local Notation C := R[i].
@@ -1724,7 +1730,7 @@ Qed.
     smnorm (x + y) = smnorm x + smnorm y.
 Proof.
 move=>/lesP /= Px /lesP /= Py; rewrite/smnorm -summable_sumD/=.
-by f_equal; apply/funext=>i; rewrite /mmap/= mnorm_ge0D.
+by f_equal; apply/funext=>i; rewrite /mmap/= mnorm_ge0D ?Px ?Py.
 Qed.
 #[local] Lemma smnorm_ge0B (x y : {summable I -> V}) : 
   (0 : {summable I -> V}) ⊑ x ⊑ y -> smnorm (y - x) = smnorm y - smnorm x.
@@ -1889,6 +1895,11 @@ Qed.
 End nondecreasing_vdistr_cvg.
 
 Import ArrowAsUniformType.
+Module ArrowAsPointedUniformType.
+HB.instance Definition _ (U : choiceType) (V : puniformType) :=
+  PointedUniform.copy (U -> V) (arrow_uniform_type U V).
+End ArrowAsPointedUniformType.
+Import ArrowAsPointedUniformType.
 Lemma uniform_fct_cvg {U : choiceType} {V : uniformType} (f : U -> V) 
   (F : set_system (U -> V)) {FF: Filter F} :
   {uniform, F --> f} <-> F --> f.
@@ -2041,7 +2052,7 @@ Proof. move=>uc ca; rewrite (exchange_limr uc ca); exact: exchange_lim_pair_lim.
 End exchange_lim.
 
 Lemma exchange_limn_nondecreasing (R : realType) (C : extNumType R) 
-  (V : vorderFinNormedModType C) (ff : nat -> nat -> V) (b : V) :
+  (V : vorderNormedVectType C) (ff : nat -> nat -> V) (b : V) :
   (forall i, nondecreasing_seq (ff i)) ->
   (forall j, nondecreasing_seq (ff ^~ j)) ->
   (forall i j, ff i j <= b) ->
@@ -2070,7 +2081,7 @@ move=>i. apply: nondecreasing_cvgn_lev. apply: Pi. apply: P1.
 Qed.
 
 Lemma limn_diag_nondecreasing (R : realType) (C : extNumType R) 
-  (V : vorderFinNormedModType C) (ff : nat -> nat -> V) (b : V) :
+  (V : vorderNormedVectType C) (ff : nat -> nat -> V) (b : V) :
   (forall i, nondecreasing_seq (ff i)) ->
   (forall j, nondecreasing_seq (ff ^~ j)) ->
   (forall i j, ff i j <= b) ->
@@ -2279,7 +2290,7 @@ rewrite -ball_normE/= -psumIB -fsetDDl fsetDIl fsetDv fset0I fset0D psum0 subr0.
 apply/le_lt_trans. rewrite ger0_norm. 
 by apply: sumr_ge0=>??; apply: etlim_ge=>[|?]; [apply: P3| apply: sumr_ge0].
 apply: ler_sum=>??. apply: etlim_ge_near. apply: P3. 
-exists Sj=>// Sj'/=; by apply/psum_ler.
+exists Sj=>// Sj'/=; apply/psum_ler=> i _; exact: normr_ge0.
 Qed.
 
 Lemma pseries2_exchange_lim I J V (f : I -> J -> V) :
@@ -2316,7 +2327,8 @@ apply: norm_bounded_cvg. move: {+}P=>[M PM].
 exists M. near=>K.
 apply/(le_trans (y := \sum_(i <- (fst @` K)%fset)\sum_(j <- (snd @` K)%fset) 
   `|f i j|)).
-rewrite pair_big_dep_cond/= big_seq_fsetE psum_ler//=.
+rewrite pair_big_dep_cond/= big_seq_fsetE.
+apply: psum_ler; first by move=> k _; exact: normr_ge0.
 apply/fsubsetP=>[[a b PK]]; rewrite !inE/= !andbT; apply/andP; split;
 apply/imfsetP; exists (a,b)=>//.
 rewrite big_seq_fsetE; under eq_bigr do rewrite big_seq_fsetE; apply PM.

@@ -1,40 +1,104 @@
+# Merged Rocq development
+
+This workspace combines the non-example development from `coqq-project`'s
+`qframe` revision `d1c23f1` with the parent CoqQ development and its Rocq 9.1
+compatibility changes. The parent examples are retained; qframe examples are
+not imported.
+
+`src/hermitian.v` retains the parent's two-level hierarchy, with the requested
+generalizations of `adj_lfun` and `outp` to `hermitianType`. The merged basis
+and norm results live in `src/hermitian.v`. Conjugation and transpose use the parent
+definitions on `chsType`; there is no `HermitianInternal` layer. The two tensor structures
+are `tHermitianType` without a canonical basis and `tchsType` with one.
+Basis-independent tensor results use the former where possible, while
+canonical-basis operations use the latter.
+
+The new `tensor2`, `lfpred`, `purification`, and `superop` modules are
+included alongside the existing quantum-program library. `hspace` includes
+the former `hspace_extra` theory; callers import `hspace` directly.
+Operator predicates and decompositions live in `lfpred`, and superoperator
+algebra and Choi theory live in `superop`; import these modules directly.
+`quantum` keeps the programming, channel, topology, and compatibility interfaces. Choi and
+vectorization operations use the existing canonical coordinates; results
+about other orthonormal bases use explicit coefficients and sums. The former
+`dev` results are integrated into the library: generic dimension-zero vector
+and linear-map lemmas live in `mcextra`, while superoperator dimension-zero
+lemmas, tensor swap laws, and stabilized induced norms live in `superop`.
+The diamond-norm notation selects `stable_ipsonorm 1`, using the trace norm
+for both input and output.
+
+Matrix partial-trace norm theorems retain qframe's rectangular generality.
+Sharper rank bounds are exposed as `schnorm_lep0_rank` and
+`schnorm_p0ge_rank`, alongside the existing dimension-based bounds.
+The Hölder result is provided by MathComp's `hoelder.hoelder2`, without a
+local wrapper in `test.v`.
+
+Build the non-example development with:
+
+```sh
+opam exec --switch=rocq.9.1 -- dune build --root . \
+  $(rg --files src -g '*.v' -g '!**/example/**' | sed 's/\.v$/.vo/')
+```
+
+The local `dune-workspace` keeps ordinary Dune invocations inside this project.
+
 # Compiling the development
 
-We depend on the following external libraries:
+The example developments are indexed in [src/example/README.md](src/example/README.md).
+The [classical](src/example/classical/README.md) and
+[distributed](src/example/distributive/README.md) developments each have eight
+topic files, including a single `hoare.v` entry point for their proof systems.
+The original CoqQ paper, QLaws, refinement, and Dirac examples have also been
+imported from upstream `main` and adapted to this toolchain. Build and
+assumption-check results are recorded in
+[the validation record](src/example/classical/VALIDATION.md).
 
-```
-  "coq"                      { = "8.18.0"           }
-  "coq-core"                 { = "8.18.0"           }
-  "coq-elpi"                 { = "2.0.0"            }
-  "dune"                     {>= "3.2" & <= "3.13.0"}
-  "dune-configurator"        { = "3.12.1"           }
-  "coq-hierarchy-builder"    { = "1.7.0"            }
-  "coq-mathcomp-ssreflect"   { = "2.2.0"            }
-  "coq-mathcomp-algebra"     { = "2.2.0"            }
-  "coq-mathcomp-fingroup"    { = "2.2.0"            }
-  "coq-mathcomp-analysis"    { = "1.3.1"            }
-  "coq-mathcomp-real-closed" { = "2.0.0"            }
-  "coq-mathcomp-finmap"      { = "2.1.0"            }
+The dependency manifest targets Rocq 9.1.1 and the MathComp versions selected
+on 2026-10-02:
+
+```opam
+  "rocq-core"                  { = "9.1.1" }
+  "coq-core"                   { = "9.1.1" }
+  "rocq-stdlib"                { = "9.2.0" }
+  "rocq-elpi"                  { = "3.5.1" }
+  "dune"                       { >= "3.13" & < "3.24" }
+  "rocq-hierarchy-builder"     { = "1.10.3" }
+  "rocq-mathcomp-ssreflect"     { = "2.6.0" }
+  "rocq-mathcomp-algebra"       { = "2.6.0" }
+  "rocq-mathcomp-finite-group"  { = "2.6.0" }
+  "rocq-mathcomp-classical"     { = "1.18.0" }
+  "rocq-mathcomp-reals"         { = "1.18.0" }
+  "rocq-mathcomp-reals-stdlib"  { = "1.18.0" }
+  "rocq-mathcomp-experimental-reals" { = "1.18.0" }
+  "rocq-mathcomp-analysis"      { = "1.18.0" }
+  "rocq-mathcomp-real-closed"   { = "2.0.6" }
+  "rocq-mathcomp-finmap"        { = "2.2.4" }
 ```
 
-The easiest way to install the above libraries is via [OPAM](https://opam.ocaml.org/doc/Install.html):
+`coq-core` supplies the compatibility executables used by the existing Dune
+Coq build rules. Rocq Stdlib has an independent version number: Stdlib 9.2.0
+supports Rocq 9.1.1. The Dune upper bound comes from Rocq-Elpi 3.5.1.
+
+To use the existing `rocq.9.1` opam switch:
+
+```bash
+opam switch set rocq.9.1
+eval $(opam env --switch=rocq.9.1 --set-switch)
+opam update
+opam install --deps-only .
+make
+```
+
+Alternatively, create a local switch with the required dependencies:
 
 ```bash
 opam switch create \
     --yes \
     --deps-only \
-    --repositories=default=https://opam.ocaml.org,coq-released=https://coq.inria.fr/opam/released \
+    --repositories=default=https://opam.ocaml.org,rocq-released=https://rocq-prover.org/opam/released \
     .
+opam exec -- make
 ```
-
-Then, you can compile the development by just typing `make` (or `opam
-config exec -- make` if you used a local opam switch to install the
-dependencies).
-
-Remark: if any unexpected error occurs, please follow the exact version of the 
-above libraries. It's known that dune-configurator >= 3.13.0 will kill the 
-compilation (incompatible with coq.8.18.0 if use `-(notation)` attribute 
-for importing files).
 
 <br>
 
@@ -46,9 +110,45 @@ development but inherited from mathcomp analysis.
 
 <br>
 
-# File lists
+# Classical and distributed quantum programs
+
+The new developments in `src/example/classical/` and
+`src/example/distributive/` formalize the syntax, semantic foundations, and
+soundness and relative completeness of their core Hoare calculi, and case studies from the two papers. See the
+[development guide](src/example/classical/README.md),
+[classical coverage](src/example/classical/README.md#coverage), and
+[distributed coverage](src/example/distributive/README.md#coverage) for theorem names
+and remaining obligations. These are partial formalizations. The
+[proof-gap notes](src/example/classical/PROOF_NOTES.md#proof-gaps) record the approved
+assertion-domain correction and other diagnosed issues.
+
+# Development of veriQEC
+
+The development is displayed in ./src/example/veri_QEC:
+
+### cqwhile.v
+Formalization of classical-quantum (hybrid) primitive language follows from [FY21].
+We formalize both the operational semantics and denotational semantics, and show their equivalence.
+
+### preliminary.v
+Formalization of preliminaries. It includes: basic properties of Pauli gate and Clifford group;
+1-eigenspace of linear operators and related properties; definition of projective measurement.
+
+### logic.v
+Formalization of main results (Section 3 and 4, as well as related results in appendix).
+
+### repetition.v
+We formally prove the correctness of repetition code (for the case of X errors).
+
+<br>
+
+# File lists of CoqQ project
 
 ## Extra files to MathComp and MathComp Analysis
+
+### compat.v
+Controlled MathComp algebra imports, keeping CoqQ's spectral and tensor
+notations separate from the corresponding upstream notation exports.
 
 ### mcextra.v
 Extra of mathcomp and mathcomp-real-closed
@@ -78,10 +178,10 @@ $$\prod_{i < k} \sigma_i (AB) <= \prod_{i < k} \sigma_i (A)\sigma_i (B).$$
 Define $\small\texttt{extNumType}$ as the common parent type of 
   $\small\mathbb{R}$ and $\small\mathbb{C}$ 
   to prove the topological properties of $\small\mathbb{R}^n$ and $\small\mathbb{C}^n$ 
-  under the same framework. Modules for 
-  finite-dimensional normed module type $\small\texttt{finNormedModType}$
-  (equipped with a vector order) and finite-dimensional ordered topological 
-  vector space $\small\texttt{vorderFinNormedModType}$. 
+  under the same framework. Uses MathComp Analysis's finite-dimensional normed
+  vector space $\small\texttt{normedVectType}$ (`NormedVector`) directly and
+  extends it with a closed vector order as
+  $\small\texttt{vorderNormedVectType}$ (`VOrderNormedVector`).
   Prove the Bolzano-Weierstrass theorem, the equivalence of vector norms,
   the monotone convergence theorem for vector space w.r.t. arbitrary
   vector order with closed condition.
@@ -122,15 +222,17 @@ Module for orthomodular lattice (inherited from CoqQ);
 
 ### hspace.v
 Hilbert subspace theory based on projection representation; i.e., the theory
-  of projection lattice.
-
-### hspace_extra.v (merged from [FZX23])
-Extra of hspace.v, formalizing infinite caps and cups of Hilbert subspaces 
-and related theories.
+of projection lattice. This includes the former `hspace_extra.v` theory
+(merged from [FZX23]) of infinite caps and cups of Hilbert subspaces.
 
 ## Quantum Frame
 
 ### hermitian.v
+The shared `R : realType` is an `HB.lock` definition of the standard real
+construction supplied by `Rstruct`; `C` is the local complex type `R[i]`.
+The transparent `forward_hom` adapter preserves CoqQ's endomorphism product:
+`f * g` applies `g` first, then `f`. Register operator types use the same adapter.
+
 Define the Hermitian space and its instance chsType -- hermitian
   type with a orthonormal canonical basis. Define and prove correct
   the Gram–Schmidt process that allows the orthonormalization a set of
@@ -226,96 +328,9 @@ Formalization of generalized series for R[i] and chsf. Currently, only the
 ## Files copy from Mathcomp
 
 ### complex.v (copy from mathcomp-real-closed)
-Fixing canonical problem (unexpected coercion from 
-$\small\mathbb{C}$ to $\small{\texttt{lmodType R}}$ without alias).
+Ordinary complex numbers infer `lmodType C`, with complex multiplication as
+scalar multiplication. The real scalar instances remain local; use the
+`Rcomplex R` alias when `lmodType R` is required.
 
 ### spectral.v (copy from mathcomp-algebra 'experiment/forms' branch)
-Make it compatible with mathcomp-analysis/forms.v.
-
-<br>
-
-# Examples and Projects
-
-## Quantum Hoare Logic [ZBS+23]
-Files are displayed in /src/example/coqq_paper
-
-### qwhile.v
-Define syntax of qwhile as inductive type, semantics, valid judgments. Validity is a mild extension of [D’Hondt and Panangaden 2006, Ying 2011].
-
-### qhl.v
-formalize quantum Hoare logic; includes rules for basic constructs and structure rules, frame rules and parallel rules, together with several useful rules such as (R.Inner) that has never been proposed before. Most of the rules are inspired from [Ying 2011, 2019] [Ying et al . 2018, 2022] and adopted with minor changes to allow all linear functions as assertions rather than restricted to quantum predicates (effect).
-
-### example.v
-A representative set of case studies, including HHL algorithm for solving linear equations [Harrow et al. 2009], Grover search algorithm [Grover 1996], quantum phase estimation (QPE) and the hidden subgroup problem (HSP) algorithm [Kitaev 1995; Lomont 2004], together with the circuit implementation of parallel Hadamard, reverse circuit, quantum Fourier transformation (QFT) and Bravyi-Gosset-Konig’s algorithm for hidden linear function (HLF) problem [Bravyi et al . 2018].
-
-## Refinement Calculus [FZX23]
-Files are displayed in /src/example/refinement
-
-### language.v
-Formalize the syntax and semantics of our programming languages (**Section 3**) 
-as well as the properties of the weakest liberal precondition and 
-strongest postcondition (**Section 4**).
-
-### refine.v
-Formalize the refinement rules and their soundness and completeness (**Section 5**).
-
-## Laws of Quantum Programs [YZB24]
-Files are displayed in /src/example/qlaws
-
-### basic_def.v
-Basic definitions and properties, including Definition 5.2, 5.3, 5.4, 5.5.
-
-### circuit.v
-Semantics of circuit program and the corresponding laws. In particular, a constructed normal form is provided.
-
-### qwhile.v
-Semantics of quantum-while language and the corresponding laws.
-
-### recursive.v
-Semantics of recursive quantum-while language and the corresponding laws.
-
-### nondeterministic.v
-Semantics of nondeterministic quantum-while language and the corresponding laws.
-
-### example.v
-Illustration of Example 1.1 (The Quantum Error Correction code).
-
-## Decision Procedure of Dirac Notation [XBZ24]
-Files are displayed in /src/example/diracdec
-
-### dirac_notation.v
-
-The formalization includes three layers :
-
-    L1. core language DN (without big sum and fst/snd) with static type checking done by coq directly;
-      a) define the semantics
-      b) prove all the rules
-      c) prove axiomatic semantics
-    L2. extended language DNE with static type checking done by coq directly;
-      a) define the semantics
-      b) relation between L1 and L2 for syntax and semantis
-    L3. DNE with dynamic types (corresponding to Mathematica implementation)
-      a) define semantics
-      b) relation between L2 and L3 for syntax and semantis
-      c) prove all rewriting rules
-
-    Relation: L1 - L2 - L3
-      L1_L2_syn : formula in L1 -> formula in L2
-      L1_L2_sem : forall t : formula in L1,
-                    L2_sem (L1_L2_syn t) = L1_sem t
-      L2_L3_syn : formula in L2 -> formula in L3
-      L2_L3_type : forall t : formula in L2 with type T,
-                    L3_type (L2_L3_syn t) = T
-      L2_L3_sem : forall t : formula in L2,
-                    L3_sem (L2_L3_syn t) = L2_sem t
-
-    Conclusion: L1 - L2 - L3
-      1. L1_L2_syn and L2_L3_syn are trivial
-      2. L1 -> L2 -> L3, the former the easier to understand
-      3. L1_L2_sem and L2_L3_sem shows that L2_sem and L3_sem are correctly
-          defined, the former the easier to understand
-      4. according to 3, we conclude,
-          a). if two formulas t1 = t2 in L1, then it is sufficient to show
-              that L1_L2_syn t1 = L1_L2_syn t2 in L2
-          b). if two formulas t1 = t2 in L2, then it is sufficient to show
-              that L2_L3_syn t1 = L2_L3_syn t2 in L3
+Adapted to MathComp’s `sesquilinear.v` (formerly Analysis `forms.v`).

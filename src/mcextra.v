@@ -1,10 +1,10 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra perm fingroup.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect perm all_algebra.
+Export (coercions) mathcomp.algebra.tensor.
+From mathcomp Require Import sesquilinear.
+From Stdlib Require Import Eqdep_dec.
 From quantum.external Require Import complex.
-Require Import Eqdep_dec.
-
-Import Order.TTheory GRing.Theory Num.Theory ComplexField Num.Def complex.
+Import Order.TTheory GRing.Theory Num.Theory complex.
 Import VectorInternalTheory.
 
 (*****************************************************************************)
@@ -63,7 +63,7 @@ move=> a f g; have E: forall u, (a *: f + g) (r2v u) = a *: f (r2v u) + g (r2v u
 by move=> u; rewrite !lfunE /= !lfunE.
 apply/eqP/mulmxP => u; move: (E u).
 rewrite /fun_of_lfun unlock /= /fun_of_lfun_def /= !r2vK -linearP /=.
-by rewrite -linearZ /= -mulmxDr; apply r2v_inj.
+by rewrite -linearZ /= -mulmxDr; apply: r2v_inj.
 Qed.
 (* #[export] *)
 HB.instance Definition _ (R : fieldType) (U V: vectType R) := 
@@ -124,6 +124,21 @@ Proof. exists (@Hom _ U V). exact: f2mxK. exact: vecthomK. Qed.
 
 Lemma vecthom_bij (R : fieldType) (U V : vectType R) : bijective (@Hom _ U V).
 Proof. exists (@f2mx _ U V). exact: vecthomK. exact: f2mxK. Qed.
+
+Lemma vec_dim0 (T : ringType) (U : vectType T) (H : dim U = 0) :
+  all_equal_to (0 : U).
+Proof.
+move=>x /=; apply/v2r_inj; rewrite linear0; apply/matrixP=>i j.
+by case: (cast_ord H j)=>k; rewrite ltn0.
+Qed.
+
+Lemma lfun_dim0n (T : ringType) (U V : vectType T) (H : dim U = 0) :
+  all_equal_to (0 : 'Hom(U,V)).
+Proof. by move=>f /=; apply/lfunP=>x; rewrite [x]vec_dim0// linear0 lfunE. Qed.
+
+Lemma lfun_dimn0 (T : ringType) (U V : vectType T) (H : dim V = 0) :
+  all_equal_to (0 : 'Hom(U,V)).
+Proof. by move=>f /=; apply/lfunP=>x; rewrite !vec_dim0. Qed.
 
 End VecterInternalTheoryExtra.
 
@@ -561,9 +576,9 @@ Qed.
 End row_col.
 
 
-Lemma nth_tnth (R: ringType) n (t: n.-tuple R) i (ltin : (i < n)%N) :
-  t`_i = t~_(Ordinal ltin).
-Proof. by rewrite (tnth_nth 0). Qed.
+Lemma nth_tnth (R: Type) (x0 : R) n (t: n.-tuple R) i (ltin : (i < n)%N) :
+  nth x0 t i = t ~_ (Ordinal ltin).
+Proof. by rewrite (tnth_nth x0). Qed.
 
 Notation "[ 'tuple' i => F ]" := [tuple F | i < _]
   (at level 0, format "[ '[hv' 'tuple'  i  '=>'  F ] ']'") : form_scope.
@@ -1145,8 +1160,6 @@ move=>a r IH. rewrite rcons_cons !big_cons; case: (P a)=>//.
 by rewrite IH; case: (P i)=>//; rewrite Monoid.mulmA.
 Qed.
 
-Coercion tuple_of_finfun : finfun_of >-> tuple_of.
-Coercion finfun_of_tuple : tuple_of >-> finfun_of.
 Lemma tnth_ffun_tuple (K : Type) (m : nat) (f : {ffun 'I_m -> K}) i :
   f ~_ i = f i.
 Proof. by rewrite -{2}(tuple_of_finfunK f) ffunE. Qed.
@@ -1166,7 +1179,7 @@ Proof. by apply/inj_pair2_eq_dec=>a b; case: (@eqP _ a b); [left|right]. Qed.
 Global Arguments inj_existT {A P p x y}.
 
 (* bigmax *)
-Lemma le_max2l (disp : unit) (T : porderType disp) (a : T) :
+Lemma le_max2l (disp : Order.disp_t) (T : porderType disp) (a : T) :
   {homo (@Order.max _ T a) : x y / (x <= y)%O >-> (x <= y)%O }.
 Proof.
 move=>x y Pxy; rewrite/Order.max; case E: (a < x)%O.
@@ -1184,7 +1197,7 @@ move=>x y Pxy; rewrite/Order.max; case E: (x < a).
 by case F: (y < a)%O=>//; move: (le_lt_trans Pxy F); rewrite E.
 Qed.
 
-Lemma lt_min2r (disp : unit) (T : porderType disp) (a : T) :
+Lemma lt_min2r (disp : Order.disp_t) (T : porderType disp) (a : T) :
   {homo (@Order.min _ T ^~ a) : x y / (x <= y)%O >-> (x <= y)%O }.
 Proof.
 move=>x y Pxy; rewrite/Order.min; case E: (x < a)%O.
@@ -1203,12 +1216,12 @@ apply: (comparabler_trans (y := y)).
 by apply/le_comparable. by apply/gt_comparable.
 Qed.
 
-Variant bigmax_x0_or_in (disp : unit) (T : porderType disp) (x0 : T) 
+Variant bigmax_x0_or_in (disp : Order.disp_t) (T : porderType disp) (x0 : T) 
   (I : eqType) (r : seq I) (P : pred I) (F : I -> T) : T -> Type :=
   | bigmax_eq_x0 : @bigmax_x0_or_in disp T x0 I r P F x0
   | bigmax_in_seq (i : I) of (i \in r) & P i: @bigmax_x0_or_in disp T x0 I r P F (F i).
 
-Lemma bigmax_eq_elemP (disp : unit) (T : porderType disp) (x0 : T) 
+Lemma bigmax_eq_elemP (disp : Order.disp_t) (T : porderType disp) (x0 : T) 
   (I : eqType) (r : seq I) (P : pred I) (F : I -> T) :  
     @bigmax_x0_or_in disp T x0 I r P F (\big[Order.max/x0]_(i <- r | P i) F i).
 Proof.
@@ -1398,10 +1411,7 @@ Proof. by rewrite subsetX_disjoint setCK. Qed.
 
 End SetExtra.
 
-(* -------------------------------------------------------------------- *)
-(* Import Order.TTheory GRing.Theory Num.Theory ComplexField Num.Def complex. *)
-
-From mathcomp Require Import finmap.
+From mathcomp.finmap Require Import finmap.
 
 Local Open Scope fset_scope.
 
@@ -1424,12 +1434,12 @@ Notation "\bigcup_ ( i < n ) F" :=
 
 (* -------------------------------------------------------------------- *)
 Section FSetMonoids.
-Import Monoid.
+
 Variable (I : choiceType).
 HB.instance Definition _ := 
-  isMulLaw.Build {fset I} fset0 _ (@fset0I I) (@fsetI0 I).
+  bigop.Monoid.isMulLaw.Build {fset I} fset0 _ (@fset0I I) (@fsetI0 I).
 HB.instance Definition _ := 
-  isAddLaw.Build {fset I} _ _ (@fsetIUl I) (@fsetIUr I).
+  bigop.Monoid.isAddLaw.Build {fset I} _ _ (@fsetIUl I) (@fsetIUr I).
 End FSetMonoids.
 
 (* ==================================================================== *)
@@ -1681,3 +1691,14 @@ Lemma big_seq_fsetT (R : Type) (idx : R) (op : Monoid.com_law idx)
   \big[op/idx]_i F i = \big[op/idx]_(i <- @fsetT I) F i.
 Proof. by rewrite big_fsetT big_seq_fsetE. Qed.
 Arguments big_seq_fsetT [R idx op I].
+
+
+Notation linear_suml := linear_sumlz.
+
+Lemma reindex_cast_ord [R : Type] [op : SemiGroup.com_law R] [x : R] 
+  n [P : pred 'I_n] [F : 'I_n -> R] m (eq_mn : m = n) :
+  \big[op/x]_(i < n | P i) F i = \big[op/x]_(j < m | P (cast_ord eq_mn j)) F (cast_ord eq_mn j).
+Proof.
+apply/reindex=>/=; exists (cast_ord (esym eq_mn))=>i _; 
+by rewrite cast_ord_comp ?etrans_esym ?etrans_esymV cast_ord_id.
+Qed.

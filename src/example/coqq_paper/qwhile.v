@@ -1,17 +1,11 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.classical Require Import boolp.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From quantum.external Require Import complex.
-Require Import Relation_Definitions.
-Require Import Setoid.
-(* topology and setoid has notation conflicts *)
-(* several lemma in classical_sets and finset have the same name. *)
-
-Require Import mcextra mcaextra notation mxpred autonat.
-Require Import hermitian quantum inhabited prodvect tensor qreg qmem.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp.
+Require Import Relation_Definitions Setoid.
+Require Import mcextra mcaextra notation mxpred autonat hermitian lfpred superop
+  quantum inhabited prodvect tensor qreg qmem.
 From quantum.dirac Require Import setdec hstensor dirac.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 Import DefaultQMem.Exports.
@@ -155,7 +149,7 @@ Fixpoint fsem_aux (c : cmd_) : 'SO[msys]_setT :=
   match c with
   | abort_            => 0
   | skip_             => \:1
-  | init_ T x v       => liftfso (initialso (tv2v x v))
+  | init_ T x v       => liftfso (initialso (tv2v x (v : ('Ht T : hermitianType))))
   | unitary_ T x U    => liftfso (formso (tf2f x x U))
   | cond_ T F x M fc  => ifso (liftf_fun (tm2m x x M)) (fun i : F => fsem_aux (fc i))
   | while_ T x M b c    => whileso (liftf_fun (tm2m x x M)) b (fsem_aux c)
@@ -284,7 +278,7 @@ Proof. by rewrite [fsem]unlock. Qed.
 Lemma fsem_skipE : fsem skip_ = \:1.
 Proof. by rewrite [fsem]unlock. Qed.
 
-Lemma fsem_initE T x v : fsem (@init_ T x v) = liftfso (initialso (tv2v x v)).
+Lemma fsem_initE T x v : fsem (@init_ T x v) = liftfso (initialso (tv2v x (v : ('Ht T : hermitianType)))).
 Proof. by rewrite [fsem]unlock. Qed.
 
 Lemma fsem_unitaryE T x U : fsem (@unitary_ T x U) = liftfso (formso (tf2f x x U)).
@@ -372,7 +366,7 @@ Proof.
 elim: c=>[||T x v|T x U|c1 [E1 P1] c2 [E2 P2]|T F x M br IH|T x M b c [E P]] =>/=.
 - by exists (QOperation.clone _ _ 0 _); rewrite/= fsemE linear0.
 - by exists \:1; rewrite/= fsemE liftfso1.
-- by exists (initialso (tv2v x v)); rewrite fsemE.
+- by exists (initialso (tv2v x (v : ('Ht T : hermitianType)))); rewrite fsemE.
 - by exists (formso (tf2f x x U)); rewrite fsemE.
 - exists (liftso (subsetUr _ _) E2 :o (liftso (subsetUl _ _) E1)).
   by rewrite fsemE liftfso_comp !liftfso2 P1 P2.
@@ -539,20 +533,20 @@ Notation "[ 'while' M [ x ] '=' b 'do' c ]" := (while_ x M b c)
   (at level 0, x custom reg, right associativity, format
     "[ 'while'  M [ x ]  '='  b  'do'  c ]") : lfun_scope.
 
-Lemma eq_init T (x1 x2 : qreg T) (v1 v2 : 'NS) :
-  x1 =r x2 -> v1 = v2 :> 'Ht _ -> [it x1 := v1] =s [it x2 := v2].
+Lemma eq_init T (x1 x2 : qreg T) (v1 v2 : 'NS('Ht T)) :
+  x1 =r x2 -> v1 = v2 :> ('Ht T : hermitianType) -> [it x1 := v1] =s [it x2 := v2].
 Proof.
 move=>Px Pu; rewrite eqcmd.unlock !fsemE Pu -(tv2v_eqr _ Px)/=.
 move: (mset_eqr default_qmemory Px) => P.
 by case: _ / P; rewrite casths_id.
 Qed.
 
-Lemma eq_initl T (x1 x2 : qreg T) (v : 'NS) :
+Lemma eq_initl T (x1 x2 : qreg T) (v : 'NS('Ht T)) :
   x1 =r x2 -> [it x1 := v] =s [it x2 := v].
 Proof. by move=>P; apply/eq_init. Qed.
 
-Lemma eq_initr T (x : qreg T) (v1 v2 : 'NS) :
-  v1 = v2 :> 'Ht _ -> [it x := v1] =s [it x := v2].
+Lemma eq_initr T (x : qreg T) (v1 v2 : 'NS('Ht T)) :
+  v1 = v2 :> ('Ht T : hermitianType) -> [it x := v1] =s [it x := v2].
 Proof. by move=>P; apply/eq_init. Qed.
 
 Lemma eq_unit T (x1 x2 : qreg T) (U1 U2 : 'FU) :

@@ -1,11 +1,11 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.classical Require Import boolp cardinality mathcomp_extra
-  classical_sets functions.
-From mathcomp.analysis Require Import ereal reals signed topology function_spaces
-  prodnormedzmodule normedtype sequences.
-From mathcomp.analysis Require Import -(notations)forms.
-Require Import mcextra mcaextra notation mxpred.
+From mathcomp Require Import all_ssreflect all_algebra interval_inference
+  sesquilinear.
+Require Import notation.
+From mathcomp.reals Require Import reals.
+From mathcomp.classical Require Import boolp classical_sets functions.
+From mathcomp.analysis Require Import topology normedtype sequences.
+Require Import mcextra mcaextra mxpred.
 
 (******************************************************************************)
 (*           Modules and theories for both real and complex numbers           *)
@@ -18,14 +18,11 @@ Require Import mcextra mcaextra notation mxpred.
 (*             r2c, c2r := continuous mapping from R to C and from C to R     *)
 (*                         that are bijective, r2c is also a rmorphsim        *)
 (* -------------------------------------------------------------------------- *)
-(*       finNormedModType C == interface type for a finite-dimensional normed *)
-(*                             module structure over the numDomainType C      *)
-(*                             join of NormedModule and Vector                *)
-(*                             The HB class is FinNormedModule                *)
-(* vorderFinNormedModType C == interface type for finNormedModule equipped    *)
-(*                             with a closed vector orders over               *)
-(*                             numFieldType C. It models the finite-          *)
-(*                             dimensional ordered topological vector space   *)
+(*       normedVectType C == Analysis's finite-dimensional normed vector      *)
+(*                          space over numDomainType C, joining NormedModule  *)
+(*                          and Vector. The HB class is NormedVector.         *)
+(* vorderNormedVectType C == normedVectType C equipped with a closed vector   *)
+(*                          order. The HB class is VOrderNormedVector.        *)
 (* -------------------------------------------------------------------------- *)
 (* Theory of matrix over extNumType                                           *)
 (*        vector norm are equivalent                                          *)
@@ -36,10 +33,10 @@ Require Import mcextra mcaextra notation mxpred.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.
 
-Import Order Order.Theory GRing.Theory Num.Def Num.Theory.
+Import Order.Theory GRing.Theory Num.Def Num.Theory.
 Import numFieldTopology.Exports.
-Import VNorm.Exports VOrder.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
@@ -59,7 +56,7 @@ Proof. by apply: closed1; apply: norm_hausdorff. Qed.
 
 End closed_eq.
 
-Lemma lim_eq_near {T : Type} (V : topologicalType) 
+Lemma lim_eq_near {T : Type} (V : ptopologicalType) 
   {F : set_system T} {FF : ProperFilter F} (u v : T -> V) : 
     hausdorff_space V ->
     (\forall n \near F, u n = v n) -> lim (u @ F) = lim (v @ F).
@@ -74,7 +71,7 @@ by move=>c ?; apply/esym/(cvg_lim hV)/(cvg_trans _ c)/near_eq_cvg.
 Unshelve. end_near.
 Qed.
 
-Lemma lim_eq {T: Type} {V : topologicalType} {F : set_system T} (u v : T -> V) :
+Lemma lim_eq {T: Type} {V : ptopologicalType} {F : set_system T} (u v : T -> V) :
   u =1 v -> lim (u @ F) = lim (v @ F).
 Proof. by move=>/funext->. Qed.
 
@@ -125,12 +122,7 @@ Section mx_norm_vnorm.
 
 Lemma mx_normvZ (K: numDomainType) (m n: nat) (l : K) (x : 'M[K]_(m,n)) : 
   mx_norm (l *: x) = `| l | * mx_norm x.
-Proof.
-rewrite /= !mx_normE (eq_bigr (fun i => (`|l| * `|x i.1 i.2|)%:nng)); last first.
-  by move=> i _; rewrite mxE //=; apply/eqP; rewrite -num_eq /= Num.Theory.normrM.
-elim/big_ind2 : _ => // [|a b c d bE dE]; first by rewrite mulr0.
-by rewrite !num_max bE dE Num.Theory.maxr_pMr.
-Qed.
+Proof. exact: mx_normZ. Qed.
 
 HB.instance Definition mx_norm_vnorm_mixin (K: numDomainType) (m n: nat) :=
   isVNorm.Build K 'M[K]_(m,n) (@mx_norm K m n)
@@ -145,49 +137,32 @@ Lemma mx_normEV (K: numDomainType) p q :
   (@mx_norm _ _ _ : 'M[K]_(p,q) -> K) = (@Num.Def.normr _ _).
 Proof. by apply/funext. Qed.
 
-Lemma ball_dim0 (K: numFieldType) m n (x : 'M[K]_(m,n)) e y : 
-  (m == 0%N) || (n == 0%N) -> ball x e y.
+Lemma ball_dim0 (K: numFieldType) m n (x : 'M[K]_(m,n)) e y :
+  0 < e -> (m == 0%N) || (n == 0%N) -> ball x e y.
 Proof.
-move=>/orP[/eqP/esym Pm|/eqP/esym Pn]. 
+move=> egt0 /orP[/eqP/esym Pm|/eqP/esym Pn].
 case: m / Pm x y=>x y. 2: case: n / Pn x y=>x y.
-1,2: by rewrite /ball/=/mx_ball=>i j; case: i=>//; case: j.
+all: by rewrite /ball /= /mx_ball; split=>// i j; case: i=>//; case: j.
 Qed.
 
-Lemma mxball_normE (K: numFieldType) m n (x : 'M[K]_(m,n)) e y : 
-  ball x e y <-> (m == 0%N) || (n == 0%N) || (mx_norm (x-y) < e).
-case: m x y=>[x/= y|]; last case: n=>[m x/= y|n m x y/=].
-1,2: by split=>// _; apply/ball_dim0.
-by rewrite -ball_normE/=.
-Qed.
+Lemma mxball_normE (K: numFieldType) m n (x : 'M[K]_(m,n)) e y :
+  ball x e y <-> mx_norm (x-y) < e.
+Proof. by rewrite -ball_normE. Qed.
 
 Lemma cst_continuous_eq {T U : topologicalType} (f : T -> U) :
   (exists x : U, f = (fun=>x) ) -> continuous f.
 Proof. move=>[x ->] y; apply: cst_continuous. Qed.
 
-Lemma row_mx_norm (T : numDomainType) p m n 
-  (M1 : 'M[T]_(p.+1,m.+1)) (M2 : 'M[T]_(p.+1,n.+1)) :
+Lemma row_mx_norm (T : numDomainType) p m n
+  (M1 : 'M[T]_(p,m)) (M2 : 'M[T]_(p,n)) :
     mx_norm (row_mx M1 M2) = maxr (mx_norm M1) (mx_norm M2).
 Proof.
-rewrite /mx_norm; apply/le_anti/andP; split.
-rewrite (bigmax_eq_arg _ (ord0,ord0))// =>[|i _]; last by rewrite -num_le//=.
-set i := [arg max_(i > (ord0, ord0))`|row_mx M1 M2 i.1 i.2|%:nng]%O : 'I_p.+1 * 'I_(m.+1 + n.+1).
-case: i=>a b/=; rewrite -(splitK b); case: (fintype.split b)=>/= c;
-rewrite ?row_mxEl ?row_mxEr num_le_max; apply/orP; [left|right];
-rewrite -num_abs_le//; apply/bigmax_geP; right;
-by exists (a,c)=>//=; rewrite -num_le/= normr_id.
-rewrite num_ge_max; apply/andP; split;
-rewrite (bigmax_eq_arg _ (ord0,ord0))// =>[|i _].
-2,4: by rewrite -num_le//=. all: rewrite -num_abs_le//.
-set i := [arg max_(i > (ord0, ord0))`|M1 i.1 i.2|%:nng]%O.
-have: `|(`|M1 i.1 i.2|%:nng)%:num|%:nng <= `|row_mx M1 M2 
-  (i.1,lshift n.+1 i.2).1 (i.1,lshift _ i.2).2|%:nng
-  by rewrite/= row_mxEl -num_le/= normr_id.
-by apply/bigmax_sup.
-set i := [arg max_(i > (ord0, ord0))`|M2 i.1 i.2|%:nng]%O.
-have: `|(`|M2 i.1 i.2|%:nng)%:num|%:nng <= `|row_mx M1 M2 
-  (i.1,rshift m.+1 i.2).1 (i.1,rshift _ i.2).2|%:nng
-  by rewrite/= row_mxEr -num_le/= normr_id.
-by apply/bigmax_sup.
+rewrite /mx_norm -num_max.
+congr (_%:num).
+rewrite -!(pair_bigA_idem _ (fun i j => `|_ i j|%:nng))/= ?maxxx//.
+rewrite -big_split_idem/= ?maxxx//; apply: eq_bigr => i _.
+rewrite big_split_ord_idem/= ?maxxx//; last by move=> a; rewrite maxC.
+by congr maxr; apply: eq_bigr => j _; [rewrite row_mxEl|rewrite row_mxEr].
 Qed.
 
 Lemma mx_norm11 (T : numDomainType) (M : 'M[T]_1) :
@@ -283,7 +258,7 @@ move=> x s/= /nbhs_ballP [/=e egt0 Pb]; apply/nbhs_ballP.
 exists e =>//=; move=> y /= Pxy.
 apply (Pb (vec_mx y)); move: Pxy; clear Pb.
 case: m x s y=>[x _ y _|]; last case: n=>[m' x _ y _|n' m' x s y].
-1,2: by apply: ball_dim0; rewrite eqxx.
+1,2: by apply: ball_dim0=>//; rewrite eqxx.
 by rewrite -!ball_normE/= -linearB/= -!mx_normEV mxvec_normV.
 Qed.
 
@@ -293,7 +268,7 @@ move=> x s/= /nbhs_ballP [/=e egt0 Pb];
 apply/nbhs_ballP; exists e =>//=;
 move=> y /= Pxy; apply (Pb (mxvec y)); move: Pxy; clear Pb.
 case: m x s y=>[x _ y _|]; last case: n=>[m' x _ y _|n' m' x s y].
-1,2: by apply: ball_dim0; rewrite ?muln0 ?mul0n eqxx.
+1,2: by apply: ball_dim0=>//; rewrite ?muln0 ?mul0n eqxx.
 by rewrite -!ball_normE/= -{1}(mxvecK x) -{1}(mxvecK y) 
   -linearB/= -!mx_normEV mxvec_normV.
 Qed.
@@ -305,14 +280,14 @@ rewrite !openE; split=>/=.
 move=>P1 y/= [x Px eqxy]; move: (P1 x Px) =>/=; rewrite /interior.
 move/nbhs_ballP=>[/=e egt0 Pb]; apply/nbhs_ballP.
 exists e=>// z/= Pz; exists (vec_mx z); last by rewrite vec_mxK.
-by apply Pb; move: Pz; rewrite !mxball_normE/= muln_eq0 
+by apply Pb; move: Pz; rewrite !mxball_normE/= 
   -(mxvecK x) -linearB/= mxvec_normV eqxy.
 move=>P1 y/= Py. 
 have P3: (exists2 x : 'M_(m, n), A x & mxvec x = mxvec y) by exists y.
 move: (P1 (mxvec y) P3); rewrite /interior.
 move/nbhs_ballP=>[/=e egt0 Pb]; apply/nbhs_ballP.
 exists e=>// z/= Pz; move: Pz (Pb (mxvec z)).
-rewrite !mxball_normE/= muln_eq0 -linearB/= mxvec_norm=>P4 P5.
+rewrite !mxball_normE/= -linearB/= mxvec_norm=>P4 P5.
 by move: (P5 P4)=>[t Pt] /eqP; rewrite (inj_eq (can_inj mxvecK))=>/eqP <-.
 Qed.
 
@@ -355,47 +330,15 @@ Qed.
 End mxvec_continuous.
 
 Lemma normv_snum_subproof (R : numDomainType) (V : lmodType R) (nv : vnorm V) 
-  (x : V) : Signed.spec 0 ?=0 >=0 (nv x).
-Proof. by rewrite /= normv_ge0. Qed.
+  (x : V) : Itv.spec (@Itv.num_sem R) (Itv.Real `[0, +oo[) (nv x).
+Proof. by apply/and3P; split; rewrite //= ?normv_real ?bnd_simp ?normv_ge0. Qed.
 
 Canonical normv_snum (R : numDomainType) (V : lmodType R) (nv : vnorm V) 
-  (x : V) := Signed.mk (normv_snum_subproof nv x).
+  (x : V) := Itv.mk (normv_snum_subproof nv x).
 
-(* non-degenerated, at least 1*1 dim *)
-Section MxNormFieldND.
-Variable (R: numFieldType) (m n : nat).
-Local Notation M := 'M[R]_(m.+1,n.+1).
-Variable (mnorm : vnorm M).
-
-Let mnorm_max := (\big[maxr/0%:nng]_i (mnorm (delta_mx i.1 i.2))%:nng)%:num.
-Let mnorm_elem i := ((mnorm (delta_mx i.1 i.2))%:nng)%:num.
-Let mxnorm_elem (x : M) i j := (`|x i j|%:nng)%:num.
-Let R0 := (0 : R)%:nng%:num.
-
-Lemma mnorm_ubounded_ND : exists2 c : R, 0 < c & forall x, mnorm x <= c * `|x|.
-Proof.
-exists ((m.+1 * n.+1)%:R * mnorm_max); last first.
-move=>x; rewrite {1}(matrix_sum_delta x) pair_big/=.
-apply: (le_trans (normv_sum _ _ _)).
-have <-: \sum_(i: 'I_m.+1 * 'I_n.+1) (mnorm_max * `|x|) = (m.+1 * n.+1)%:R * mnorm_max * `|x|.
-by rewrite sumr_const card_prod !card_ord -mulr_natl mulrA.
-apply: ler_sum=>/= i _; rewrite normvZ mulrC; apply ler_pM.
-by apply normv_ge0. by apply normr_ge0.
-suff: mnorm_elem i <= mnorm_max by [].
-rewrite /mnorm_elem /mnorm_max num_le; by apply: le_bigmax_cond.
-suff: mxnorm_elem x i.1 i.2 <= `|x|. by [].
-rewrite /mxnorm_elem -mx_normEV mx_normE num_le.
-by apply: le_bigmax_cond.
-apply mulr_gt0. by rewrite ltr0n.
-suff: R0 < mnorm_max. by [].
-rewrite /mnorm_max /R0 num_lt. apply/bigmax_gtP. right.
-exists (ord0, ord0)=>//=.
-rewrite -num_lt/= lt_def normv_ge0 andbT.
-have: (delta_mx ord0 ord0 != (0 : M)).
-apply/negP=>/eqP/matrixP/(_ ord0 ord0). rewrite !mxE !eqxx/=.
-move/eqP. apply/negP. by apply oner_neq0.
-apply contraNN. by move/eqP/normv0_eq0=>->.
-Qed.
+Section MxNormFieldTopology.
+Variable (R : numFieldType) (m n : nat).
+Local Notation M := 'M[R]_(m,n).
 
 Lemma open_mxnorm_gt (y : R) : open [set x : M | `|x| > y].
 Proof.
@@ -442,6 +385,44 @@ by rewrite le_eqVlt P1 orbF=>/eqP <-.
 rewrite (_ : mkset _ = set0); first by apply: closed0.
 rewrite predeqE => x /=; split=>[P1|//].
 by move: E; rewrite -P1 ger0_real.
+Qed.
+
+End MxNormFieldTopology.
+
+(* non-degenerated, at least 1*1 dim *)
+Section MxNormFieldND.
+Variable (R: numFieldType) (m n : nat).
+Local Notation M := 'M[R]_(m.+1,n.+1).
+Variable (mnorm : vnorm M).
+
+Let mnorm_max := (\big[maxr/0%:nng]_i (mnorm (delta_mx i.1 i.2))%:nng)%:num.
+Let mnorm_elem i := ((mnorm (delta_mx i.1 i.2))%:nng)%:num.
+Let mxnorm_elem (x : M) i j := (`|x i j|%:nng)%:num.
+Let R0 := (0 : R)%:nng%:num.
+
+Lemma mnorm_ubounded_ND : exists2 c : R, 0 < c & forall x, mnorm x <= c * `|x|.
+Proof.
+exists ((m.+1 * n.+1)%:R * mnorm_max); last first.
+move=>x; rewrite {1}(matrix_sum_delta x) pair_big/=.
+apply: (le_trans (normv_sum _ _ _)).
+have <-: \sum_(i: 'I_m.+1 * 'I_n.+1) (mnorm_max * `|x|) = (m.+1 * n.+1)%:R * mnorm_max * `|x|.
+by rewrite sumr_const card_prod !card_ord -mulrA mulr_natl.
+apply: ler_sum=>/= i _; rewrite normvZ mulrC; apply ler_pM.
+by apply normv_ge0. by apply normr_ge0.
+suff: mnorm_elem i <= mnorm_max by [].
+rewrite /mnorm_elem /mnorm_max num_le; by apply: le_bigmax_cond.
+suff: mxnorm_elem x i.1 i.2 <= `|x|. by [].
+rewrite /mxnorm_elem -mx_normEV mx_normE num_le.
+by apply: le_bigmax_cond.
+apply mulr_gt0. by rewrite ltr0n.
+suff: R0 < mnorm_max. by [].
+rewrite /mnorm_max /R0 num_lt. apply/bigmax_gtP. right.
+exists (ord0, ord0)=>//=.
+rewrite -num_lt/= lt_def normv_ge0 andbT.
+have: (delta_mx ord0 ord0 != (0 : M)).
+apply/negP=>/eqP/matrixP/(_ ord0 ord0). rewrite !mxE !eqxx/=.
+move/eqP. apply/negP. by apply oner_neq0.
+apply contraNN. by move/eqP/normv0_eq0=>->.
 Qed.
 
 Lemma continuous_mnorm_ND : continuous mnorm.
@@ -494,9 +475,7 @@ Lemma open_mnorm_gt (y : R) : open [set x : M | mnorm x > y].
 Proof.
 move=> x /=; rewrite -subr_gt0 => xDy_gt0.
 apply/nbhs_ballP. exists ((mnorm x - y)/cu)=>/=[]; first by rewrite divr_gt0.
-move=>z/mxball_normE/orP[/orP[]/=P|].
-1,2: by move: xDy_gt0; rewrite !mx_dim0C ?P// ?orbT// subr_gt0.
-move=>P/=; move: (le_lt_trans (cuPV _) P).
+move=>z/mxball_normE P; move: (le_lt_trans (cuPV _) P).
 rewrite ltr_pM2r ?invr_gt0// ltrBrDl addrC -ltrBrDl.
 by move=>P1; move: (lt_le_trans P1 (levB_dist _ _)); rewrite subKr.
 Qed.
@@ -505,9 +484,7 @@ Lemma open_mnorm_lt (y : R) : open [set x : M | mnorm x < y].
 Proof.
 move=> x /=; rewrite -subr_gt0 => xDy_gt0.
 apply/nbhs_ballP. exists ((y - mnorm x)/cu)=>/=[]; first by rewrite divr_gt0.
-move=>z/mxball_normE/orP[/orP[]/=P|].
-1,2: by move: xDy_gt0; rewrite !mx_dim0C ?P// ?orbT// subr_gt0.
-move=>P/=; move: (le_lt_trans (cuPV _) P).
+move=>z/mxball_normE P; move: (le_lt_trans (cuPV _) P).
 rewrite ltr_pM2r ?invr_gt0// ltrBrDl.
 by move=>P1; move: (le_lt_trans (lev_normB _ _) P1); rewrite subKr.
 Qed.
@@ -604,7 +581,7 @@ End ExtNumExports.
 HB.export ExtNumExports.
 
 Module ExtNumTopology.
-Import numFieldNormedType.Exports Num.Def Num.Theory.
+Import numFieldNormedType.Exports.
 
 Section ExtNumInternal.
 Context {R: realType} {C : extNumType R}.
@@ -726,10 +703,10 @@ Lemma ethausdorff : hausdorff_space C. Proof. apply: norm_hausdorff. Qed.
 Lemma etclosed_real : closed [set x : C | x \is Num.real].
 Proof.
 rewrite closure_id closureEcvg predeqE=>x/=; split=>[xr|[G PG[] Gx] P].
-  exists (at_point x); first by exact: at_point_filter.
-  split; last by move=>a/=/(_ _ xr); rewrite/at_point.
-  rewrite/cvg_to/==>t/=; rewrite {2}/nbhs/at_point/=.
-  by move=>[e]/= egt0; rewrite/= ball_normE=>/(_ x)P; apply/P/ballxx.
+  exists (principal_filter x); first exact: principal_filter_proper.
+  split.
+    by move=> A /nbhs_singleton Ax; apply/principal_filterP.
+  by move=> A hA; apply/principal_filterP; exact: hA x xr.
 have P1: c2r @ G --> c2r x 
   by apply: continuous_cvg=>//; apply: c2r_continuous.
 suff P2: G `<=` r2c @ (c2r @ G).
@@ -771,7 +748,7 @@ Variables (R: realType) (C : extNumType R).
 Variables (m n: nat).
 
 HB.instance Definition _ := CompleteNormedModule.Class
-  (NormedModule.on 'M[C]_(m.+1, n.+1)) (Complete.on 'M[C]_(m.+1, n.+1)).
+  (NormedModule.on 'M[C]_(m, n)) (Complete.on 'M[C]_(m, n)).
 
 Definition extNumMx_cauchy_seq  m n (u: nat -> 'M[C]_(m,n)) := 
   forall e : C, 0 < e -> exists N : nat, 
@@ -1348,11 +1325,7 @@ Local Notation M := 'M[C]_(m,n).
 Implicit Type (f g: nat -> M) (r: nat) (a b : M) (s : nat -> C) (k: C).
 
 Lemma mxhausdorff p q : hausdorff_space 'M[C]_(p,q).
-Proof.
-case: p=>[|p]; last first. case: q=>[|q]; last by apply: norm_hausdorff.
-all: rewrite ball_hausdorff=>/=a b /negP Pab; exfalso; apply Pab; apply/eqP;
-apply/matrixP=>i j. by destruct j. by destruct i.
-Qed.
+Proof. exact: norm_hausdorff. Qed.
 
 Lemma mxcvgn_limnE f a : f @ \oo --> a <-> limn f = a /\ cvgn f.
 Proof. 
@@ -1367,10 +1340,7 @@ Lemma is_mxcvgn_cst a : cvgn (fun n:nat=>a). Proof. exact: is_cvg_cst. Qed.
 Lemma mxlimn_cst a : limn (fun n:nat=>a) = a. Proof. apply: lim_cst. apply mxhausdorff. Qed.
 
 Lemma mxcvgnN f a : f @ \oo --> a -> (- f) @ \oo --> - a.
-Proof.
-case: m f a=>[f a _|m' f a]; [apply mxcvgn_dim0n|].
-case: n f a=>[f a _|n' f a]; [apply mxcvgn_dimn0|exact: cvgN].
-Qed.
+Proof. exact: cvgN. Qed.
 
 Lemma is_mxcvgnN f : cvgn f -> cvgn (- f).
 Proof. by move=> /mxcvgnN /cvgP. Qed.
@@ -1379,19 +1349,13 @@ Lemma is_mxcvgnNE f : cvgn (- f) = cvgn f.
 Proof. by rewrite propeqE; split=> /mxcvgnN; rewrite ?opprK => /cvgP. Qed.
 
 Lemma mxcvgnMn f r a : f @ \oo --> a -> ((@GRing.natmul _)^~r \o f) @ \oo --> a *+ r.
-Proof.
-case: m f a=>[f a _|m' f a]; [apply mxcvgn_dim0n|].
-case: n f a=>[f a _|n' f a]; [apply mxcvgn_dimn0|exact: cvgMn].
-Qed.
+Proof. exact: cvgMn. Qed.
 
 Lemma is_mxcvgnMn f r : cvgn f -> cvgn ((@GRing.natmul _)^~r \o f).
 Proof. by move=> /(@mxcvgnMn _ r) /cvgP. Qed.
 
 Lemma mxcvgnD f g a b : f @ \oo --> a -> g @ \oo --> b -> (f + g) @ \oo --> a + b.
-Proof.
-case: m f g a b=>[f g a b _ _|m' f g a b]; [apply mxcvgn_dim0n|].
-case: n f g a b=>[f g a b _ _|n' f g a b]; [apply mxcvgn_dimn0|exact: cvgD].
-Qed.
+Proof. exact: cvgD. Qed.
 
 Lemma is_mxcvgnD f g : cvgn f -> cvgn g -> cvgn (f + g).
 Proof. by have := cvgP _ (mxcvgnD _ _); apply. Qed.
@@ -1413,10 +1377,7 @@ Proof. by rewrite addrC; apply: is_mxcvgnDlE. Qed.
 
 Lemma mxcvgnZ s f k a : s @ \oo --> k -> f @ \oo --> a
   -> (fun x => s x *: f x) @ \oo --> k *: a.
-Proof.
-case: m f a=>[f a _ _|m' f a]; [apply mxcvgn_dim0n|].
-case: n f a=>[f a _ _|n' f a]; [apply mxcvgn_dimn0|exact: cvgZ].
-Qed.
+Proof. exact: cvgZ. Qed.
 
 Lemma is_mxcvgnZ s f : cvgn s -> cvgn f -> cvgn (fun x => s x *: f x).
 Proof. by have := cvgP _ (mxcvgnZ _ _); apply. Qed.
@@ -1457,14 +1418,13 @@ Proof. by move=> ?; apply: cvg_lim; [apply mxhausdorff|apply: mxcvgnZl]. Qed.
 Lemma mxlimnZr k f : cvgn f -> limn (k *: f) = k *: limn f.
 Proof. by move=> ?; apply: cvg_lim; [apply mxhausdorff|apply: mxcvgnZr]. Qed.
 
-(* since only nontrivial matrix are canonical to normZmodType *)
-Lemma mxcvgn_norm (h : nat->'M[C]_(m.+1,n.+1)) (x : 'M[C]_(m.+1,n.+1)) : 
+Lemma mxcvgn_norm (h : nat->'M[C]_(m,n)) (x : 'M[C]_(m,n)) : 
   h @ \oo --> x -> (Num.norm \o h) @ \oo --> `|x|.
 Proof. exact: cvg_norm. Qed.
-Lemma is_mxcvgn_norm (h : nat->'M[C]_(m.+1,n.+1)) : 
+Lemma is_mxcvgn_norm (h : nat->'M[C]_(m,n)) : 
   cvgn h -> cvgn (Num.norm \o h).
 Proof. exact: is_cvg_norm. Qed.
-Lemma mxlimn_norm (h : nat->'M[C]_(m.+1,n.+1)) : 
+Lemma mxlimn_norm (h : nat->'M[C]_(m,n)) : 
   cvgn h -> limn (Num.norm \o h) = `|limn h|.
 Proof. exact: lim_norm. Qed.
 
@@ -1520,60 +1480,30 @@ apply/nbhs_ballP. have P2: 0 < `|a i j|.
 rewrite lt_def normr_ge0 andbT.
 by move: Pij; apply contraNN=>/eqP/Num.Theory.normr0P.
 exists (e * `|a i j|) =>//=. apply Num.Theory.mulr_gt0=>//.
-move=> y /= Pxy. apply (Pb (t y)). move: Pxy.
-rewrite /ball/= /mx_ball=>/(_ i j). rewrite /ball/=.
+move=> y /= [_ Pxy]. apply (Pb (t y)).
+move: (Pxy i j); rewrite /ball/=.
 rewrite /t -mulrBl Num.Theory.normrM Num.Theory.normrV ?GRing.unitfE//.
 rewrite Num.Theory.ltr_pdivrMr// =>P3.
 Qed.
 
-(* Lemma mxcvgn_limnP (p q:nat) (f: nat -> 'M_(p.+1, q.+1)) (a: 'M_(p.+1, q.+1)) :
-f @ \oo --> a <-> forall e, 0 < e -> exists N, forall n,  (N <= n)%N -> `|f n - a| < e.
-Proof. move: f a. apply (@cvgn_limnP R 'M_(p.+1, q.+1)).
-exact: cvgn_limnP. *)
-
 Lemma mxcvgn_limnP p q (h: nat -> 'M[C]_(p,q)) (x : 'M[C]_(p,q)) :
   h @ \oo --> x <-> forall e, 0 < e -> exists N, forall n,  (N <= n)%N -> mx_norm (h n - x) < e.
-Proof.
-case: p h x=>[h x|p]; last case: q=>[h x|q h x].
-1,2: split=>_; [move=>e Pe; exists 0%N=>r _; rewrite !mx_dim0 mx_norm0//|].
-apply mxcvgn_dim0n. apply mxcvgn_dimn0. rewrite mx_normEV.
-exact: cvgn_limnP.
-Qed.
+Proof. rewrite mx_normEV; exact: cvgn_limnP. Qed.
 
 Lemma mxcvgn_subseqP p q (h: nat -> 'M[C]_(p,q)) (x : 'M[C]_(p,q)) : 
   h @ \oo --> x <-> (forall (h': nat -> nat), (forall n, (h' n.+1 > h' n)%N) -> (h \o h') @ \oo --> x).
-Proof.
-case: p h x=>[h x|p]; last case: q=>[h x|q h x].
-1,2: split=>_; [move=>??|]; rewrite !mx_dim0; apply: cvg_cst.
-exact: cvgn_subseqP.
-Qed.
+Proof. exact: cvgn_subseqP. Qed.
 
 Lemma mxcvgn_subseqPN p q (h: nat -> 'M[C]_(p,q)) (x : 'M[C]_(p,q)) :
   ~ (h @ \oo --> x) <-> exists e (h': nat -> nat), 
     (forall n, (h' n.+1 > h' n)%N) /\ 0 < e /\ (forall n, mx_norm ((h \o h') n - x) >= e).
-Proof.
-case: p h x=>[h x|p]; last case: q=>[h x|q h x].
-1,2: rewrite not_existsP; rewrite iff_not2; split=>_;[|rewrite !mx_dim0; apply: cvg_cst].
-1,2: move=>c; rewrite -forallNP=> h'; rewrite !not_andP; right.
-1,2: case E: (0 < c); [right|left=>//]; rewrite -existsNP; exists 0%N; rewrite !mx_dim0 mx_norm0.
-1,2: by apply/negP; rewrite -Num.Theory.real_ltNge// ?Num.Theory.real0// Num.Theory.gtr0_real.
-rewrite mx_normEV.
-exact: cvgn_subseqPN.
-Qed.
+Proof. rewrite mx_normEV; exact: cvgn_subseqPN. Qed.
 
 Lemma mxnatmul_continuous p : continuous (fun x : M => x *+ p).
-Proof.
-case: m=>/=[x|m']; last case: n=>/=[x|n' x].
-1,2: rewrite !mx_dim0; apply: cst_continuous.
-exact: natmul_continuous.
-Qed.
+Proof. exact: natmul_continuous. Qed.
 
 Lemma mxscale_continuous : continuous (fun z : C * M => z.1 *: z.2).
-Proof.
-case: m=>/=[x|m']; last case: n=>/=[x|n' x].
-1,2: rewrite !mx_dim0; apply: cst_continuous.
-exact: scale_continuous.
-Qed.
+Proof. exact: scale_continuous. Qed.
 
 Global Arguments mxscale_continuous _ _ : clear implicits.
 
@@ -1587,20 +1517,11 @@ Proof.
 by move=> k; apply: (cvg_comp2 cvg_id (cvg_cst _) (mxscale_continuous (_, _))).
 Qed.
 
-(* TODO: generalize to pseudometricnormedzmod *)
 Lemma mxopp_continuous : continuous (fun x : M => -x).
-Proof.
-case: m=>/=[x|m']; last case: n=>/=[x|n' x].
-1,2: rewrite !mx_dim0; apply: cst_continuous.
-exact: opp_continuous.
-Qed.
+Proof. exact: opp_continuous. Qed.
 
 Lemma mxadd_continuous : continuous (fun z : M * M => z.1 + z.2).
-Proof.
-case: m=>/=[x|m']; last case: n=>/=[x|n' x].
-1,2: rewrite !mx_dim0; apply: cst_continuous.
-exact: add_continuous.
-Qed.
+Proof. exact: add_continuous. Qed.
 
 Global Arguments mxadd_continuous _ _ : clear implicits.
 
@@ -1614,7 +1535,6 @@ Proof.
 by move=> x; apply: (cvg_comp2 cvg_id (cvg_cst _) (mxadd_continuous (_, _))).
 Qed.
 
-(* Variable (f : nat -> 'M[R[i]]_(m,n)) (a : 'M[R[i]]_(m,n)). *)
 Definition mxcauchy_seq f := 
   forall e, 0 < e -> exists N, forall i j, 
   (N <= i)%N -> (N <= j)%N -> mx_norm (f i - f j) < e.
@@ -1624,19 +1544,15 @@ Definition mxcvgn_seq f a :=
     forall i, (N <= i)%N -> mx_norm (a - f i) < e.
 
 Lemma mxcauchy_seqP f : mxcauchy_seq f <-> cvgn f.
-Proof.
-rewrite /mxcauchy_seq; case: m f=>[f|]; last case: n=>[m' f|m' n' f].
-1,2: split=>_. apply/is_mxcvgn_dim0n. 2: apply/is_mxcvgn_dimn0.
-1,2: by move=>e egt0; exists 0%N=>i j _ _; rewrite !mx_dim0 mx_norm0.
-exact: (@cauchy_seqP _ 'M[C]_(n'.+1,m'.+1)).
-Qed.
+Proof. rewrite /mxcauchy_seq mx_normEV; exact: cauchy_seqP. Qed.
 
 Lemma mxcvgn_seqP f a : mxcvgn_seq f a <-> f @ \oo --> a.
 Proof.
-rewrite /mxcvgn_seq; case: m f a=>[f a|]; last case: n=>[m' f a|m' n' f a].
-1,2: split=>[_ |_ e egt0]; last exists 0%N=>i _. 
-1,2,3,4: rewrite !mx_dim0 ?mx_norm0//. apply/mxcvgn_dim0n. apply/mxcvgn_dimn0.
-exact: (@cvgn_seqP _ 'M[C]_(n'.+1,m'.+1)).
+rewrite /mxcvgn_seq; split=>[P1|/cvgr_dist_lt +e egt0].
+  rewrite cvgrPdist_le=>/= e egt0; rewrite/prop_near1 nbhs_filterE/=.
+  by move: (P1 _ egt0)=>[N PN]; exists N=>//= i/=/PN/ltW.
+move=>/(_ e egt0); rewrite/prop_near1 nbhs_filterE=>[[N _ PN]].
+by exists N=>k Pk; move: (PN k)=>/=/(_ Pk).
 Qed.
 
 End MxExtNumCvg.
@@ -1681,7 +1597,7 @@ Proof. by move=>P1; have := cvgP _ (mxcvgn_lfun P1 _); apply. Qed.
 Lemma mxlimn_lfun m n p q (f : 'M[C]_(m,n) -> 'M[C]_(p,q))
   (u : nat -> 'M[C]_(m,n)) : 
   linear f -> cvgn u -> limn (f \o u) = f (limn u).
-Proof. move=>P1 ?; apply: cvg_lim => //. apply mxhausdorff. by apply: mxcvgn_lfun. Qed.
+Proof. move=>P1 ?; apply: cvg_lim; first exact: mxhausdorff. by apply: mxcvgn_lfun. Qed.
 
 Lemma mxclosed_comp m n p q (f : 'M[C]_(m,n) -> 'M[C]_(p,q))
   (A : set 'M[C]_(p,q)) :
@@ -1742,15 +1658,16 @@ Proof. by move=>lf; apply open_comp=>x _; apply (mxscalar_continuous lf). Qed.
 
 End MxLinearContinuous.
 
-Section MxNormExtNumND.
-Variable (R: realType) (C: extNumType R) (m n : nat).
-Local Notation M := 'M[C]_(m.+1,n.+1).
-Variable (mnorm : vnorm M).
+Section MxNormExtNumCompact.
+Variable (R : realType) (C : extNumType R) (m n : nat).
+Local Notation M := 'M[C]_(m,n).
 
 Lemma compact_mxnorm_le (c : C) : compact [set x : M | `|x| <= c].
 Proof.
-pose A (i : 'I_(m.+1 * n.+1)) := [set x : C | `|x| <= c].
-rewrite (_ : mkset _ = (@vec_mx C m.+1 n.+1) @` [set x : 'rV__ | forall i, A i (x ord0 i)]).
+case: m=>[|m']; last case: n=>[|n'].
+1,2: by apply: mx_set_compact_trivial; rewrite eqxx.
+pose A (i : 'I_(m'.+1 * n'.+1)) := [set x : C | `|x| <= c].
+rewrite (_ : mkset _ = (@vec_mx C m'.+1 n'.+1) @` [set x : 'rV__ | forall i, A i (x ord0 i)]).
 apply: continuous_compact.
 apply: continuous_subspaceT=>x ?; apply: vec_mx_continuous.
 apply: rV_compact=>i. apply: extNum_bounded_compact.
@@ -1770,17 +1687,26 @@ by move=>t; rewrite/==>->.
 exact: compact_mxnorm_le.
 Qed.
 
+Variable (mnorm : vnorm M).
+
 Lemma compact_mxnorm_eq1_vint : compact (mnorm @` [set x : M | `|x| = 1%:R]).
 Proof.
 apply continuous_compact; last by apply compact_mxnorm_eq1.
-apply/continuous_subspaceT=>x ?; apply continuous_mnorm_ND.
+apply/continuous_subspaceT=>x ?; apply continuous_mnorm.
 Qed.
+
+End MxNormExtNumCompact.
+
+Section MxNormExtNumND.
+Variable (R: realType) (C: extNumType R) (m n : nat).
+Local Notation M := 'M[C]_(m.+1,n.+1).
+Variable (mnorm : vnorm M).
 
 Lemma mnorm_lbounded_ND : exists2 c : C, 0 < c & forall x,  c * `|x| <= mnorm x.
 Proof.
 have sr : [set mnorm x | x in [set x | `|x| = 1%:R]] `<=` [set` Num.real].
 by move=>x/=[y _]<-; rewrite normv_real.
-move: (extNum_compact_min sr compact_mxnorm_eq1_vint (mxnorm_sphere_neq0_vint mnorm))
+move: (extNum_compact_min sr (compact_mxnorm_eq1_vint (mnorm := mnorm)) (mxnorm_sphere_neq0_vint mnorm))
   =>[c [v /= Pv1 Pv2] Py].
 have Pc: 0 < c by rewrite -Pv2 normv_gt0 -normr_gt0 Pv1 ltr01.
 exists c=>// x; case E: (x == 0).
@@ -1823,8 +1749,7 @@ Proof.
 suff P: compact [set x : M | mx_norm x <= y / cl].
 apply: (subclosed_compact _ P _). apply: closed_mnorm_le.
 by move=>z/= P1; move: (le_trans (clP _) P1); rewrite -ler_pdivlMl//= mulrC.
-case: m mnorm=>[mnorm'|m']; last case: n=>[mnorm'|n' mnorm']; last exact: compact_mxnorm_le.
-1,2: by apply: mx_set_compact_trivial; rewrite eqxx.
+exact: compact_mxnorm_le.
 Qed.
 
 Lemma compact_mnorm_sphere (y : C) : compact [set x : M | mnorm x = y].
@@ -1840,9 +1765,7 @@ Lemma Bolzano_Weierstrass (f : nat -> 'M[C]_(m,n)) (M : C) :
   (forall n, mx_norm (f n) <= M) -> exists (h: nat -> nat), 
     (forall n, (h n.+1 > h n)%N) /\ cvgn (f \o h).
 Proof.
-case: m f. move=>f _; exists id; split=>//. exact: is_mxcvgn_dim0n.
-case: n. move=>n' f _; exists id; split=>//; exact: is_mxcvgn_dimn0.
-move=>n' m' f P1; move: (@compact_mxnorm_le _ C m' n' M)=>P2.
+move=>P1; move: (@compact_mxnorm_le _ C m n M)=>P2.
 apply: (@cluster_subsvg _ _ _ f _ P2 _)=>[x|i//=].
 by move=>/extNum_ltr_add_invr[k Pk]; exists k; move: Pk; rewrite add0r.
 by rewrite /normr/=.
@@ -1913,7 +1836,7 @@ Module MxCPorder.
 
 Section Definitions.
 Variables (R: realType) (C : extNumType R) (m n : nat).
-Variable (disp: unit) (B : Order.POrder.axioms_ disp 'M[C]_(m,n)).
+Variable (disp: Order.disp_t) (B : Order.POrder.axioms_ disp 'M[C]_(m,n)).
 Local Notation M := 'M[C]_(m,n).
 Local Notation "x '⊑' y" := (@Order.le disp (@Order.POrder.Pack disp M B) x y) 
   (at level 70, y at next level).
@@ -1937,10 +1860,10 @@ End Exports.
 Module Theory.
 
 Section Property.
-Import Num.Def Num.Theory.
+
 Variable (R: realType) (C: extNumType R) (m n : nat).
 Local Notation M := 'M[C]_(m,n).
-Variable (disp: unit) (B : Order.POrder.axioms_ disp 'M[C]_(m,n)).
+Variable (disp: Order.disp_t) (B : Order.POrder.axioms_ disp 'M[C]_(m,n)).
 Variable (mxorder : mxcporder B disp).
 
 Local Notation "x '⊏' y" := (@Order.lt disp (@Order.POrder.Pack disp M B) x y) (at level 70, y at next level).
@@ -2246,458 +2169,31 @@ End ExtNumTopology.
 
 Import ExtNumTopology.
 
-(* FinNormedModType *)
-#[short(type="finNormedModType")]
-HB.structure Definition FinNormedModule (C : numDomainType) :=
-  { T of NormedModule C T & Lmodule_hasFinDim C T }.
-
-Module FinNormedModuleExports.
-#[deprecated(since="mathcomp 2.0.0", note="Use FinNormedModule.clone instead.")]
-Notation "[ 'finNormedModType' C 'of' T 'for' cT ]" := (FinNormedModule.clone C T%type cT)
-  (at level 0, format "[ 'finNormedModType'  C  'of'  T  'for'  cT ]") : form_scope.
-#[deprecated(since="mathcomp 2.0.0", note="Use FinNormedModule.clone instead.")]
-Notation "[ 'finNormedModType' C 'of' T ]" := (FinNormedModule.clone C T%type _)
-  (at level 0, format "[ 'finNormedModType'  C  'of'  T ]") : form_scope.
-End FinNormedModuleExports.
-HB.export FinNormedModuleExports.
-
-HB.mixin Record FinNormedModule_isVOrderFinNormedModule (R : numFieldType) V of
-  FinNormedModule R V & VOrder R V := {
-    closed_gev0 : closed [set x : V | (Order.le 0 x)] ;
+HB.mixin Record NormedVector_isVOrderNormedVector (R : numFieldType) V of
+  NormedVector R V & VOrder R V := {
+    closed_gev0_axiom : closed [set x : V | (Order.le 0 x)] ;
   }.
 
-Module VOrderFinNormedModule.
+(* Extend Analysis's NormedVector with a closed vector order over the same
+   scalar field. HB derives the hierarchy projections. *)
+#[short(type="vorderNormedVectType")]
+HB.structure Definition VOrderNormedVector (R : numFieldType) :=
+  { T of NormedVector R T & VOrder R T &
+         NormedVector_isVOrderNormedVector R T }.
 
-Section ClassDef.
+Module VOrderNormedVectorExports.
+#[deprecated(since="mathcomp 2.0.0", note="Use VOrderNormedVector.clone instead.")]
+Notation "[ 'vorderNormedVectType' C 'of' T 'for' cT ]" := (VOrderNormedVector.clone C T%type cT)
+  (at level 0, format "[ 'vorderNormedVectType'  C  'of'  T  'for'  cT ]") : form_scope.
+#[deprecated(since="mathcomp 2.0.0", note="Use VOrderNormedVector.clone instead.")]
+Notation "[ 'vorderNormedVectType' C 'of' T ]" := (VOrderNormedVector.clone C T%type _)
+  (at level 0, format "[ 'vorderNormedVectType'  C  'of'  T ]") : form_scope.
+End VOrderNormedVectorExports.
+HB.export VOrderNormedVectorExports.
 
-Record axioms_ (R : numFieldType) (T : Type) : Type := Class {
-  classical_sets_isPointed_mixin : isPointed.axioms_ T;
-  topology_selfFiltered_mixin : selfFiltered.axioms_ T;
-  topology_isFiltered_mixin : isFiltered.axioms_ T T;
-  GRing_isNmodule_mixin : GRing.isNmodule.axioms_ T;
-  choice_hasChoice_mixin : hasChoice.axioms_ T;
-  eqtype_hasDecEq_mixin : Equality.mixin_of T;
-  topology_Nbhs_isUniform_mixin_mixin : 
-    Nbhs_isUniform_mixin.axioms_ T classical_sets_isPointed_mixin
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin
-      topology_selfFiltered_mixin topology_isFiltered_mixin;
-  topology_Nbhs_isTopological_mixin : 
-    Nbhs_isTopological.axioms_ T classical_sets_isPointed_mixin
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin
-      topology_selfFiltered_mixin topology_isFiltered_mixin;
-  topology_Uniform_isPseudoMetric_mixin : 
-    Uniform_isPseudoMetric.axioms_ R T classical_sets_isPointed_mixin
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin 
-      topology_selfFiltered_mixin topology_isFiltered_mixin
-      topology_Nbhs_isUniform_mixin_mixin topology_Nbhs_isTopological_mixin;
-  GRing_Nmodule_isZmodule_mixin : 
-    GRing.Nmodule_isZmodule.axioms_ T GRing_isNmodule_mixin
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin;
-  Num_Zmodule_isNormed_mixin : 
-    Num.Zmodule_isNormed.axioms_ R T GRing_isNmodule_mixin
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin GRing_Nmodule_isZmodule_mixin;
-  normedtype_NormedZmod_PseudoMetric_eq_mixin : 
-    NormedZmod_PseudoMetric_eq.axioms_ R T GRing_isNmodule_mixin
-      classical_sets_isPointed_mixin choice_hasChoice_mixin
-      eqtype_hasDecEq_mixin GRing_Nmodule_isZmodule_mixin
-      Num_Zmodule_isNormed_mixin topology_selfFiltered_mixin
-      topology_isFiltered_mixin topology_Nbhs_isUniform_mixin_mixin
-      topology_Nbhs_isTopological_mixin topology_Uniform_isPseudoMetric_mixin;
-  GRing_Zmodule_isLmodule_mixin : 
-    GRing.Zmodule_isLmodule.axioms_ R T GRing_isNmodule_mixin
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin GRing_Nmodule_isZmodule_mixin;
-  normedtype_PseudoMetricNormedZmod_Lmodule_isNormedModule_mixin : 
-    PseudoMetricNormedZmod_Lmodule_isNormedModule.axioms_ R T
-      classical_sets_isPointed_mixin topology_selfFiltered_mixin
-      topology_isFiltered_mixin GRing_isNmodule_mixin choice_hasChoice_mixin
-      eqtype_hasDecEq_mixin topology_Nbhs_isTopological_mixin
-      topology_Nbhs_isUniform_mixin_mixin
-      topology_Uniform_isPseudoMetric_mixin GRing_Nmodule_isZmodule_mixin
-      Num_Zmodule_isNormed_mixin normedtype_NormedZmod_PseudoMetric_eq_mixin
-      GRing_Zmodule_isLmodule_mixin;
-  vector_Lmodule_hasFinDim_mixin : 
-    Vector.mixin_of R T GRing_isNmodule_mixin 
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin 
-      GRing_Nmodule_isZmodule_mixin GRing_Zmodule_isLmodule_mixin;
-  Order_isPOrder_mixin : Order.isPOrder.axioms_ ring_display T
-                           eqtype_hasDecEq_mixin;
-  mxpred_POrderedLmodule_isVOrder_mixin : 
-    POrderedLmodule_isVOrder.axioms_ R T GRing_isNmodule_mixin
-      choice_hasChoice_mixin eqtype_hasDecEq_mixin
-      GRing_Nmodule_isZmodule_mixin GRing_Zmodule_isLmodule_mixin
-      Order_isPOrder_mixin;
-  extnum_FinNormedModule_isVOrderFinNormedModule_mixin : 
-    FinNormedModule_isVOrderFinNormedModule.axioms_ R T
-      classical_sets_isPointed_mixin topology_selfFiltered_mixin 
-      topology_isFiltered_mixin GRing_isNmodule_mixin choice_hasChoice_mixin
-      eqtype_hasDecEq_mixin topology_Nbhs_isTopological_mixin 
-      topology_Nbhs_isUniform_mixin_mixin topology_Uniform_isPseudoMetric_mixin
-      GRing_Nmodule_isZmodule_mixin Num_Zmodule_isNormed_mixin
-      normedtype_NormedZmod_PseudoMetric_eq_mixin GRing_Zmodule_isLmodule_mixin
-      normedtype_PseudoMetricNormedZmod_Lmodule_isNormedModule_mixin
-      vector_Lmodule_hasFinDim_mixin 
-      Order_isPOrder_mixin mxpred_POrderedLmodule_isVOrder_mixin;
-}.
-
-Record type (R : numFieldType) : Type := Pack
-  { sort : Type;  class : axioms_ R sort }.
-#[reversible] Coercion sort : type >-> Sortclass.
-
-Definition phant_on_ (R : numFieldType) (C : type R) (_ : phant C) := class C.
-Definition phant_clone (R : numFieldType) (C : Type) (cT : type R) (c : axioms_ R C) :=
-  fun _ : structures.unify Type Type C cT nomsg =>
-  fun _ : structures.unify (type R) (type R) cT
-          (@Pack R C c) nomsg => (@Pack R C c).
-
-End ClassDef.
-
-Notation copy A B := (phant_on_ (Phant B) : axioms_ _ A).
-Notation on A := (phant_on_ (Phant _) : axioms_ _ A).
-Notation clone A T B := (@phant_clone A T B _ id_phant id_phant).
-
-End VOrderFinNormedModule.
-
-(* short name *)
-Notation vorderFinNormedModType := VOrderFinNormedModule.type.
-#[reversible] Coercion VOrderFinNormedModule.sort : vorderFinNormedModType >-> Sortclass.
-
-(* type.axioms_ >-> type.axioms_ reversible Coercion *)
-Definition extnum_VOrderFinNormedModule_class__to__eqtype_Equality_class 
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) :=
-  Equality.Class (VOrderFinNormedModule.eqtype_hasDecEq_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__eqtype_Equality_class : 
-  VOrderFinNormedModule.axioms_ >-> Equality.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__choice_Choice_class 
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Choice.Class (VOrderFinNormedModule.choice_hasChoice_mixin c) 
-    (VOrderFinNormedModule.eqtype_hasDecEq_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__choice_Choice_class: 
-  VOrderFinNormedModule.axioms_ >-> Choice.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__GRing_Nmodule_class 
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  GRing.Nmodule.Class (VOrderFinNormedModule.GRing_isNmodule_mixin c) 
-    (VOrderFinNormedModule.choice_hasChoice_mixin c)
-    (VOrderFinNormedModule.eqtype_hasDecEq_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__GRing_Nmodule_class: 
-  VOrderFinNormedModule.axioms_ >-> GRing.Nmodule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__GRing_Zmodule_class 
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  GRing.Zmodule.Class (VOrderFinNormedModule.GRing_Nmodule_isZmodule_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__GRing_Zmodule_class: 
-  VOrderFinNormedModule.axioms_ >-> GRing.Zmodule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__Num_NormedZmodule_class 
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Num.NormedZmodule.Class (VOrderFinNormedModule.Num_Zmodule_isNormed_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__Num_NormedZmodule_class: 
-  VOrderFinNormedModule.axioms_ >-> Num.NormedZmodule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__Order_POrder_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Order.POrder.Class (VOrderFinNormedModule.choice_hasChoice_mixin c)
-  (VOrderFinNormedModule.Order_isPOrder_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__Order_POrder_class : 
-  VOrderFinNormedModule.axioms_ >-> Order.POrder.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__Num_POrderedZmodule_class 
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Num.POrderedZmodule.Class (VOrderFinNormedModule.GRing_Nmodule_isZmodule_mixin c) 
-  (VOrderFinNormedModule.Order_isPOrder_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__Num_POrderedZmodule_class : 
-  VOrderFinNormedModule.axioms_ >-> Num.POrderedZmodule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__classical_sets_Pointed_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  classical_sets.Pointed.Class (VOrderFinNormedModule.classical_sets_isPointed_mixin c) 
-  (VOrderFinNormedModule.choice_hasChoice_mixin c)
-  (VOrderFinNormedModule.eqtype_hasDecEq_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__classical_sets_Pointed_class : 
-  VOrderFinNormedModule.axioms_ >-> Pointed.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__topology_Filtered_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Filtered.Class (VOrderFinNormedModule.classical_sets_isPointed_mixin c) 
-  (VOrderFinNormedModule.choice_hasChoice_mixin c)
-  (VOrderFinNormedModule.eqtype_hasDecEq_mixin c)
-  (VOrderFinNormedModule.topology_isFiltered_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__topology_Filtered_class : 
-  VOrderFinNormedModule.axioms_ >-> Filtered.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__topology_Nbhs_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Nbhs.Class (VOrderFinNormedModule.classical_sets_isPointed_mixin c) 
-  (VOrderFinNormedModule.choice_hasChoice_mixin c)
-  (VOrderFinNormedModule.eqtype_hasDecEq_mixin c)
-  (VOrderFinNormedModule.topology_selfFiltered_mixin c)
-  (VOrderFinNormedModule.topology_isFiltered_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__topology_Nbhs_class : 
-  VOrderFinNormedModule.axioms_ >-> Nbhs.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__topology_Topological_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Topological.Class (VOrderFinNormedModule.topology_Nbhs_isTopological_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__topology_Topological_class : 
-  VOrderFinNormedModule.axioms_ >-> Topological.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__topology_Uniform_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  Uniform.Class (VOrderFinNormedModule.topology_Nbhs_isUniform_mixin_mixin c)
-  (VOrderFinNormedModule.topology_Nbhs_isTopological_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__topology_Uniform_class : 
-  VOrderFinNormedModule.axioms_ >-> Uniform.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__topology_PseudoMetric_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  PseudoMetric.Class (VOrderFinNormedModule.topology_Uniform_isPseudoMetric_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__topology_PseudoMetric_class : 
-  VOrderFinNormedModule.axioms_ >-> PseudoMetric.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__normedtype_PseudoMetricNormedZmod_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  PseudoMetricNormedZmod.Class (VOrderFinNormedModule.normedtype_NormedZmod_PseudoMetric_eq_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__normedtype_PseudoMetricNormedZmod_class : 
-  VOrderFinNormedModule.axioms_ >-> PseudoMetricNormedZmod.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__GRing_Lmodule_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  GRing.Lmodule.Class (VOrderFinNormedModule.GRing_Zmodule_isLmodule_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__GRing_Lmodule_class : 
-  VOrderFinNormedModule.axioms_ >-> GRing.Lmodule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__normedtype_NormedModule_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  NormedModule.Class 
-  (VOrderFinNormedModule.normedtype_PseudoMetricNormedZmod_Lmodule_isNormedModule_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__normedtype_NormedModule_class : 
-  VOrderFinNormedModule.axioms_ >-> NormedModule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__vector_Vector_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  vector.Vector.Class (VOrderFinNormedModule.vector_Lmodule_hasFinDim_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__vector_Vector_class : 
-  VOrderFinNormedModule.axioms_ >-> vector.Vector.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__extnum_FinNormedModule_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  FinNormedModule.Class
-  (VOrderFinNormedModule.vector_Lmodule_hasFinDim_mixin c)
-  (VOrderFinNormedModule.normedtype_PseudoMetricNormedZmod_Lmodule_isNormedModule_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__extnum_FinNormedModule_class : 
-  VOrderFinNormedModule.axioms_ >-> FinNormedModule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__mxpred_POrderedLmodule_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  POrderedLmodule.Class (VOrderFinNormedModule.GRing_Zmodule_isLmodule_mixin c)
-  (VOrderFinNormedModule.Order_isPOrder_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__mxpred_POrderedLmodule_class : 
-  VOrderFinNormedModule.axioms_ >-> POrderedLmodule.axioms_.
-
-Definition extnum_VOrderFinNormedModule_class__to__mxpred_VOrder_class
-  (R : numFieldType) (C : Type) (c : VOrderFinNormedModule.axioms_ R C) := 
-  VOrder.Class (VOrderFinNormedModule.mxpred_POrderedLmodule_isVOrder_mixin c).
-#[reversible] Coercion extnum_VOrderFinNormedModule_class__to__mxpred_VOrder_class : 
-  VOrderFinNormedModule.axioms_ >-> VOrder.axioms_.
-
-(* type.axioms_ >-> mixin.axioms_ reversible Coercion *)
-#[reversible] Coercion VOrderFinNormedModule.classical_sets_isPointed_mixin : 
-  VOrderFinNormedModule.axioms_ >-> isPointed.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.topology_selfFiltered_mixin : 
-  VOrderFinNormedModule.axioms_ >-> selfFiltered.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.topology_isFiltered_mixin : 
-  VOrderFinNormedModule.axioms_ >-> isFiltered.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.GRing_isNmodule_mixin : 
-  VOrderFinNormedModule.axioms_ >-> GRing.isNmodule.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.choice_hasChoice_mixin : 
-  VOrderFinNormedModule.axioms_ >-> hasChoice.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.eqtype_hasDecEq_mixin : 
-  VOrderFinNormedModule.axioms_ >-> Equality.mixin_of.
-#[reversible] Coercion VOrderFinNormedModule.topology_Nbhs_isUniform_mixin_mixin : 
-  VOrderFinNormedModule.axioms_ >-> Nbhs_isUniform_mixin.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.topology_Nbhs_isTopological_mixin : 
-  VOrderFinNormedModule.axioms_ >-> Nbhs_isTopological.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.topology_Uniform_isPseudoMetric_mixin : 
-  VOrderFinNormedModule.axioms_ >-> Uniform_isPseudoMetric.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.GRing_Nmodule_isZmodule_mixin : 
-  VOrderFinNormedModule.axioms_ >-> GRing.Nmodule_isZmodule.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.Num_Zmodule_isNormed_mixin : 
-  VOrderFinNormedModule.axioms_ >-> Num.Zmodule_isNormed.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.normedtype_NormedZmod_PseudoMetric_eq_mixin : 
-  VOrderFinNormedModule.axioms_ >-> NormedZmod_PseudoMetric_eq.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.GRing_Zmodule_isLmodule_mixin : 
-  VOrderFinNormedModule.axioms_ >-> GRing.Zmodule_isLmodule.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.normedtype_PseudoMetricNormedZmod_Lmodule_isNormedModule_mixin : 
-  VOrderFinNormedModule.axioms_ >-> PseudoMetricNormedZmod_Lmodule_isNormedModule.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.vector_Lmodule_hasFinDim_mixin : 
-  VOrderFinNormedModule.axioms_ >-> Vector.mixin_of.
-#[reversible] Coercion VOrderFinNormedModule.Order_isPOrder_mixin : 
-  VOrderFinNormedModule.axioms_ >-> Order.isPOrder.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.mxpred_POrderedLmodule_isVOrder_mixin : 
-  VOrderFinNormedModule.axioms_ >-> POrderedLmodule_isVOrder.axioms_.
-#[reversible] Coercion VOrderFinNormedModule.extnum_FinNormedModule_isVOrderFinNormedModule_mixin : 
-  VOrderFinNormedModule.axioms_ >-> FinNormedModule_isVOrderFinNormedModule.axioms_.
-
-(* type.type >-> type.type reversible Coercion & Canonical *)
-Definition extnum_VOrderFinNormedModule__to__eqtype_Equality
-  (R : numFieldType) (C : vorderFinNormedModType R) :=
-  Equality.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__eqtype_Equality : 
-  VOrderFinNormedModule.type >-> Equality.type.
-Canonical extnum_VOrderFinNormedModule__to__eqtype_Equality.
-
-Definition extnum_VOrderFinNormedModule__to__choice_Choice 
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Choice.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__choice_Choice: 
-  VOrderFinNormedModule.type >-> Choice.type.
-Canonical extnum_VOrderFinNormedModule__to__choice_Choice.
-
-Definition extnum_VOrderFinNormedModule__to__GRing_Nmodule 
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  GRing.Nmodule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__GRing_Nmodule: 
-  VOrderFinNormedModule.type >-> GRing.Nmodule.type.
-Canonical extnum_VOrderFinNormedModule__to__GRing_Nmodule.
-
-Definition extnum_VOrderFinNormedModule__to__GRing_Zmodule 
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  GRing.Zmodule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__GRing_Zmodule: 
-  VOrderFinNormedModule.type >-> GRing.Zmodule.type.
-Canonical extnum_VOrderFinNormedModule__to__GRing_Zmodule.
-
-Definition extnum_VOrderFinNormedModule__to__Num_NormedZmodule 
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Num.NormedZmodule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__Num_NormedZmodule: 
-  VOrderFinNormedModule.type >-> Num.NormedZmodule.type.
-Canonical extnum_VOrderFinNormedModule__to__Num_NormedZmodule.
-
-Definition extnum_VOrderFinNormedModule__to__Order_POrder
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Order.POrder.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__Order_POrder : 
-  VOrderFinNormedModule.type >-> Order.POrder.type.
-Canonical extnum_VOrderFinNormedModule__to__Order_POrder.
-
-Definition extnum_VOrderFinNormedModule__to__Num_POrderedZmodule 
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Num.POrderedZmodule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__Num_POrderedZmodule : 
-  VOrderFinNormedModule.type >-> Num.POrderedZmodule.type.
-Canonical extnum_VOrderFinNormedModule__to__Num_POrderedZmodule.
-
-Definition extnum_VOrderFinNormedModule__to__classical_sets_Pointed
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  classical_sets.Pointed.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__classical_sets_Pointed : 
-  VOrderFinNormedModule.type >-> Pointed.type.
-Canonical extnum_VOrderFinNormedModule__to__classical_sets_Pointed.
-
-Definition extnum_VOrderFinNormedModule__to__topology_Filtered
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Filtered.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__topology_Filtered : 
-  VOrderFinNormedModule.type >-> Filtered.type.
-Canonical extnum_VOrderFinNormedModule__to__topology_Filtered.
-
-Definition extnum_VOrderFinNormedModule__to__topology_Nbhs
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Nbhs.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__topology_Nbhs : 
-  VOrderFinNormedModule.type >-> Nbhs.type.
-Canonical extnum_VOrderFinNormedModule__to__topology_Nbhs.
-
-Definition extnum_VOrderFinNormedModule__to__topology_Topological
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Topological.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__topology_Topological : 
-  VOrderFinNormedModule.type >-> Topological.type.
-Canonical extnum_VOrderFinNormedModule__to__topology_Topological.
-
-Definition extnum_VOrderFinNormedModule__to__topology_Uniform
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  Uniform.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__topology_Uniform : 
-  VOrderFinNormedModule.type >-> Uniform.type.
-Canonical extnum_VOrderFinNormedModule__to__topology_Uniform.
-
-Definition extnum_VOrderFinNormedModule__to__topology_PseudoMetric
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  PseudoMetric.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__topology_PseudoMetric : 
-  VOrderFinNormedModule.type >-> PseudoMetric.type.
-Canonical extnum_VOrderFinNormedModule__to__topology_PseudoMetric.
-
-Definition extnum_VOrderFinNormedModule__to__normedtype_PseudoMetricNormedZmod
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  PseudoMetricNormedZmod.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__normedtype_PseudoMetricNormedZmod : 
-  VOrderFinNormedModule.type >-> PseudoMetricNormedZmod.type.
-Canonical extnum_VOrderFinNormedModule__to__normedtype_PseudoMetricNormedZmod.
-
-Definition extnum_VOrderFinNormedModule__to__GRing_Lmodule
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  GRing.Lmodule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__GRing_Lmodule : 
-  VOrderFinNormedModule.type >-> GRing.Lmodule.type.
-Canonical extnum_VOrderFinNormedModule__to__GRing_Lmodule.
-
-Definition extnum_VOrderFinNormedModule__to__normedtype_NormedModule
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  NormedModule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__normedtype_NormedModule : 
-  VOrderFinNormedModule.type >-> NormedModule.type.
-Canonical extnum_VOrderFinNormedModule__to__normedtype_NormedModule.
-
-Definition extnum_VOrderFinNormedModule__to__vector_Vector
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  vector.Vector.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__vector_Vector : 
-  VOrderFinNormedModule.type >-> vector.Vector.type.
-Canonical extnum_VOrderFinNormedModule__to__vector_Vector.
-
-Definition extnum_VOrderFinNormedModule__to__extnum_FinNormedModule
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  FinNormedModule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__extnum_FinNormedModule : 
-  VOrderFinNormedModule.type >-> FinNormedModule.type.
-Canonical extnum_VOrderFinNormedModule__to__extnum_FinNormedModule.
-
-Definition extnum_VOrderFinNormedModule__to__mxpred_POrderedLmodule
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  POrderedLmodule.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__mxpred_POrderedLmodule : 
-  VOrderFinNormedModule.type >-> POrderedLmodule.type.
-Canonical extnum_VOrderFinNormedModule__to__mxpred_POrderedLmodule.
-
-Definition extnum_VOrderFinNormedModule__to__mxpred_VOrder
-  (R : numFieldType) (C : vorderFinNormedModType R) := 
-  VOrder.Pack (VOrderFinNormedModule.class C).
-#[reversible] Coercion extnum_VOrderFinNormedModule__to__mxpred_VOrder : 
-  VOrderFinNormedModule.type >-> VOrder.type.
-Canonical extnum_VOrderFinNormedModule__to__mxpred_VOrder.
-
-(* usage: after build the mixin, manually add the canonical structure of type *)
-(* HB.instance Definition XXX_vorderFinNormedModMixin := FinNormedModule_isVOrderFinNormedModule.Build
-Canonical XXX__canonical__extnum_VOrderFinNormedModule := 
-  VOrderFinNormedModule.Pack (VOrderFinNormedModule.Class XXX_vorderFinNormedModMixin). *)
-
-Module VOrderFinNormedModuleExports.
-#[deprecated(since="mathcomp 2.0.0", note="Use VOrderFinNormedModule.clone instead.")]
-Notation "[ 'vorderFinNormedModType' C 'of' T 'for' cT ]" := (VOrderFinNormedModule.clone C T%type cT)
-  (at level 0, format "[ 'vorderFinNormedModType'  C  'of'  T  'for'  cT ]") : form_scope.
-#[deprecated(since="mathcomp 2.0.0", note="Use VOrderFinNormedModule.clone instead.")]
-Notation "[ 'vorderFinNormedModType' C 'of' T ]" := (VOrderFinNormedModule.clone C T%type _)
-  (at level 0, format "[ 'vorderFinNormedModType'  C  'of'  T ]") : form_scope.
-End VOrderFinNormedModuleExports.
-HB.export VOrderFinNormedModuleExports.
-
-Section FinNormedModTypeComplete.
-Context {R : realType} {C : extNumType R} {V : finNormedModType C}.
-Import VectorInternalTheory Num.Def Num.Theory numFieldNormedType.Exports.
+Section NormedVectorComplete.
+Context {R : realType} {C : extNumType R} {V : normedVectType C}.
+Import VectorInternalTheory.
 
 Lemma bounded_normr_mxnorm m n (f: V -> 'M[C]_(m,n)) (lf: linear f) (bf: bijective f) :
   (exists c, c > 0 /\ forall x : V, `|x| <= c * mx_norm (f x))
@@ -2731,8 +2227,6 @@ Qed.
 Lemma bijective_to_mx_continuous (m n: nat) (f: V -> 'M[C]_(m,n)) 
   (lf: linear f) (bf: bijective f) : continuous f.
 Proof.
-case: m f lf bf=>[f _ _|]; last case: n=>[m f _ _|m n f lf bf].
-1,2: by rewrite mx_dim0=>x; apply: cst_continuous.
 rewrite (linearlfE lf) -linear_bounded_continuous -bounded_funP=>r/=.
 move: (bounded_normr_mxnorm lf bf)=>[_ [c2 [c2gt0 Pc2]]].
 exists (c2 * r)=>x. rewrite -(ler_pM2l c2gt0) {2}/normr/=.
@@ -2742,8 +2236,6 @@ Qed.
 Lemma bijective_of_mx_continuous (m n: nat) (g: 'M[C]_(m,n) -> V) 
   (lg: linear g) (bg: bijective g) : continuous g.
 Proof.
-case: m g lg bg=>[g _ _|]; last case: n=>[m g _ _|m n g lg bg].
-1,2: by apply: cst_continuous_eq; exists (g 0); apply/funext=>i; rewrite mx_dim0.
 rewrite (linearlfE lg) -linear_bounded_continuous -bounded_funP=>r/=.
 move: (bounded_mxnorm_normr lg bg)=>[_ [c2 [c2gt0 Pc2]]].
 exists (c2 * r)=>x. rewrite -(ler_pM2l c2gt0) {1}/normr/=.
@@ -2837,7 +2329,7 @@ Proof. apply: (bijective_to_mx_limnE _ v2r_bij); exact: linearP. Qed.
 Lemma r2v_limnE (u : nat -> MV) : cvgn u -> limn (r2v \o u)%FUN = r2v (limn u).
 Proof. apply: (bijective_of_mx_limnE _ r2v_bij); exact: linearP. Qed.
 
-(* Definition finNormedMod_vnorm := VNorm.Pack (VNorm.Class (
+(* Definition normedVect_vnorm := VNorm.Pack (VNorm.Class (
   isVNorm.Build C V (@normr C V) (@ler_normD C V) (@normr0_eq0 C V) (@normrZ C V))). *)
 
 (* vnorm V transform to vnorm of matrix *)
@@ -2887,7 +2379,7 @@ Lemma V_complete (F : set_system V) :
   ProperFilter F -> cauchy F -> cvg F.
 Proof. by apply: bounded_compact_complete; apply: compact_norm_le. Qed.
 
-End FinNormedModTypeComplete.
+End NormedVectorComplete.
 
 Arguments bijective_to_mx_cvgnE [R C V m n f u a].
 Arguments bijective_of_mx_cvgnE [R C V m n f u a].
@@ -2897,15 +2389,15 @@ Arguments bijective_to_mx_limnE [R C V m n f u].
 Arguments bijective_of_mx_limnE [R C V m n f u].
 
 #[non_forgetful_inheritance]
-HB.instance Definition _ (R : realType) (C : extNumType R) (V : finNormedModType C) :=
+HB.instance Definition _ (R : realType) (C : extNumType R) (V : normedVectType C) :=
   Uniform_isComplete.Build V (@V_complete R C V).
 #[non_forgetful_inheritance]
-HB.instance Definition _ (R : realType) (C : extNumType R) (V : vorderFinNormedModType C) :=
+HB.instance Definition _ (R : realType) (C : extNumType R) (V : vorderNormedVectType C) :=
   Uniform_isComplete.Build V (@V_complete R C V).
 
-Section FinNormedModTheory.
-Context {R : realType} {C : extNumType R} {V : finNormedModType C}.
-Import Num.Def Num.Theory VectorInternalTheory.
+Section NormedVectorTheory.
+Context {R : realType} {C : extNumType R} {V : normedVectType C}.
+Import VectorInternalTheory.
 Implicit Type (f g: nat -> V) (n: nat) (s a b : V).
 
 Lemma Vhausdorff : hausdorff_space V.
@@ -2969,7 +2461,8 @@ Lemma normv_bounded (f g : vnorm V):
   exists2 c : C, 0 < c & forall x, f x <= c * g x.
 Proof.
 move: (mnorm_bounded (v2r_vnorm f) (v2r_vnorm g))=>[c cgt0 Pc].
-exists c=>// x; by rewrite !v2r_vnormE.
+exists c=>// x.
+by move: (Pc (v2r x)); rewrite /= !v2rK.
 Qed.
 
 Lemma normv_ubounded (f : vnorm V) : 
@@ -3026,7 +2519,7 @@ Proof. by have := cvgP _ (cvg_normv _); apply. Qed.
 Lemma lim_normv h : cvg (h @ F) -> lim ((fun x => nv (h x)) @ F) = nv (lim (h @ F)).
 Proof. by move=> ?; apply: cvg_lim => //; apply: cvg_normv. Qed.
 
-End FinNormedModTheory.
+End NormedVectorTheory.
 
 Section LinearContinuous.
 Context {R : realType} {C : extNumType R}.
@@ -3034,7 +2527,7 @@ Variable (T : Type) (F : set_system T).
 Implicit Type (FF : Filter F) (PF: ProperFilter F).
 
 Import VectorInternalTheory.
-Implicit Type (U V W: finNormedModType C).
+Implicit Type (U V W: normedVectType C).
 
 Lemma linear_continuous {U V} (f : {linear U -> V}) :
   continuous f.
@@ -3075,12 +2568,12 @@ Lemma linear_limP {PF} {U V} (f : U -> V) (u : T -> U) :
 Proof. move=>lf; rewrite (linearlfE lf); exact: linear_lim. Qed.
 
 Section BilinearRContinuous.
-Variable (FF : Filter F) (PF: ProperFilter F) (U V W: finNormedModType C).
+Variable (FF : Filter F) (PF: ProperFilter F) (U V W: normedVectType C).
 Variable (f : {bilinear U -> V -> W}) (x : V).
 
 #[local, non_forgetful_inheritance]
 HB.instance Definition _ :=
-  GRing.isAdditive.Build _ _ (applyr f x) (@additivel_subproof _ _ _ _ _ _ f x).
+  GRing.isZmodMorphism.Build _ _ (applyr f x) (@zmod_morphisml_subproof _ _ _ _ _ _ f x).
 #[local, non_forgetful_inheritance]
 HB.instance Definition _ :=
   GRing.isScalable.Build _ _ _ _ (applyr f x) (@linearl_subproof _ _ _ _ _ _ f x).
@@ -3104,12 +2597,12 @@ Proof. have <-: applyr f x = f^~x by []. apply: linear_lim. Qed.
 End BilinearRContinuous.
 
 Section BilinearLContinuous.
-Variable (FF : Filter F) (PF: ProperFilter F) (U V W: finNormedModType C).
+Variable (FF : Filter F) (PF: ProperFilter F) (U V W: normedVectType C).
 Variable (f : {bilinear U -> V -> W}) (x : U).
 
 #[local, non_forgetful_inheritance]
 HB.instance Definition _ :=
-  GRing.isAdditive.Build _ _ (f x) (@additiver_subproof _ _ _ _ _ _ f x).
+  GRing.isZmodMorphism.Build _ _ (f x) (@zmod_morphismr_subproof _ _ _ _ _ _ f x).
 #[local, non_forgetful_inheritance]
 HB.instance Definition _ :=
   GRing.isScalable.Build _ _ _ _ (f x) (@linearr_subproof _ _ _ _ _ _ f x).
@@ -3208,13 +2701,13 @@ Proof. apply open_of_mx_linearP; exact: linearP. Qed.
 
 End LinearContinuous.
 
-Section VOrderFinNormedModTheory.
-Context {R : realType} {C : extNumType R} {V : vorderFinNormedModType C}.
+Section VOrderNormedVectorTheory.
+Context {R : realType} {C : extNumType R} {V : vorderNormedVectType C}.
 Local Notation M := 'rV[C]_(dim V).
 Import VectorInternalTheory.
 
 Lemma closed_gev0: closed [set x : V | (0 : V) ⊑ x].
-Proof. by case: V=>?[?????????????????[]]. Qed.
+Proof. exact: closed_gev0_axiom. Qed.
 
 Definition v2r_vorderle (x y : M) := r2v x ⊑ r2v y.
 (* Definition v2r_vorderlt (x y : M) := r2v x ⊏ r2v y. *)
@@ -3254,8 +2747,8 @@ apply: closed_comp=>[? _|]; [apply: r2v_continuous | apply: closed_gev0].
 by rewrite predeqE {1}/Order.le/= /v2r_vorderle linear0.
 Qed.
 
-Definition v2r_mxcporder := MxCPorder
-  v2r_lemx_add2r v2r_lemx_pscale2lP v2r_closed_gemx0.
+Definition v2r_mxcporder := @MxCPorder R C 1 (dim V) ring_display
+  (Order.POrder.class v2r_vorderle_porderType) v2r_lemx_add2r v2r_lemx_pscale2lP v2r_closed_gemx0.
 
 Lemma nondecreasing_oppv (u_ : V ^nat) :
   nondecreasing_seq (- u_) = nonincreasing_seq u_.
@@ -3423,7 +2916,7 @@ rewrite -(nondecreasing_oppv) -(ubounded_by_opp) -is_cvgNE.
 exact: vnondecreasing_is_cvgn.
 Qed.
 
-End VOrderFinNormedModTheory.
+End VOrderNormedVectorTheory.
 
 (* Using Carathéodory to show that, *)
 (* exists c, forall x, c * \sum_i `|xi| <= `|\sum_i xi| *)
@@ -3446,9 +2939,9 @@ End VOrderFinNormedModTheory.
 (* 9. forall 0 ⊑ xi, `|\sum_i xi| >= c * \sum_i `|xi| *)
 
 Section test.
-Context {R : realType} {C : extNumType R} {V : vorderFinNormedModType C}.
+Context {R : realType} {C : extNumType R} {V : vorderNormedVectType C}.
 
-Import Num.Def Num.Theory.
+
 
 Lemma compact_ge0_norm1 : compact [set x : V | (0 : V) ⊑ x /\ `|x| = 1].
 Proof.

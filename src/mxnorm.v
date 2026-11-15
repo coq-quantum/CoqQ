@@ -1,21 +1,25 @@
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra archimedean interval finmap.
-From mathcomp Require Import perm fingroup.
-From mathcomp.analysis Require Import -(notations)forms.
+From mathcomp Require Import all_ssreflect archimedean interval all_algebra perm
+  fingroup sesquilinear interval_inference spectral.
+From mathcomp.finmap Require Import finmap.
 From quantum.external Require Import complex.
 From mathcomp.real_closed Require Import mxtens.
-From mathcomp Require Import mathcomp_extra boolp classical_sets functions.
-From mathcomp Require Import signed reals ereal topology normedtype sequences real_interval.
-From mathcomp Require Import esum measure lebesgue_measure lebesgue_integral numfun exp.
-From mathcomp Require Import convex itv realfun derive hoelder.
-Require Import notation mcextra mcaextra cpo mxpred svd majorization extnum ctopology.
-From quantum.external Require Import spectral.
+From mathcomp.reals Require Import reals real_interval.
+From mathcomp.classical Require Import boolp classical_sets functions
+  mathcomp_compat.
+From mathcomp.analysis Require Import ereal topology normedtype sequences esum
+  measure lebesgue_measure lebesgue_integral numfun exp convex realfun derive
+  hoelder.
+Require Import notation mcextra mcaextra cpo mxpred svd majorization extnum
+  ctopology.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+Set SsrOldRewriteGoalsOrder.
 Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 Import numFieldTopology.Exports ExtNumTopology.
+Import MeasurableR.
 
 (******************************************************************************)
 (*                             Matrix Norms                                   *)
@@ -459,7 +463,7 @@ pose f (c : 'I_n -> R) (i : nat) : R := match (i < n)%N =P true with
                     | ReflectT E => c (Ordinal E)
                     | _ => 0 end.
 have mf c : measurable_fun setT (f c) by [].
-have := minkowski [the measure _ _ of counting] (mf a) (mf b) p1.
+have := minkowski_EFin [the measure _ _ of counting] (mf a) (mf b) p1.
 rewrite !Lnorm_counting//.
 rewrite (nneseries_split 0 n); last by move=> k; rewrite lee_fin powR_ge0.
 rewrite add0n ereal_series_cond eseries0 ?adde0; last first.
@@ -808,7 +812,7 @@ have P3 (p : R) : 0 < p -> is_derive p 1 (fun p : R => p^-1 * ln (\sum_i ``| A i
     by apply/funext=>?; rewrite fct_sumE.
   by apply: is_derive_sum=>/= i _; apply/is_derive1_powRx.
   by rewrite addrC /GRing.scale/=; f_equal; rewrite ?mulrA// mulrC.
-apply: (ler0_derive1_nincr (f := fun p => p^-1 * 
+apply: (ler0_derive1_le_cc (f := fun p => p^-1 * 
   ln (\sum_i ``| A i.1 i.2 | `^ p)) (a := p1) (b := p2))=>//.
 - by move=>x /ix /P3 [].
 - move=>x /ix Px; move: (P3 x Px)=>[ _ ].
@@ -820,6 +824,7 @@ apply: (ler0_derive1_nincr (f := fun p => p^-1 *
 - apply: continuous_in_subspaceT=>x.
   rewrite inE/= in_itv/==>/andP[]/(le_trans P1)/(lt_le_trans ltr01)/P3[] + _ _.
   by rewrite derivable1_diffP=>/differentiable_continuous.
+all: by rewrite in_itv/= lexx P12.
 Qed.
 
 Lemma lpnormrc_is_cvg (m n : nat) (A : 'M[C]_(m,n)) :
@@ -867,7 +872,8 @@ apply: (le_trans (y := (\sum_(i : 'I_m * 'I_n)
 rewrite ge0_ler_powR//= ?nnegrE ?sumr_ge0//.
   apply ler_sum=>i _; rewrite ge0_ler_powR//= ?nnegrE//; 
   apply/bigmax_geP; by [left | right; exists i].
-by rewrite sumr_const -mulr_natl card_prod !card_ord 
+by rewrite sumr_const card_prod !card_ord
+  -(mulr_natl ((\big[maxr/0]_i ``| A i.1 i.2 |) `^ k.+1%:R) (m * n))
   powRM// -powRrM mulfV//= powRr1// ltW.
 rewrite lpnormrc.unlock ltr01 limM.
 by rewrite lim_cst//; move: (powR1n_limn P2); 
@@ -888,7 +894,7 @@ Lemma lpnormrc_gep0 p (m n : nat) (A : 'M[C]_(m,n)) :
   lpnormrc 0 A <= lpnormrc p A.
 Proof.
 case E: (p < 1); first by rewrite lpnormrc.unlock ltr01 E.
-apply: (le_trans (y := lpnormrc (Num.ExtraDef.archi_bound (p-1)).+1%:R A)).
+apply: (le_trans (y := lpnormrc (Num.bound (p-1)).+1%:R A)).
 move: (lpnormrc_cvg (A := A))=>/cvg_lim <-//.
 apply: etnonincreasing_cvgn_ge.
 by move=>k1 k2 Pk; apply: lpnormrc_nincr; rewrite ler1Sn/= ler_nat ltnS.
@@ -940,7 +946,7 @@ have P3 (p : R) : 0 < p -> is_derive p 1
     by apply/funext=>?; rewrite fct_sumE.
   by apply: is_derive_sum=>/= i _; apply/is_derive1_powRx.
   by rewrite addrC /GRing.scale/=; f_equal; rewrite ?mulrA// mulrC.
-apply: (le0r_derive1_ndecr (f := fun p => p^-1 * 
+apply: (ger0_derive1_le_cc (f := fun p => p^-1 *
   ln ((\sum_i ``| A i.1 i.2 | `^ p) / (m * n)%:R)) (a := p1) (b := p2))=>//.
 - by move=>x/ix/P3 [].
 - move=>x /ix Px; move: (P3 _ Px)=>[ _ ].
@@ -953,6 +959,7 @@ apply: (le0r_derive1_ndecr (f := fun p => p^-1 *
 - apply: continuous_in_subspaceT=>/= x.
   rewrite inE/= in_itv/==>/andP[]/(le_trans P1)/(lt_le_trans ltr01)/P3[] + _ _.
   by rewrite derivable1_diffP=>/differentiable_continuous.
+all: by rewrite in_itv/= lexx P12.
 Qed.
 
 Lemma lpnormrc_plt1E p :
@@ -985,7 +992,8 @@ apply: (le_trans (y := \sum_i (\big[maxr/0]_i ``| A i.1 i.2 |) `^ p)).
     by rewrite ltW.
     by apply/bigmax_geP; left.
   by apply/bigmax_geP; right; exists i.
-by rewrite sumr_const -mulr_natr card_prod !card_ord.
+by rewrite sumr_const card_prod !card_ord
+  -(mulr_natr ((\big[maxr/0]_i ``| A i.1 i.2 |) `^ p) (m * n)).
 Qed.
 
 Lemma lpnormrc_p0ge p (m n : nat) (A : 'M[C]_(m,n)) :
@@ -1096,7 +1104,7 @@ apply: (le_trans (y := (\sum_i
   apply/(le_trans (ler_normrc_sum _ _ _)).
   under eq_bigr do rewrite normrcM.
   apply: hoelder_seq=>//=.
-under eq_bigr do rewrite (powRM _ (powR_ge0 _ _) (powR_ge0 _ _)).
+under [X in X `^ _ <= _]eq_bigr do rewrite (powRM _ (powR_ge0 _ _) (powR_ge0 _ _)).
 apply: (le_trans (y := (\sum_i
     ((\sum_k ``| A i.1 k | `^ p) * (\sum_k ``| B k i.2 | `^ q) `^ (p/(q:R))
     ))`^ p^-1)).
@@ -1125,7 +1133,7 @@ apply: (le_trans (y := (\sum_i
   apply/(le_trans (ler_normrc_sum _ _ _)).
   under eq_bigr do rewrite normrcM.
   by apply: hoelder_seq=>//=; rewrite addrC.
-under eq_bigr do rewrite (powRM _ (powR_ge0 _ _) (powR_ge0 _ _)).
+under [X in X `^ _ <= _]eq_bigr do rewrite (powRM _ (powR_ge0 _ _) (powR_ge0 _ _)).
 apply: (le_trans (y := (\sum_i ((\sum_k ``| A i.1 k | `^ q) `^ (p/(q:R)) * 
   (\sum_k ``| B k i.2 | `^ p)))`^ p^-1)).
 rewrite ge0_ler_powR// ?nnegrE ?invr_ge0// ?sumr_ge0// =>[??|??|]; 
@@ -1429,7 +1437,7 @@ case: (ecindexP q)=>[r->|->->|->->].
 - rewrite lpnormrc.unlock ltxx !ltNge (ci_p_ge1 r) ci_q_ge1/=.
   rewrite !pair_bigV/= !big_ord1 exchange_big big_ord1/= mxE invr1 !powRr1//.
   apply/(le_trans (ler_normrc_sum _ _ _ )).
-  under eq_bigr do rewrite normrcM.
+  under [leLHS]eq_bigr do rewrite normrcM.
   by apply hoelder_fin.
 - rewrite lpnormrc.unlock ltxx ltr01 invr1 !powRr1 ?sumr_ge0// 
     !pair_bigV !big_ord1/= exchange_big big_ord1/= powRr1// mxE mulr_sumr.
@@ -1498,7 +1506,7 @@ rewrite [in ltRHS]mulrC ltrBlDl -ltrBlDr -powRN -powRD;
 case: (leP (1 - e / lpnormrc 1 A) 0)=>P.
   by apply/(le_lt_trans P)/powR_gt0.
 rewrite -ltr_ln ?posrE// ?powR_gt0// ln_powR -ltr_pdivrMr ?ln_gt0//.
-rewrite invr1 -ltrBlDl opprK addrC -invf_ltp ?posrE// ?(lt_trans ltr01 Pp)//.
+rewrite invr1 -ltrBlDl opprK addrC -invf_pgt ?posrE// ?(lt_trans ltr01 Pp)//.
 rewrite -(ltrD2r (-1)); apply/(le_lt_trans _ P1).
 by rewrite -normrN opprB ger0_norm// subr_ge0 ltW.
 Qed.
@@ -1508,7 +1516,7 @@ Lemma lpnormrc_cvg1 (m n : nat) (A : 'M[C]_(m,n)) :
 Proof.
 apply/cvgrPdist_lt=>/= e Pe.
 move: (lpnormrc_cvg1R (A := A))=>/cvgrPdist_lt/(_ e Pe)[t /= Pt Pb].
-exists ((Num.ExtraDef.archi_bound (t^-1)).+1)=>// p /= Pp.
+exists ((Num.bound (t^-1)).+1)=>// p /= Pp.
 move: (leq_ltn_trans (leq0n _) Pp)=>Pp0.
 apply/Pb=>//=; last by rewrite ltrDl invr_gt0 ltr0n.
 rewrite opprD addNKr normrN ger0_norm ?invr_ge0// invf_plt ?posrE// ?ltr0n//.
@@ -1549,19 +1557,19 @@ Lemma lpnormrc_swap p m n l k (A : 'M[C]_(m * n, l * k)) :
   lpnormrc p (mxswap A) = lpnormrc p A.
 Proof. by rewrite mxswap_permE lpnormrc_row_perm lpnormrc_col_perm lpnormrc_castmx. Qed.
 
-Lemma ptrace1E m n (A : 'M[C]_(m * n)) i j :
+Lemma ptrace1E m n l (A : 'M[C]_(m * n, m * l)) i j :
   ptrace1 A i j = \sum_k A (mxtens_index (k,i)) (mxtens_index (k,j)).
 Proof.
 rewrite castmxE/= summxE; apply eq_bigr=>k _.
 rewrite !mxtens_1index mxE (bigD1 (mxtens_index (k, j)))//=.
 rewrite mxE (bigD1 (mxtens_index (k, i)))//= !big1.
   by rewrite !tensmxE !mxE !eqxx/= !mulr1 !addr0 mul1r.
-all: move=>l; case: (mxtens_indexP l)=>a b;
+all: move=>p; case: (mxtens_indexP p)=>a b;
   rewrite (inj_eq (@mxtens_index_inj _ _))=>/pair_neq/= [|]P;
   by rewrite tensmxE !mxE ?P/= ?(mulr0, mul0r)// [i == b]eq_sym P mulr0 mul0r.
 Qed.
 
-Lemma lpnormrc_ptrace1_plt1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnormrc_ptrace1_plt1 p m n l (A : 'M[C]_(m * n, m * l)) : 
   p < 1 -> lpnormrc p (ptrace1 A) <= m%:R * lpnormrc p A.
 Proof.
 rewrite lpnormrc.unlock=>->.
@@ -1573,7 +1581,7 @@ apply/ler_sum=>k _; apply/bigmax_geP; right.
 by exists (mxtens_index (k, i), mxtens_index (k, j)).
 Qed.
 
-Lemma lpnormrc_ptrace2_plt1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnormrc_ptrace2_plt1 p m n l (A : 'M[C]_(m * n, l * n)) : 
   p < 1 -> lpnormrc p (ptrace2 A) <= n%:R * lpnormrc p A.
 Proof.
 move=>Pp; rewrite ptrace2E1 -[in leRHS]lpnormrc_swap.
@@ -1613,7 +1621,7 @@ by move=>i _; rewrite in_itv/= andbT /f.
 by rewrite powR0// gt_eqF.
 Qed.
 
-Lemma lpnormrc_ptrace1_pge1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnormrc_ptrace1_pge1 p m n l (A : 'M[C]_(m * n, m * l)) : 
   1 <= p -> lpnormrc p (ptrace1 A) <= (m%:R) `^ ((p-1)/p) * lpnormrc p A.
 Proof.
 move=>Pp; rewrite lpnormrc.unlock ltNge Pp/= powRrM -powRM//;
@@ -1627,7 +1635,7 @@ rewrite sumr_const card_ord/= mulr_sumr; apply ler_sum=>k _.
 by rewrite -mulr_sumr ler_wpM2l// (bigD1 k)//= lerDl sumr_ge0.
 Qed.
 
-Lemma lpnormrc_ptrace2_pge1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnormrc_ptrace2_pge1 p m n l (A : 'M[C]_(m * n, l * n)) : 
   1 <= p -> lpnormrc p (ptrace2 A) <= (n%:R) `^ ((p-1)/p) * lpnormrc p A.
 Proof.
 move=>Pp; rewrite ptrace2E1 -[in leRHS]lpnormrc_swap.
@@ -1840,8 +1848,8 @@ Proof. by rewrite lpnorm.unlock lpnormrc_diag. Qed.
 Lemma lpnorm_conjmx p q r (M: 'M[C]_(q,r)) : lpnorm p (M^*m) = lpnorm p M.
 Proof.
 rewrite lpnorm.unlock lpnormrc.unlock.
-under eq_bigr do rewrite mxE normrc_conjC.
-by under [X in if _ then X else _] eq_bigr do rewrite mxE normrc_conjC.
+case: (p < 1); congr (_%:C); last congr (_ `^ _).
+all: apply: eq_bigr=>i _; by rewrite mxE normrc_conjC.
 Qed.
 
 Lemma lpnorm_adjmx p q r (M: 'M[C]_(q,r)) : lpnorm p (M^*t) = lpnorm p M.
@@ -2027,19 +2035,19 @@ Lemma lpnorm_swap p m n l k (A : 'M[C]_(m * n, l * k)) :
   lpnorm p (mxswap A) = lpnorm p A.
 Proof. by rewrite lpnorm.unlock lpnormrc_swap. Qed.
 
-Lemma lpnorm_ptrace1_plt1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnorm_ptrace1_plt1 p m n l (A : 'M[C]_(m * n, m * l)) : 
   p < 1 -> lpnorm p (ptrace1 A) <= m%:R * lpnorm p A.
 Proof. by move=>Pp; rewrite lpnorm.unlock -natrC -realcM lecR lpnormrc_ptrace1_plt1. Qed.
 
-Lemma lpnorm_ptrace2_plt1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnorm_ptrace2_plt1 p m n l (A : 'M[C]_(m * n, l * n)) : 
   p < 1 -> lpnorm p (ptrace2 A) <= n%:R * lpnorm p A.
 Proof. by move=>Pp; rewrite lpnorm.unlock -natrC -realcM lecR lpnormrc_ptrace2_plt1. Qed.
 
-Lemma lpnorm_ptrace1_pge1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnorm_ptrace1_pge1 p m n l (A : 'M[C]_(m * n, m * l)) : 
   1 <= p -> lpnorm p (ptrace1 A) <= ((m%:R) `^ ((p-1)/p))%:C * lpnorm p A.
 Proof. by move=>Pp; rewrite lpnorm.unlock -realcM lecR lpnormrc_ptrace1_pge1. Qed.
 
-Lemma lpnorm_ptrace2_pge1 p m n (A : 'M[C]_(m * n)) : 
+Lemma lpnorm_ptrace2_pge1 p m n l (A : 'M[C]_(m * n, l * n)) : 
   1 <= p -> lpnorm p (ptrace2 A) <= ((n%:R) `^ ((p-1)/p))%:C * lpnorm p A.
 Proof. by move=>Pp; rewrite lpnorm.unlock -realcM lecR lpnormrc_ptrace2_pge1. Qed.
 
@@ -2200,34 +2208,34 @@ Lemma l2normUl m n (U : 'M[C]_m) (M : 'M[C]_(m,n)):
   U \is unitarymx -> l2norm (U *m M) = l2norm M.
 Proof. by move=>PU; rewrite l2normUl_cond ?adjmx_unitary. Qed.
 
-Lemma l0norm_ptrace1 m n (A : 'M[C]_(m * n)) : 
+Lemma l0norm_ptrace1 m n l (A : 'M[C]_(m * n, m * l)) : 
   l0norm (ptrace1 A) <= m%:R * l0norm A.
 Proof. by apply/lpnorm_ptrace1_plt1. Qed.
 
-Lemma l0norm_ptrace2 m n (A : 'M[C]_(m * n)) : 
+Lemma l0norm_ptrace2 m n l (A : 'M[C]_(m * n, l * n)) : 
   l0norm (ptrace2 A) <= n%:R * l0norm A.
 Proof. by apply/lpnorm_ptrace2_plt1. Qed.
 
-Lemma l1norm_ptrace1 m n (A : 'M[C]_(m * n)) : 
+Lemma l1norm_ptrace1 m n l (A : 'M[C]_(m * n, m * l)) : 
   l1norm (ptrace1 A) <= l1norm A.
 Proof.
 by move: (lpnorm_ptrace1_pge1 A (lexx 1)); rewrite subrr mul0r powRr0 mul1r.
 Qed.
 
-Lemma l1norm_ptrace2 m n (A : 'M[C]_(m * n)) : 
+Lemma l1norm_ptrace2 m n l (A : 'M[C]_(m * n, l * n)) : 
   l1norm (ptrace2 A) <= l1norm A.
 Proof.
 by move: (lpnorm_ptrace2_pge1 A (lexx 1)); rewrite subrr mul0r powRr0 mul1r.
 Qed.
 
-Lemma l2norm_ptrace1 m n (A : 'M[C]_(m * n)) : 
+Lemma l2norm_ptrace1 m n l (A : 'M[C]_(m * n, m * l)) : 
   l2norm (ptrace1 A) <= sqrtC m%:R * l2norm A.
 Proof.
 have /(lpnorm_ptrace1_pge1 A) : 1 <= 2 :> R by rewrite ler1n.
 by rewrite -{2}nat1r addrK mul1r powR12_sqrtCV// natrC.
 Qed.
 
-Lemma l2norm_ptrace2 m n (A : 'M[C]_(m * n)) : 
+Lemma l2norm_ptrace2 m n l (A : 'M[C]_(m * n, l * n)) : 
   l2norm (ptrace2 A) <= sqrtC n%:R * l2norm A.
 Proof.
 have /(lpnorm_ptrace2_pge1 A) : 1 <= 2 :> R by rewrite ler1n.
@@ -3098,7 +3106,7 @@ apply/bigmax_leP; split=>[|/=[i j] _].
   by apply/mulr_ge0=>//; apply/bigmax_geP; left.
 apply: (le_trans (y := (\sum_k ``|A i k| * ``|v k 0|))).
   rewrite mxE/= ord1; apply/(le_trans (ler_normrc_sum _ _ _));
-  by under eq_bigr do rewrite normrcM.
+  by under [leLHS]eq_bigr do rewrite normrcM.
 apply/(le_trans (hoelder_fin _ (2 : R) _ _))=>//.
 rewrite pair_bigV/= exchange_big/= big_ord1 ler_wpM2r//.
 apply/bigmax_geP; right; exists i=>//=.
@@ -3150,7 +3158,7 @@ End ipqnorm.
 
 #[global] Hint Extern 0 (is_true (0 <= ipqnorm _ _ _)) => apply: ipqnorm_ge0 : core.
 
-Lemma bigmax_eq_elem (d : unit) (T : porderType d) (I : eqType) 
+Lemma bigmax_eq_elem (d : Order.disp_t) (T : porderType d) (I : eqType) 
   (r : seq I) i0 (P : pred I) (F : I -> T) x : 
     P i0 -> (x <= F i0)%O -> i0 \in r ->
     (forall i, P i -> F i <= F i0)%O ->
@@ -3161,7 +3169,7 @@ by rewrite big_cons Pi0 max_l//; apply/bigmax_le.
 by rewrite big_cons; case E: (P j)=>///IH IH1; rewrite max_r// IH1; apply H.
 Qed.
 
-Lemma bigmax_find (d : unit) (T : porderType d) (I : finType) i0 (P : pred I) 
+Lemma bigmax_find (d : Order.disp_t) (T : porderType d) (I : finType) i0 (P : pred I) 
   (F : I -> T) x : 
   P i0 -> (x <= F i0)%O -> (forall i, P i -> F i <= F i0)%O ->
     (\big[Order.max/x]_(i | P i) F i)%O = F i0.
@@ -3213,6 +3221,7 @@ Definition i2norm_eq0 := (ipqnorm_eq0 (R := R) 2 2).
 Definition i2norm_exist := (ipqnorm_exist (R := R) 2 2).
 Definition i2normPV := (ipnormPV (R := R) 2).
 Definition i2norm_dotr := (ipnormP (R := R) 2).
+Definition i2normP := (ipnormP (R := R) 2).
 Definition i2normM := (ipnormM (R := R) 2).
 Definition i2norm_diag := (ipnorm_diag (R := R) 2).
 Definition i2norm_cdiag := (ipnorm_cdiag (R := R) 2).
@@ -3333,9 +3342,12 @@ Proof. by rewrite i2normE max_svd_diag_Sn. Qed.
 Lemma i2normsE_Sn m (M : 'M[C]_m.+1) : i2norm M = svds_d M 0 0.
 Proof. by rewrite i2normE_Sn /svds_d castmxE ord1; f_equal; apply/ord_inj=>/=. Qed.
 
-Lemma i2norm_existsr m n (M : 'M[C]_(m.+1,n.+1)) p : exists2 A : 'M[C]_(n.+1,p.+1), 
+Lemma i2norm_existsr m n (M : 'M[C]_(m,n.+1)) p : exists2 A : 'M[C]_(n.+1,p.+1), 
   (l2norm A = 1) & (l2norm (M *m A) = i2norm M). 
 Proof.
+case: m M=>[M|m M].
+  exists (delta_mx 0 0); first by rewrite l2norm_delta.
+  by rewrite !mx_dim0E lpnorm0 i2norm0.
 exists (svd_v M *m delta_mx 0 0); last first.
 rewrite {1}(svdE M) mulmxA mulmxKtV// -mulmxA l2normUl//.
 by rewrite l2norm_dotV adjmxM -mulmxA [X in _ *m X]mulmxA cdiag_mx_mulr 
@@ -3345,7 +3357,7 @@ by rewrite l2norm_dotV adjmxM -mulmxA [X in _ *m X]mulmxA cdiag_mx_mulr
 by rewrite l2normUl// l2norm_delta.
 Qed.
 
-Lemma i2norm_existsl m n (M : 'M[C]_(m.+1,n.+1)) p : 
+Lemma i2norm_existsl m n (M : 'M[C]_(m.+1,n)) p : 
   exists2 A : 'M[C]_(p.+1,m.+1), (l2norm A = 1) & (l2norm (A *m M) = i2norm M). 
 Proof.
 move: (i2norm_existsr (M^*t) p)=>[A P1 P2].
@@ -3730,6 +3742,21 @@ Lemma schnorm_p0ge (A : 'M[C]_(m,n)) :
   0 <= p -> schnorm p A <= ((minn m n)%:R `^ p^-1)%:C * schnorm 0 A.
 Proof. by rewrite schnorm.unlock -{2}[minn m n]mul1n; exact: lpnorm_p0ge. Qed.
 
+(* Compact SVD gives the sharper rank-dependent bounds. *)
+Lemma schnorm_lep0_rank (A : 'M[C]_(m,n)) :
+  0 <= p -> schnorm p A / ((\rank A)%:R `^ p^-1)%:C <= schnorm 0 A.
+Proof.
+move=>Pp; rewrite !(schnormcE _ erefl).
+by apply/(le_trans _ (lpnorm_lep0 _ Pp)); rewrite mul1n.
+Qed.
+
+Lemma schnorm_p0ge_rank (A : 'M[C]_(m,n)) :
+  0 <= p -> schnorm p A <= ((\rank A)%:R `^ p^-1)%:C * schnorm 0 A.
+Proof.
+move=>Pp; rewrite !(schnormcE _ erefl).
+by apply/(le_trans (lpnorm_p0ge _ Pp)); rewrite mul1n.
+Qed.
+
 End basic_properties.
 
 Lemma schnormf_pge1_E (p : R) m n (A : 'M[C]_(m,n)) k : 
@@ -3924,7 +3951,7 @@ f_equal; apply/matrixP=>? j.
 by rewrite !mxE -expipNC -expipD addNr expip0.
 Qed.
 
-Lemma ptrace1_unitary_sum m n (A : 'M[C]_(m.+1 * n)) :
+Lemma ptrace1_unitary_sum m n l (A : 'M[C]_(m.+1 * n, m.+1 * l)) :
   1%:M *t ptrace1 A = m.+1%:R^-1 *: (\sum_i\sum_j 
     ((PauliX_genmx i *m PauliZ_genmx j) *t 1%:M)^*t *m A *m 
     ((PauliX_genmx i *m PauliZ_genmx j) *t 1%:M)).
@@ -3955,7 +3982,7 @@ by move=>k /negPf nk; rewrite big1// =>? _;
 by move=>k /negPf nk; rewrite tensmxE !mxE nk !mulr0.
 Qed.
 
-Lemma schnorm_ptrace1_plt1 p m n (A : 'M[C]_(m * n)) :
+Lemma schnorm_ptrace1_plt1 p m n l (A : 'M[C]_(m * n, m * l)) :
   p < 1 -> schnorm p (ptrace1 A) <= m%:R * schnorm p A.
 Proof.
 case: m A=>[A _ | m A Pp ].
@@ -3971,11 +3998,11 @@ apply/(le_trans (normv_sum _ _ _))/(le_trans (y := \sum_(i : 'I_m.+1 * 'I_m.+1) 
 by rewrite sumr_const -[leLHS]mulr_natl card_prod card_ord ger0_norm// mulrA natrM.
 Qed.
 
-Lemma schnorm_ptrace2_plt1 p m n (A : 'M[C]_(m * n)) :
+Lemma schnorm_ptrace2_plt1 p m n l (A : 'M[C]_(m * n, l * n)) :
   p < 1 -> schnorm p (ptrace2 A) <= n%:R * schnorm p A.
 Proof. by move=>Pp; rewrite ptrace2E1 -schnorm_swap schnorm_ptrace1_plt1. Qed.
 
-Lemma schnorm_ptrace1_pge1 p m n (A : 'M[C]_(m * n)) : 
+Lemma schnorm_ptrace1_pge1 p m n l (A : 'M[C]_(m * n, m * l)) : 
   1 <= p -> schnorm p (ptrace1 A) <= ((m%:R) `^ ((p-1)/p))%:C * schnorm p A.
 Proof.
 case: m A=>[A _ | m A Pp ].
@@ -3995,7 +4022,7 @@ rewrite natrM -!mulrA ler_wpM2l// mulrA -realcM -powRD;
 by rewrite mulrBl div1r addrC subrK mulfV ?gt_eqF// ?powRr1// ?natrC// (lt_le_trans ltr01 Pp).
 Qed.
 
-Lemma schnorm_ptrace2_pge1 p m n (A : 'M[C]_(m * n)) : 
+Lemma schnorm_ptrace2_pge1 p m n l (A : 'M[C]_(m * n, l * n)) : 
   1 <= p -> schnorm p (ptrace2 A) <= ((n%:R) `^ ((p-1)/p))%:C * schnorm p A.
 Proof. by move=>Pp; rewrite ptrace2E1 -schnorm_swap schnorm_ptrace1_pge1. Qed.
 
@@ -4024,11 +4051,11 @@ Lemma i2norm_formC m n (x : 'M[C]_(m,n)) :
   i2norm (x^*t *m x) = i2norm (x *m x^*t).
 Proof. by rewrite i2norm_sch0norm schnorm_formC. Qed.
 
-Lemma i2norm_ptrace1 m n (A : 'M[C]_(m * n)) :
+Lemma i2norm_ptrace1 m n l (A : 'M[C]_(m * n, m * l)) :
   i2norm (ptrace1 A) <= m%:R * i2norm A.
 Proof. by rewrite i2norm_sch0norm schnorm_ptrace1_plt1. Qed.
 
-Lemma i2norm_ptrace2 m n (A : 'M[C]_(m * n)) :
+Lemma i2norm_ptrace2 m n l (A : 'M[C]_(m * n, l * n)) :
   i2norm (ptrace2 A) <= n%:R * i2norm A.
 Proof. by rewrite i2norm_sch0norm schnorm_ptrace2_plt1. Qed.
 
@@ -4251,22 +4278,22 @@ Proof. by rewrite fbnorm_scale normr1 mulr1. Qed.
 Lemma trnorm1 m : trnorm (1%:M : 'M[C]_m) = m%:R.
 Proof. by rewrite trnorm_scale normr1 mulr1. Qed.
 
-Lemma fbnorm_ptrace1 m n (A : 'M[C]_(m * n)) : 
+Lemma fbnorm_ptrace1 m n l (A : 'M[C]_(m * n, m * l)) : 
   fbnorm (ptrace1 A) <= sqrtC m%:R * fbnorm A.
 Proof. by rewrite fbnorm_l2norm l2norm_ptrace1. Qed.
 
-Lemma fbnorm_ptrace2 m n (A : 'M[C]_(m * n)) : 
+Lemma fbnorm_ptrace2 m n l (A : 'M[C]_(m * n, l * n)) : 
   fbnorm (ptrace2 A) <= sqrtC n%:R * fbnorm A.
 Proof. by rewrite fbnorm_l2norm l2norm_ptrace2. Qed.
 
-Lemma trnorm_ptrace1 m n (A : 'M[C]_(m * n)) : 
+Lemma trnorm_ptrace1 m n l (A : 'M[C]_(m * n, m * l)) : 
   trnorm (ptrace1 A) <= trnorm A.
 Proof.
 move: (schnorm_ptrace1_pge1 A (lexx 1)).
 by rewrite subrr mul0r powRr0 mul1r.
 Qed.
 
-Lemma trnorm_ptrace2 m n (A : 'M[C]_(m * n)) : 
+Lemma trnorm_ptrace2 m n l (A : 'M[C]_(m * n, l * n)) : 
   trnorm (ptrace2 A) <= trnorm A.
 Proof. by rewrite ptrace2E1 -trnorm_swap trnorm_ptrace1. Qed.
 
@@ -4278,14 +4305,14 @@ Lemma fbnorm_dot m n (M : 'M[C]_(m,n)) :
   \fb| M | = sqrtC (\tr (M *m M^*t)).
 Proof. by rewrite dot_l2norm fbnorm_l2norm sqrCK. Qed.
 
-Lemma fbnorm_existsr m n (M: 'M[C]_(m.+1,n.+1)) : exists2 A : 'M[C]_(n.+1),
+Lemma fbnorm_existsr m n (M: 'M[C]_(m,n.+1)) : exists2 A : 'M[C]_(n.+1),
   (i2norm A = 1) & (l2norm (M *m A) = fbnorm M).
 Proof.
 exists (svd_v M); first by rewrite i2norm_unitary//.
 by rewrite {1}(svdE M) mulmxKtV// l2normUl// l2norm_cdiag schnorm.unlock.
 Qed.
 
-Lemma fbnorm_existsl m n (M: 'M[C]_(m.+1,n.+1)) : exists2 A : 'M[C]_(m.+1),
+Lemma fbnorm_existsl m n (M: 'M[C]_(m.+1,n)) : exists2 A : 'M[C]_(m.+1),
   (i2norm A = 1) & (l2norm (A *m M) = fbnorm M).
 Proof.
 by move: (fbnorm_existsr (M^*t))=>[A P1 P2]; exists (A^*t); 
@@ -4435,9 +4462,14 @@ rewrite mulrC -lter_pdivlMl// mulrC. apply: (le_lt_trans _ Pb).
 by move: (Pc (y - x))=>/=; rewrite mulrC -normrN opprB.
 Qed.
 
-Program Definition lowner_mxcporder n := MxCPorder _ _ (@psdmx_closed n).
-Next Obligation. exact: lemx_add2rP. Qed.
-Next Obligation. exact: lemx_pscale2lP. Qed.
+Definition lowner_mxcporder n :
+  @MxCPorder.mxcporder R C n n ring_display (Order.POrder.on 'M[C]_n).
+Proof.
+apply: MxCPorder.
+- exact: lemx_add2rP.
+- exact: lemx_pscale2lP.
+- exact: psdmx_closed.
+Defined.
 
 Lemma cmxnondecreasing_opp n (u : nat -> 'M[C]_n) :
   nondecreasing_seq (- u) = nonincreasing_seq u.
@@ -4457,7 +4489,7 @@ Proof. exact: (mxubounded_by_opp (lowner_mxcporder n)). Qed.
 
 (* different canonical route. prevent eq_op porderType ringType *)
 Lemma ltcmx_def n (x y : 'M[C]_n) : (x ⊏ y) = (y != x) && (x ⊑ y).
-Proof. exact: ltmx_def. Qed.
+Proof. by rewrite lt_def. Qed.
 
 Lemma subcmx_gt0 n (x y : 'M[C]_n) : ((0 : 'M[C]_n) ⊏ y - x) = (x ⊏ y).
 Proof. exact: (submx_gt0 (lowner_mxcporder n)). Qed.
@@ -4536,7 +4568,7 @@ Proof. exact: (mxnonincreasing_cvgn_ge (lowner_mxcporder n)). Qed.
 Lemma trace_continuous n : continuous (@mxtrace _ n : 'M[C]_n -> C).
 Proof. by apply/cmxscalar_continuous/linearP. Qed.
 
-Variable (V : finNormedModType C).
+Variable (V : normedVectType C).
 
 Lemma bijective_to_cmx_continuous (m n: nat) (f: V -> 'M[C]_(m,n)) 
   (lf: linear f) (bf: bijective f) : continuous f.
@@ -4735,3 +4767,6 @@ Proof. by move=>c /Dlub_lub=>[[_ ]]. Qed.
 HB.instance Definition _ := isCpo.Build ring_display D Dge0_subproof Dlub_ub Dlub_least.
 
 End DenmxCPO.
+
+Notation schnorm_cvg0 := schnorm_cvg.
+Notation schnorm_is_cvg0 := schnorm_is_cvg.

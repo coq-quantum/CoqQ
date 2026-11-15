@@ -1,16 +1,9 @@
-(* -------------------------------------------------------------------- *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect all_algebra.
-From mathcomp.analysis Require Import -(notations)forms.
-From mathcomp.analysis Require Import reals.
-(* From mathcomp.real_closed Require Import complex. *)
+From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From quantum.external Require Import complex.
-
+From mathcomp.reals Require Import reals.
 Require Import mcextra mcaextra notation prodvect mxpred hermitian.
-
-(* -------------------------------------------------------------------- *)
-(* Import Order.TTheory GRing.Theory Num.Theory ComplexField Num.Def complex. *)
-Import Order.TTheory GRing.Theory Num.Theory Num.Def. 
+Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 
 (************************************************************************)
 (*                Tensor for a family of Hilbert space                  *)
@@ -26,7 +19,6 @@ Unset SsrOldRewriteGoalsOrder.
 (* Local Open Scope complex_scope. *)
 Local Open Scope ring_scope.
 
-(* -------------------------------------------------------------------- *)
 Import VectorInternalTheory.
 
 Local Notation C := hermitian.C.
@@ -45,18 +37,18 @@ Notation "f * g" := (ffun_mul f g)   : ffun_scope.
 Local Open Scope ffun_scope.
 
 HB.instance Definition _ (I : finType) (G : nmodType) := 
-  @Monoid.isComLaw.Build {ffun I -> G} 0 +%F (@addrA _) (@addrC _) (@add0r _).
+  @bigop.Monoid.isComLaw.Build {ffun I -> G} 0 +%F (@addrA _) (@addrC _) (@add0r _).
 
 HB.instance Definition _ (I : finType) (R : semiRingType) :=
-  @Monoid.isLaw.Build {ffun I -> R} 1 *%F (@ffun_mulA _ _) (@ffun_mul_1l _ _) (@ffun_mul_1r _ _).
+  @bigop.Monoid.isLaw.Build {ffun I -> R} 1 *%F (@ffun_mulA _ _) (@ffun_mul_1l _ _) (@ffun_mul_1r _ _).
 HB.instance Definition _ (I : finType) (R : comRingType) :=
   @SemiGroup.isCommutativeLaw.Build {ffun I -> R} *%F (@ffun_mulC _ _).
 
 HB.instance Definition _ (I : finType) (R : semiRingType) :=
-  @Monoid.isMulLaw.Build {ffun I -> R} 0 *%F (@ffun_mul_0l _ _) (@ffun_mul_0r _ _).
+  @bigop.Monoid.isMulLaw.Build {ffun I -> R} 0 *%F (@ffun_mul_0l _ _) (@ffun_mul_0r _ _).
 
 HB.instance Definition _ (I : finType) (R : semiRingType) :=
-  @Monoid.isAddLaw.Build {ffun I -> R} *%F +%F (@ffun_mul_addl _ _) (@ffun_mul_addr _ _).
+  @bigop.Monoid.isAddLaw.Build {ffun I -> R} *%F +%F (@ffun_mul_addl _ _) (@ffun_mul_addr _ _).
 
 (* -------------------------------------------------------------------- *)
 Notation "\sum_ ( i <- r | P ) F" :=
@@ -148,7 +140,7 @@ Proof. by move=> /eqP ne_ij; rewrite ffunE; case: (i =P j). Qed.
 End FFunSet.
 
 Local Notation "f .[ i0 <- v ]" := (@ffun_set _ _ i0 v f) 
-  (at level 2, left associativity, format "f .[ i0  <-  v ]").
+  (at level 1, left associativity, format "f .[ i0  <-  v ]").
 
 Definition ffunE := (@ffset_eq, ffunE, @ffun_sumE, @ffun_prodE).
 
@@ -921,7 +913,7 @@ apply/prodf_eq0/inject_eq0P.
 Qed.
 
 Lemma conj_hdotp x y : (hdotp x y)^* = hdotp y x.
-Proof. by rewrite rmorph_prod; apply/eq_bigr=> i _; rewrite conj_dotp. Qed.
+Proof. by rewrite rmorph_prod /=; apply/eq_bigr=> i _; rewrite conj_dotp. Qed.
 
 Lemma linear_hdotp x : mlinear (G := Vector.clone C C^o _) (hdotp x).
 Proof.
@@ -1017,7 +1009,7 @@ Lemma tdotp_sumlr (f g : B -> C) :
   tdotp (\sum_b f b *: fbasis b) (\sum_b g b *: fbasis b)
   = \sum_b (f b)^* * g b.
 Proof.
-rewrite linear_suml/=. apply eq_bigr=>b _.
+rewrite linear_sumlz/=. apply eq_bigr=>b _.
 rewrite linear_sum/= (bigD1 b)// big1/= =>[j /negPf nji |];
 rewrite linearZl_LR linearZr/= fbasis_ortho 1 ?eq_sym ?nji ?mulr0//.
 by rewrite eqxx mulr1 addr0.
@@ -1044,7 +1036,7 @@ Qed.
 Lemma conj_tdotp (x y : T) : (tdotp x y)^* = tdotp y x.
 Proof.
 rewrite (fbasis_dec x) (fbasis_dec y) !tdotp_sumlr rmorph_sum.
-by under eq_bigr do rewrite rmorphM conjCK mulrC.
+by under eq_bigr do rewrite rmorphM /= conjCK mulrC.
 Qed.
 
 (* ? HB.instance fails here *)
@@ -1095,3 +1087,8 @@ Canonical tensor_chsType :=
   CanonicalHermitianSpace.Pack (CanonicalHermitianSpace.Class tensor_chsMixin).
 
 End chsTensorProducts.
+
+(* Names used by the newer framework, with the canonical basis on chsType. *)
+Definition tensor_dim_proper := @tensor_chs_dim_proper.
+Definition tensor_eb := @tensor_chs_eb.
+Definition tensor_eb_dot := @tensor_chs_eb_dot.

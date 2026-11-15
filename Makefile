@@ -7,7 +7,7 @@ NAME     := coq-mathcomp-quantum
 DISTDIR  := $(NAME)
 SED      := sed
 TAR      := tar
-REPO     := default=https://opam.ocaml.org,coq-released=https://coq.inria.fr/opam/released
+REPO     := default=https://opam.ocaml.org,rocq-released=https://rocq-prover.org/opam/released
 
 # --------------------------------------------------------------------
 .PHONY: default build build-local opam clean mrproper dist distcheck
@@ -15,7 +15,7 @@ REPO     := default=https://opam.ocaml.org,coq-released=https://coq.inria.fr/opa
 default: build
 
 build:
-	$(DUNE) build $(DUNEOPTS)
+	$(DUNE) build --root=. $(DUNEOPTS)
 
 build-local: opam
 	opam config exec -- $(DUNE) build --root=. $(DUNEOPTS)
@@ -24,7 +24,7 @@ opam:
 	[ -d _opam ] || opam switch create --yes --deps-only --repositories=$(REPO) .
 
 clean:
-	$(DUNE) clean
+	$(DUNE) clean --root=.
 
 mrproper: clean
 	rm -rf _opam
