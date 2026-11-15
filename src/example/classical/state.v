@@ -1,4 +1,3 @@
-(* Classical: state. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -12,9 +11,55 @@ Require Import mcextra mcaextra notation mxpred extnum ctopology svd mxnorm
 From quantum.dirac Require Import hstensor.
 From quantum.example.veri_QEC Require Import cqwhile.
 From quantum.example.classical Require Import language.
+
+(**md**************************************************************************)
+(* # Classical-quantum states, limits, and mixtures                           *)
+(*                                                                            *)
+(* Subnormalized operator-valued distributions over a classical choiceType    *)
+(* and a finite-dimensional Hilbert space H.                                  *)
+(*                                                                            *)
+(* ## CQState                                                                 *)
+(*                                                                            *)
+(*                     state := {vdistr I -> 'End(H)}                         *)
+(*                    mass d == sum of traces; also trace and norm of sum d.  *)
+(* CQState.support_countable == every cq-state has countable support.         *)
+(*                    bottom == zero state.                                   *)
+(*               point i rho == state concentrated at classical value i.      *)
+(*            of_trace_bound == state from positivity and a trace-sum bound.  *)
+(*               chain_sup f == supremum of an increasing state sequence,     *)
+(*                              with norm and pointwise limit laws.           *)
+(*                                                                            *)
+(* ## Limits and mixtures                                                     *)
+(*                                                                            *)
+(* CQStateDecreasing.chain_inf                                                *)
+(*                           == infimum of a decreasing state sequence.       *)
+(*    CQStateMixture.mix w d == summable mixture of states d weighted by a    *)
+(*                              subdistribution w.                            *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(*   CQState.chain_converges == every increasing cq-state sequence converges  *)
+(*                              in the summable-state norm.                   *)
+(*   CQState.chain_sup_least == chain_sup is below any upper bound of an      *)
+(*                              increasing state sequence.                    *)
+(* CQStateDecreasing.chain_inf_cvg                                            *)
+(*                           == decreasing states converge in norm to         *)
+(*                              chain_inf.                                    *)
+(*       CQStateMixture.mixE == each mixture component is the weighted sum of *)
+(*                              the corresponding state components.           *)
+(*                                                                            *)
+(* Feng and Ying (2021), Definition 3.1 and Lemma 3.3. Uses the shared        *)
+(* cqwhile trace-norm summability foundation. See README.md and               *)
+(* PROOF_NOTES.md.                                                            *)
+(*                                                                            *)
+(* Source: Feng and Ying, Lemma 3.3, https://arxiv.org/abs/2008.06812v2.      *)
+(*                                                                            *)
+(* chain_sup proves the cq-state omega-CPO property with trace-norm           *)
+(* convergence. Quantum spaces here are finite dimensional; the classical     *)
+(* index type may be arbitrary.                                               *)
+(******************************************************************************)
+
 Module CQState.
-(* Classical-quantum states: classical.pdf, Definition 3.1 and Lemma 3.3.
-   Reuses the trace-norm summability foundation of CoqQ's cqwhile example. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -143,7 +188,7 @@ End CQState.
 
 
 Module CQStateDecreasing.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Decreasing cq-state limits in trace norm, with their order bounds. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.

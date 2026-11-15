@@ -13,6 +13,64 @@ Require Import mcextra mcaextra notation mxpred extnum ctopology svd mxnorm
 From quantum.dirac Require Import hstensor.
 Require Import preliminary.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
+(**md**************************************************************************)
+(* # Assertion logic for quantum error correction                             *)
+(*                                                                            *)
+(* Pauli assertions, gate substitution, and sound Hoare rules for hybrid      *)
+(* programs.                                                                  *)
+(*                                                                            *)
+(* ## Expressions and semantics                                               *)
+(*                                                                            *)
+(*                     SQExp == scalar expressions.                           *)
+(*                      PExp == Pauli expressions on indexed qubits.          *)
+(*                      AExp == subspace assertion expressions.               *)
+(*                     Pfsem == operator interpretation of Pauli expressions. *)
+(*                      Psem == eigenvalue-one subspace interpretation.       *)
+(*                      Asem == assertion interpretation.                     *)
+(*                 assertion == classical-memory-indexed subspace.            *)
+(*     satisfaction, Aentail == assertion satisfaction and entailment.        *)
+(*                                                                            *)
+(* ## Programs and rules                                                      *)
+(*                                                                            *)
+(*              Gate1, Gate2 == supported single- and two-qubit gates.        *)
+(*                   program == verification-language commands.               *)
+(* PXsubst, ..., PiSWAPsubst == Pauli gate substitutions.                     *)
+(*  AXsubst, ..., AInitsubst == assertion gate/initialization substitutions.  *)
+(*               program_sem == hybrid command interpretation.                *)
+(*             hoare, Ahoare == semantic Hoare specifications.                *)
+(*                       wlp == weakest liberal precondition.                 *)
+(*              program_rule == derivable assertion triples.                  *)
+(*        program_rule_sound == soundness of derivable triples.               *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*               wlp_weakest == semantic Hoare validity iff the precondition  *)
+(*                              entails the weakest liberal precondition.     *)
+(*     program_rule_complete == weak relative completeness for well-formed    *)
+(*                              finite programs and expressible assertions.   *)
+(* AExp_subst1_correct, AExp_subst2_correct                                   *)
+(*                           == Pauli-substitution correctness lifts to       *)
+(*                              assertion substitution; two-qubit indices     *)
+(*                              must differ.                                  *)
+(*                                                                            *)
+(* ## Literature correspondences                                              *)
+(*                                                                            *)
+(*              definability == Huang et al., Theorem A.11: wlp is            *)
+(*                              expressible for well-formed loop-free         *)
+(*                              programs.                                     *)
+(*  Prop_A_4_10, Prop_A_4_11 == quantum-logic implication rules; the          *)
+(*                              deduction direction requires assertion        *)
+(*                              commutation.                                  *)
+(*                                                                            *)
+(* Source: Huang et al., Efficient Formal Verification of Quantum Error       *)
+(* Correcting Programs, https://arxiv.org/abs/2504.07732v3.                   *)
+(*                                                                            *)
+(* program_rule_sound corresponds to Theorem 4.3; program_rule_complete to    *)
+(* Theorem A.12. The latter retains wf_program and finite_program (no loops). *)
+(* PExp_subst1/2_correctv are conditional conjugation-substitution laws with  *)
+(* explicit operator-image premises.                                          *)
+(******************************************************************************)
+
 Local Notation R := hermitian.R.
 Local Notation C := hermitian.C.
 
@@ -1589,7 +1647,7 @@ Section ProofSystem.
 Import Bounded.Exports Summable.Exports VDistr.Exports ExtNumTopology
   HermitianTopology.
 
-(* Theorem 4.2, Soundess for the proof system*)
+(* Theorem 4.3, Soundness of the proof system*)
 Lemma program_rule_sound (A B : AExp) c :
   program_rule A c B -> Ahoare A B c.
 Proof.
@@ -1702,7 +1760,7 @@ Lemma R_conl c A A' B :
   (A ⊨a A')%A -> program_rule A' c B -> program_rule A c B.
 Proof. by move=>PA Pc; apply/(R_con PA Pc (Aentail_refl _)). Qed.
 
-(* Theorem 4.3 weak relative completeness for finite programs*)
+(* Theorem A.12, weak relative completeness for loop-free programs*)
 Lemma program_rule_complete c (A B : AExp) :
   wf_program c -> finite_program c -> Ahoare A B c -> program_rule A c B.
 Proof.

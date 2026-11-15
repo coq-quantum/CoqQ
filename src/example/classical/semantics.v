@@ -1,4 +1,3 @@
-(* Classical: semantics. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -15,11 +14,84 @@ From quantum.example.veri_QEC Require Import cqwhile.
 Require Import mcextra mcaextra notation mxpred extnum ctopology svd mxnorm
   hermitian inhabited prodvect tensor quantum hspace summable.
 From quantum.example.classical Require Import language state assertion.
+
+(**md**************************************************************************)
+(* # Classical-quantum semantics and predicates                               *)
+(*                                                                            *)
+(* Kernel and operational semantics of language.v, with successful-output     *)
+(* limits and weakest predicates.                                             *)
+(*                                                                            *)
+(* ## Kernels and execution                                                   *)
+(*                                                                            *)
+(* ClassicalSemantics.kernel == store-indexed quantum kernel.                 *)
+(*                  denote c == denotational kernel of command c.             *)
+(*    step c s rho k s1 rho1 == outcome-labelled primitive transition.        *)
+(* terminates c s rho s1 rho1                                                 *)
+(*                           == finite terminating execution.                 *)
+(*        CQKernel.apply K d == kernel action on an arbitrary cq-state d.     *)
+(* ClassicalCQWhile.to_cqwhile                                                *)
+(*                           == translation preserving denotational kernels.  *)
+(* ClassicalOperational.route                                                 *)
+(*                           == finite outcome-labelled execution route.      *)
+(* ClassicalOperational.operational_denotational                              *)
+(*                           == for positive input, the successful-route sum  *)
+(*                              equals the denotational output.               *)
+(*     ClassicalComputations == maximal paths and successful termination.     *)
+(*                                                                            *)
+(* ## Loops, predicates, and memory                                           *)
+(*                                                                            *)
+(* ClassicalBoundedUnroll.bounded_unroll                                      *)
+(*                           == simultaneous finite unrolling, including      *)
+(*                              nested loops; converges to denote.            *)
+(* ClassicalOperationalCompletions.bounded_completion                         *)
+(*                           == successful output within a transition bound;  *)
+(*                              increases to the full output state.           *)
+(* ClassicalOperationalRouteCost                                              *)
+(*                           == exact route costs and counted termination.    *)
+(*       CQPredicate.wp, wlp == total and liberal weakest predicates.         *)
+(*               CQPrimitive == primitive-command precondition equations.     *)
+(*         CQKernelLinearity == absolute-series and mixture linearity.        *)
+(*    CQMemoryInterpretation == typed channels in a finite tensor memory.     *)
+(* ClassicalMemorySteps.step_replay                                           *)
+(*                           == a source step replays under the footprint     *)
+(*                              unitary when the command footprint lies in S. *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(*     CQPredicate.expect_wp == weakest-precondition expectation equals       *)
+(*                              post-expectation of the kernel output.        *)
+(* ClassicalBoundedLimits.bounded_unroll_cvg                                  *)
+(*                           == simultaneous nested-loop unrollings converge  *)
+(*                              in summable-row norm to the full denotation.  *)
+(* ClassicalOperationalCompletions.bounded_completion_cvg                     *)
+(*                           == bounded successful outputs converge in        *)
+(*                              cq-state norm to the full operational output. *)
+(*                                                                            *)
+(* Replay permits entangled target inputs and concerns one step. Series       *)
+(* linearity permits signed or complex weights when their sum is a cq-state.  *)
+(*                                                                            *)
+(* Feng and Ying (2021), Section 4; kernels and loops reuse                   *)
+(* veri_QEC/cqwhile.v. See README.md and PROOF_NOTES.md for scope and         *)
+(* correspondence.                                                            *)
+(*                                                                            *)
+(* ## Literature correspondences                                              *)
+(*                                                                            *)
+(* CQKernelExpectation.expect_apply_sum                                       *)
+(*                           == discrete Fubini for trace expectations of a   *)
+(*                              cq kernel; absolute rectangle bounds justify  *)
+(*                              exchanging the two sums.                      *)
+(*                                                                            *)
+(* Source: Feng and Ying, Lemmas 4.4--4.7 and Section 4.4,                    *)
+(* https://arxiv.org/abs/2008.06812v2.                                        *)
+(*                                                                            *)
+(* The operational/denotational and weakest-precondition results use the      *)
+(* current finite-memory, full-effect model.                                  *)
+(*                                                                            *)
+(* Discrete Fubini comparison: Lebl, Basic Analysis I, Exercise 2.6.15.       *)
+(* https://www.jirka.org/ra/html/sec_moreonseries.html                        *)
+(******************************************************************************)
+
 Module ClassicalSemantics.
-(* Classical-quantum language of Feng and Ying (2021), Sections 3.1 and 4.
-   The kernel combinators and unbounded loop construction are reused from
-   CoqQ's veri_QEC/cqwhile.v, including its classical types, higher-order
-   expressions and state-dependent quantum operations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -526,10 +598,7 @@ End ClassicalDeterministic.
 
 
 Module ClassicalRegisterTensor.
-(* Deterministic execution certificates for concrete algorithm loops.
-   Each constructor follows the language semantics. Certificates describe
-   finite runs, and the theorem below identifies their full unbounded-loop
-   denotation, without a truncation or a program-correctness assumption. *)
+(* Tensor-register lifting and channel identities for paired registers. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -605,7 +674,7 @@ End ClassicalRegisterTensor.
 
 
 Module CQInstrument.
-(* Extension of cqwhile kernels to arbitrary cq-states, classical.pdf 4.3–4.4. *)
+(* Summability and column-sum equations for countable quantum instruments. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -675,10 +744,8 @@ End CQInstrument.
 
 
 Module ClassicalCQWhile.
-(* Classical-quantum language of Feng and Ying (2021), Sections 3.1 and 4.
-   The kernel combinators and unbounded loop construction are reused from
-   CoqQ's veri_QEC/cqwhile.v, including its classical types, higher-order
-   expressions and state-dependent quantum operations. *)
+(* Translation to the shared cqwhile syntax and equality of denotational
+   kernels. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -781,7 +848,8 @@ End CQMemoryInstruments.
 
 
 Module ClassicalMeasurementExamples.
-(* Extension of cqwhile kernels to arbitrary cq-states, classical.pdf 4.3–4.4. *)
+(* Constant and state-dependent Boolean measurements in the shared expression
+   language. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -934,7 +1002,7 @@ End CQMemoryTransport.
 
 
 Module CQKernelLimits.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Monotonicity and norm continuity of kernel application and loop unrolling. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -1095,10 +1163,8 @@ End CQKernelExpectation.
 
 
 Module ClassicalAlgorithmLoops.
-(* Deterministic execution certificates for concrete algorithm loops.
-   Each constructor follows the language semantics. Certificates describe
-   finite runs, and the theorem below identifies their full unbounded-loop
-   denotation, without a truncation or a program-correctness assumption. *)
+(* Counted-unitary loop certificates and their exact unbounded-loop
+   denotation. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -2039,7 +2105,8 @@ End CQMemoryInterpretation.
 
 
 Module ClassicalBoundedUnroll.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Monotone simultaneous finite unrolling of commands, including nested
+   loops. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -2519,10 +2586,7 @@ End CQPredicate.
 
 
 Module ClassicalIndexedLoops.
-(* Deterministic execution certificates for concrete algorithm loops.
-   Each constructor follows the language semantics. Certificates describe
-   finite runs, and the theorem below identifies their full unbounded-loop
-   denotation, without a truncation or a program-correctness assumption. *)
+(* Execution certificates for classically indexed gate sequences. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -3126,7 +3190,7 @@ End ClassicalMemorySteps.
 
 
 Module ClassicalBoundedLimits.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Kernel limits and convergence of simultaneous bounded unrollings. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -3257,10 +3321,8 @@ End ClassicalBoundedLimits.
 
 
 Module ClassicalAlgorithmSemantics.
-(* Deterministic execution certificates for concrete algorithm loops.
-   Each constructor follows the language semantics. Certificates describe
-   finite runs, and the theorem below identifies their full unbounded-loop
-   denotation, without a truncation or a program-correctness assumption. *)
+(* Predicate-transformer and register-channel consequences of exact execution
+   certificates. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -3407,8 +3469,8 @@ End CQKernelLinearity.
 
 
 Module CQPrimitive.
-(* Weakest preconditions for arbitrary classical-quantum kernels.
-   See PROOF_NOTES.md for the infinite-sum and duality arguments. *)
+(* Weakest-precondition equations for assignment and the quantum and
+   probabilistic primitives. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.

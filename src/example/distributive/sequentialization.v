@@ -1,4 +1,3 @@
-(* Distributive: sequentialization. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From Stdlib Require Import String.
@@ -22,11 +21,82 @@ From quantum.example.distributive Require Import language operational confluence
   semantics.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Sequentialization of distributed quantum programs                        *)
+(*                                                                            *)
+(* Serialization into classical-quantum commands, with operational equality   *)
+(* for unbounded local repetitions and network rounds.                        *)
+(*                                                                            *)
+(* ## DistributedSequentialization                                            *)
+(*                                                                            *)
+(*          translate_atom a == shared-language command for atom a.           *)
+(*     translate_statement s == translation of guarded source statement s.    *)
+(*            priority_guard == guard selecting one serial scheduling choice. *)
+(* DistributedSerialScheduler.rendezvous_indices p                            *)
+(*                           == finite indices of possible process            *)
+(*                              rendezvous.                                   *)
+(*           sequentialize p == raw network serializer.                       *)
+(* successful_sequentialize p                                                 *)
+(*                           == serializer followed by successful-termination *)
+(*                              test.                                         *)
+(*                                                                            *)
+(* ## Residual commands and limits                                            *)
+(*                                                                            *)
+(* DistributedResidualSemantics.residual_command                              *)
+(*                           == active local controls followed by network     *)
+(*                              tail.                                         *)
+(* DistributedLocalIterations.local_iter                                      *)
+(*                           == finite local operational unfolding.           *)
+(* DistributedLocalIterationLimits.local_iter_limit                           *)
+(*                           == for residual-well-formed controls, finite     *)
+(*                              local unfolding limits equal translated       *)
+(*                              semantics.                                    *)
+(* DistributedNetworkIterations.network_iter                                  *)
+(*                           == finite network-round unfolding.               *)
+(* DistributedNetworkIterations.network_iter_limit                            *)
+(*                           == the limit of finite round unfoldings is the   *)
+(*                              network-tail denotation.                      *)
+(*                                                                            *)
+(* ## Semantic correspondence                                                 *)
+(*                                                                            *)
+(* DistributedCorrespondence.residual_value                                   *)
+(*                           == serialized residual output equals global      *)
+(*                              value on the serial invariant, with           *)
+(*                              normalized density.                           *)
+(* DistributedCorrespondence.denote_program_sequentialize                     *)
+(*                           == on normalized point inputs, operational       *)
+(*                              output equals the successful serializer       *)
+(*                              output.                                       *)
+(* DistributedExecutionCorrespondence.run_translate                           *)
+(*                           == operational and serialized execution agree on *)
+(*                              every cq-input state.                         *)
+(* DistributedAllRendezvous.all_tail_invariants                               *)
+(*                           == the network-tail weakest predicate is         *)
+(*                              invariant under every enabled rendezvous      *)
+(*                              body.                                         *)
+(* DistributedLinearity.run_weighted_sum                                      *)
+(*                           == execution commutes with an absolutely         *)
+(*                              summable weighted family whose sum is a       *)
+(*                              cq-state.                                     *)
+(* DistributedLinearity.run_mix                                               *)
+(*                           == execution commutes with subdistribution       *)
+(*                              mixtures.                                     *)
+(*                                                                            *)
+(* Priority belongs to the serializer; source guards remain exclusive. Limit  *)
+(* arguments include blocked boundaries and partially completed bodies.       *)
+(* Signed or complex weights are allowed when their sum is a cq-state.        *)
+(*                                                                            *)
+(* Feng, Li and Ying (2022), Section 4. See README.md and PROOF_NOTES.md.     *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, Theorem 12 in arXiv v1,                         *)
+(* https://arxiv.org/abs/2104.14796v1.                                        *)
+(*                                                                            *)
+(* The correspondence uses successful_sequentialize, including the final TERM *)
+(* test. The raw serializer can terminate at a blocked source network.        *)
+(******************************************************************************)
+
 Module DistributedSequentialization.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -171,8 +241,8 @@ End DistributedSequentialization.
 
 
 Module DistributedGuardSemantics.
-(* Independent guarded-command rules, quantum ranking assertions, and
-   soundness/completeness for their shared-language translation. *)
+(* Selected and disabled guarded branches in the translated command
+   semantics. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -232,9 +302,8 @@ End DistributedGuardSemantics.
 
 
 Module DistributedSerialScheduler.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Idle controls, serial local execution, and rendezvous indices for the
+   chosen serializer. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -508,9 +577,7 @@ End DistributedSerialScheduler.
 
 
 Module DistributedStoppedInvariant.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Preservation of stopped-process validity by global descriptors and steps. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -612,7 +679,8 @@ End DistributedStoppedInvariant.
 
 
 Module DistributedResidualSemantics.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Residual commands and states for active local controls followed by the
+   network tail. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -834,9 +902,7 @@ End DistributedResidualSemantics.
 
 
 Module DistributedLocalCorrespondence.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Local operational-step and translated-precondition equations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1094,7 +1160,8 @@ End DistributedLocalCorrespondence.
 
 
 Module DistributedBoundarySemantics.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Terminated and blocked boundaries, with successful-output and
+   residual-value equations. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -1306,9 +1373,8 @@ End DistributedActivePairs.
 
 
 Module DistributedSerialInvariant.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Serial-control invariants and compatibility of residual states with
+   scheduler projection. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1369,9 +1435,8 @@ End DistributedSerialInvariant.
 
 
 Module DistributedLocalIterations.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Finite local unfoldings, their monotonicity, and weighted residual
+   outputs. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1510,7 +1575,7 @@ End DistributedLocalIterations.
 
 
 Module DistributedLocalHarmonic.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* The local-step harmonicity equation for residual states. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -1559,7 +1624,7 @@ End DistributedLocalHarmonic.
 
 
 Module DistributedRendezvousHarmonic.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* The rendezvous-step harmonicity equation for the selected network tail. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -1675,9 +1740,8 @@ End DistributedRendezvousHarmonic.
 
 
 Module DistributedLocalIterationBounds.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Finite-unrolling bounds for translated local statements and residual
+   continuations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1937,7 +2001,7 @@ End DistributedLocalIterationBounds.
 
 
 Module DistributedNetworkIterations.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Finite network-round iterations and convergence to the network tail. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -2046,7 +2110,8 @@ End DistributedNetworkIterations.
 
 
 Module DistributedBoundaryLower.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Successful value preserved by deterministic steps and ready terminated
+   controls. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -2129,7 +2194,7 @@ End DistributedBoundaryLower.
 
 
 Module DistributedSerialUpper.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* The operational value is bounded above by serialized residual output. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -2227,9 +2292,7 @@ End DistributedSerialUpper.
 
 
 Module DistributedLocalIterationLimits.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Upper bounds, suffix limits, and norm convergence of local iterations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -2483,9 +2546,8 @@ End DistributedLocalLower.
 
 
 Module DistributedLocalExpectationLimits.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Continuity of local-iteration kernels, weakest predicates, and their
+   expectation pairings. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -2780,7 +2842,7 @@ End DistributedActiveLower.
 
 
 Module DistributedNetworkLower.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* The network tail is bounded above by operational successful value. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -3287,7 +3349,8 @@ End DistributedRankingControls.
 
 
 Module DistributedAllRendezvous.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Tail-precondition invariants for every enabled rendezvous, including
+   actions not selected by serial priority. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -3454,7 +3517,8 @@ End DistributedAllRendezvous.
 
 
 Module DistributedExecutionCorrespondence.
-(* Operational linearity for distributed programs. See ../classical/PROOF_NOTES.md. *)
+(* Equality of operational and serialized execution on arbitrary
+   classical-quantum input states. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.

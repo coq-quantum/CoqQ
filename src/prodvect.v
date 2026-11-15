@@ -4,11 +4,29 @@ From mathcomp Require Import all_ssreflect ssralg ssrnum finalg countalg poly
   mxalgebra mxred vector ring_quotient fraction zmodp.
 Import GRing.Theory.
 
-(************************************************************************)
-(*                Variant of dependent finite function                  *)
-(************************************************************************)
+(**md**************************************************************************)
+(* # Dependent finite products of vector spaces                               *)
+(*                                                                            *)
+(* A wrapper for dependent finite functions, with coordinatewise algebra and  *)
+(* finite-dimensional vector-space instances.                                 *)
+(*                                                                            *)
+(*                 mvector E == dependent family with coordinate u i : E i    *)
+(*        mvector_of_fun k F == dependent product constructed from F          *)
+(*        \mvector_(i : I) F := mvector_of_fun mvector_key (fun i : I => F)   *)
+(*                       mvE == evaluation of a constructed coordinate        *)
+(*                  mvectorP == equality iff all coordinates are equal        *)
+(*          mvector_vect_iso == coordinate isomorphism with a row space of    *)
+(*                              dimension \sum_i dim (E i)                    *)
+(*                                                                            *)
+(* Equality, choice, countability, and finiteness are inherited from the      *)
+(* coordinate types. Addition, negation, and scaling are coordinatewise.      *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*                   mv_sumE == finite sums of dependent vectors evaluate     *)
+(*                              coordinatewise                                *)
+(******************************************************************************)
 
-(* -------------------------------------------------------------------- *)
 Set   Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.

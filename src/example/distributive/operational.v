@@ -1,4 +1,3 @@
-(* Distributive: operational. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From Stdlib Require Import String.
@@ -22,10 +21,81 @@ Require Import extnum ctopology hermitian inhabited quantum hspace summable qreg
 From quantum.example.distributive Require Import language.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Probabilistic distributed operational semantics                          *)
+(*                                                                            *)
+(* Explicit weighted branches and small steps, retaining scheduler choices,   *)
+(* branch multiplicity, and normalized quantum outcomes.                      *)
+(*                                                                            *)
+(* ## DistributedOperational                                                  *)
+(*                                                                            *)
+(*                  family X == indexed weighted family of X-valued branches. *)
+(*            family_mass mu == sum of branch weights.                        *)
+(*     probability_family mu == nonnegative weights summing to one.           *)
+(*       local_configuration == local control, classical store, and quantum   *)
+(*                              state.                                        *)
+(*    global_configuration n == n process controls with store and quantum     *)
+(*                              state.                                        *)
+(*   local_step, global_step == local and rendezvous transition relations.    *)
+(* terminal, successful, deadlock                                             *)
+(*                           == stopped, successful, and blocked              *)
+(*                              configurations.                               *)
+(* family_at, same_distribution                                               *)
+(*                           == aggregation and equality of branch            *)
+(*                              probabilities.                                *)
+(*                                                                            *)
+(* ## Computations, instruments, and memory                                   *)
+(*                                                                            *)
+(* DistributedOperational.computation                                         *)
+(*                           == infinite sequence of probabilistic stages.    *)
+(*      DistributedScheduler == enabled actions, disjoint labels, and unique  *)
+(*                              rendezvous partners.                          *)
+(* DistributedWeighted.weighted_sum                                           *)
+(*                           == summable weighted operator output.            *)
+(* DistributedResults.stage_state                                             *)
+(*                           == successful cq-state of a finite stage.        *)
+(* DistributedResults.result_state                                            *)
+(*                           == limit of successful finite-stage states.      *)
+(* DistributedResidual.configuration_owned                                    *)
+(*                           == residual ownership invariant.                 *)
+(* DistributedGlobalInstruments.descriptor                                    *)
+(*                           == global action instrument with classical       *)
+(*                              updates.                                      *)
+(*   DistributedChangeAccess == classical change/access and quantum           *)
+(*                              footprints.                                   *)
+(*   DistributedMemoryReplay == actual one-step replay under a                *)
+(*                              source-footprint unitary in an independent    *)
+(*                              finite memory.                                *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* DistributedResults.computation_converges                                   *)
+(*                           == every operational computation computes its    *)
+(*                              limiting successful cq-state.                 *)
+(* DistributedResidual.global_step_owned                                      *)
+(*                           == well-formed processes preserve configuration  *)
+(*                              ownership in every global-step branch.        *)
+(* DistributedMemoryReplay.global_step_memory_replay                          *)
+(*                           == normalized owned steps replay in the target   *)
+(*                              memory when its footprint contains the        *)
+(*                              network and stores agree on network reads.    *)
+(*                                                                            *)
+(* Zero-weight branches have no probabilistic support. Failure and terminal   *)
+(* stuttering are explicit. Memory replay allows entangled target inputs and  *)
+(* concerns one step.                                                         *)
+(*                                                                            *)
+(* Feng, Li and Ying (2022), Table 1 and Section 3.2. See README.md and       *)
+(* PROOF_NOTES.md.                                                            *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, Section 3, https://arxiv.org/abs/2104.14796v1.  *)
+(*                                                                            *)
+(* The computation-limit construction retains successful output only; memory  *)
+(* replay is a one-step result with explicit footprint and ownership          *)
+(* premises.                                                                  *)
+(******************************************************************************)
+
 Module DistributedOperational.
-(* Explicit probabilistic small-step semantics, distributive.pdf Table 1 and
-   Section 3.2. Branch families retain multiplicity; zero-weight outcomes have
-   no probabilistic support. Scheduling choices remain in the step relation. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -421,9 +491,8 @@ End DistributedOperational.
 
 
 Module DistributedDistribution.
-(* Explicit probabilistic small-step semantics, distributive.pdf Table 1 and
-   Section 3.2. Branch families retain multiplicity; zero-weight outcomes have
-   no probabilistic support. Scheduling choices remain in the step relation. *)
+(* Distribution equivalence, probabilistic bind, and canonical operational
+   computations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -808,9 +877,8 @@ End DistributedDistribution.
 
 
 Module DistributedScheduler.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Enabled-action labels, unique rendezvous partners, and disjointness of
+   competing actions. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1057,9 +1125,7 @@ End DistributedScheduler.
 
 
 Module DistributedObservables.
-(* Explicit probabilistic small-step semantics, distributive.pdf Table 1 and
-   Section 3.2. Branch families retain multiplicity; zero-weight outcomes have
-   no probabilistic support. Scheduling choices remain in the step relation. *)
+(* Summable observables and their exchange laws under probabilistic bind. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1240,9 +1306,7 @@ End DistributedObservables.
 
 
 Module DistributedWeighted.
-(* Explicit probabilistic small-step semantics, distributive.pdf Table 1 and
-   Section 3.2. Branch families retain multiplicity; zero-weight outcomes have
-   no probabilistic support. Scheduling choices remain in the step relation. *)
+(* Summable weighted operator sums and their bind and limit laws. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1422,9 +1486,8 @@ End DistributedWeighted.
 
 
 Module DistributedLocalActions.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Canonical local successors, determinism, footprints, and unchanged
+   classical stores. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1779,9 +1842,7 @@ End DistributedResults.
 
 
 Module DistributedInstruments.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Outcome-indexed local instruments and normalized branch channels. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1948,9 +2009,7 @@ End DistributedInstruments.
 
 
 Module DistributedProgress.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Canonical local successors satisfy the operational step relation. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1984,9 +2043,8 @@ End DistributedProgress.
 
 
 Module DistributedResidual.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Ownership preservation through residual controls, global steps, and
+   computations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -2212,9 +2270,8 @@ End DistributedResidual.
 
 
 Module DistributedInterchange.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Commutation of independent local maps, classical updates, and enabled
+   actions. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -2490,9 +2547,8 @@ End DistributedLocalMaps.
 
 
 Module DistributedGlobalActions.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Labelled global actions, participant sets, and deterministic action
+   successors. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -2687,9 +2743,7 @@ End DistributedGlobalActions.
 
 
 Module DistributedGlobalInstruments.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Enabled global descriptors and their operational branch instruments. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -3285,9 +3339,9 @@ End DistributedChangeAccess.
 
 
 Module DistributedMemoryReplay.
-(* Explicit probabilistic small-step semantics, distributive.pdf Table 1 and
-   Section 3.2. Branch families retain multiplicity; zero-weight outcomes have
-   no probabilistic support. Scheduling choices remain in the step relation. *)
+(* Independent finite-memory interpretation and replay of actual one-step
+   transitions under a source-footprint unitary. See PROOF_NOTES.md for the
+   target-memory and entanglement scope. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.

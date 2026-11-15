@@ -1,4 +1,3 @@
-(* Distributive: semantics. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From Stdlib Require Import String.
@@ -20,10 +19,66 @@ From quantum.example.distributive Require Import language operational
   confluence.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Scheduler-independent distributed semantics                              *)
+(*                                                                            *)
+(* Successful-state denotation from the concrete operational diamond,         *)
+(* extended to arbitrary subnormalized classical-quantum inputs.              *)
+(*                                                                            *)
+(* ## DistributedSchedulerResults                                             *)
+(*                                                                            *)
+(*      projected_stage pi k == projected k-th stage of computation pi.       *)
+(* DistributedSchedulerResults.stage_scheduler_independent                    *)
+(*                           == from an owned configuration, any two          *)
+(*                              computations have equal successful states at  *)
+(*                              each stage.                                   *)
+(* DistributedSchedulerResults.result_scheduler_independent                   *)
+(*                           == from an owned configuration, computation      *)
+(*                              results are independent of the scheduler.     *)
+(*      denote_configuration == canonical limiting successful output.         *)
+(*    denote_program P m rho == output from store m and normalized density    *)
+(*                              rho.                                          *)
+(* DistributedSchedulerResults.denotational_results_singleton                 *)
+(*                           == for normalized owned input, the operational   *)
+(*                              result set contains exactly the denotation.   *)
+(*                                                                            *)
+(* ## DistributedGlobalValue                                                  *)
+(*                                                                            *)
+(*           approximant k c == k-step successful-value approximation.        *)
+(*                   value c == limit of successful-value approximations.     *)
+(* DistributedGlobalValue.value_bellman                                       *)
+(*                           == value is the weighted successor value for any *)
+(*                              projected step.                               *)
+(* DistributedGlobalValue.value_least                                         *)
+(*                           == value is below every norm-bounded             *)
+(*                              superharmonic function above successful       *)
+(*                              output.                                       *)
+(* DistributedGlobalValue.value_denote                                        *)
+(*                           == on normalized owned configurations, value     *)
+(*                              equals the configuration denotation.          *)
+(*                                                                            *)
+(* ## DistributedCQInput                                                      *)
+(*                                                                            *)
+(*                    extend == summable extension from normalized point      *)
+(*                              inputs.                                       *)
+(*                   run P d == operational execution on an arbitrary         *)
+(*                              cq-state d.                                   *)
+(*     run_point, run_kernel == point-state and kernel compatibility.         *)
+(*                                                                            *)
+(* Feng, Li and Ying (2022), Section 3 and Appendix C.1. See README.md and    *)
+(* PROOF_NOTES.md for the diamond and monotone-mixture arguments.             *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, Theorem 9 (Determinism) in arXiv v1,            *)
+(* https://arxiv.org/abs/2104.14796v1.                                        *)
+(*                                                                            *)
+(* result_scheduler_independent and denotational_results_singleton give this  *)
+(* theorem in the owned finite-memory model. value_bellman is a linear        *)
+(* successful-output equation, with no reward maximization or optimal-control *)
+(* claim.                                                                     *)
+(******************************************************************************)
+
 Module DistributedSchedulerResults.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.

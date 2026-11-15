@@ -9,11 +9,56 @@ Require Import mcextra mcaextra notation hermitian lfpred superop quantum
   orthomodular hspace inhabited autonat prodvect tensor mxpred cpo extnum
   ctopology qreg qmem.
 From quantum.dirac Require Import hstensor.
-(* Require Import Relation_Definitions Setoid. *)
-
-(*****************************************************************************)
-(*                      Formalization of Section 3 & 4                       *)
-(*****************************************************************************)
+(**md**************************************************************************)
+(* # Quantum language with prescriptions                                      *)
+(*                                                                            *)
+(* Syntax, semantics, and subspace transformers for Sections 2--3 of the      *)
+(* refinement development.                                                    *)
+(*                                                                            *)
+(* ## Commands and semantics                                                  *)
+(*                                                                            *)
+(*                      cmd_ == basic commands, assertions, prescriptions,    *)
+(*                              probabilistic choice, conditionals, and       *)
+(*                              loops.                                        *)
+(*         prescription_ P Q == operations satisfying the subspace            *)
+(*                              specification P, Q.                           *)
+(*              executable c == absence of prescriptions.                     *)
+(*                    fsem c == set of superoperators over the default        *)
+(*                              memory.                                       *)
+(*                                                                            *)
+(* ## Hoare logic and transformers                                            *)
+(*                                                                            *)
+(*               hoare P Q c == subspace triple for every denotation of c.    *)
+(*                   wlp c Q == weakest liberal precondition.                 *)
+(*                    sp c P == strongest postcondition.                      *)
+(*            kerh_init_dual == initialization precondition construction.     *)
+(*                supph_init == initialization postcondition construction.    *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*                   fsem_qo == all prescribed or executable denotations are  *)
+(*                              quantum operations.                           *)
+(* hoare_iff_pre, hoare_iff_post                                              *)
+(*                           == support and dual-kernel characterizations of  *)
+(*                              subspace Hoare triples.                       *)
+(*       wlp_hoare, sp_hoare == weakest liberal and strongest postconditions  *)
+(*                              satisfy the corresponding triple.             *)
+(*                  sp_least == the strongest postcondition is below every    *)
+(*                              subspace bounding all output supports.        *)
+(*                                                                            *)
+(* ## Literature correspondences                                              *)
+(*                                                                            *)
+(*            wlp_str_assert == Sasaki implication gives the liberal          *)
+(*                              precondition of a projective assertion.       *)
+(*             sp_str_assert == Sasaki projection gives the strongest         *)
+(*                              postcondition of a projective assertion.      *)
+(* Source: Feng, Zhou and Xu, Refinement Calculus of Quantum Programs with    *)
+(* Projective Assertions, Sections 2--3, https://arxiv.org/abs/2311.14215v1.  *)
+(*                                                                            *)
+(* hoare_iff_pre/post match Lemma 2.5; wlp/sp structure laws match Lemmas     *)
+(* 3.2/3.4 in this version. All assertions are projective subspaces and       *)
+(* correctness is partial.                                                    *)
+(******************************************************************************)
 
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 Import DefaultQMem.Exports.
@@ -31,7 +76,7 @@ Section Syntax.
 Local Open Scope set_scope.
 
 (*****************************************************************************)
-(*                        Syntax of Definition 3.1                           *)
+(*                          Syntax of Definition 2.1                          *)
 (*****************************************************************************)
 Inductive cmd_ : Type :=
   | skip_
@@ -158,7 +203,7 @@ Local Open Scope classical_set_scope.
 Import HermitianTopology.
 
 (*****************************************************************************)
-(*                       Semantics of Definition 3.1                         *)
+(*                        Semantics of Definition 2.1                         *)
 (* We here use the default memory model msys to formalize the semantics      *)
 (*****************************************************************************)
 Fixpoint fsem_aux (c : cmd_) : set 'SO[msys]_finset.setT  := 
@@ -292,11 +337,11 @@ Definition fsemE := (fsem_abortE, fsem_skipE, fsem_initialE,
   fsem_prob_choiceE, fsem_conditionE, fsem_sequenceE, fsem_whileE).
 
 (*****************************************************************************)
-(*                                 Lemma 3.2                                 *)
+(*                                 Lemma 2.2                                  *)
 (* ------------------------------------------------------------------------- *)
 (* In our paper, 'super-operator' defaultly refers to completely-positive    *)
 (* trace-nonincreasing (cptn) super operators (see just before Section 2.2)  *)
-(* In CoqQ, 'SO is super-operators without further restriction, so Lemma 3.2 *)
+(* In CoqQ, 'SO is super-operators without further restriction, so Lemma 2.2  *)
 (* is stated as follows by asserting that f is a cptn super-operator         *)
 (*****************************************************************************)
 Lemma fsem_qo (c : cmd_) (f : 'SO) : fsem c f -> f \is cptn.
@@ -446,7 +491,7 @@ by rewrite CP_supph_le; split; rewrite -supp_le_trlfE/= dualso_trlfE
 Qed.
 
 (*****************************************************************************)
-(*                                 Lemma 3.5                                 *)
+(*                                 Lemma 2.5                                  *)
 (*****************************************************************************)
 Lemma hoare_iff_pre P Q c :
   hoare P Q c <-> (forall E, fsem c E -> supph (E P) `<=` Q).
@@ -472,7 +517,7 @@ Lemma wlp_ubounded c Q E :
   fsem c E -> wlp c Q `<=` kerh (E^*o (~` Q)%HS).
 Proof. by move=>Pe; rewrite /wlp; apply: (caps_inf (i := E)). Qed.
 
-(*************************     Definition 4.1 (1)    *************************)
+(*************************     Definition 3.1 (1)    *************************)
 Lemma wlp_hoare c Q : hoare (wlp c Q) Q c.
 Proof. rewrite hoare_iff_post; exact: wlp_ubounded. Qed.
 
@@ -480,7 +525,7 @@ Lemma wlp_greatest c (Q Q' : {hspace _}) :
   (forall E, fsem c E -> Q' `<=` kerh (E^*o (~` Q)%HS)) -> Q' `<=` wlp c Q.
 Proof. by move=>PQ; apply: caps_lub. Qed.
 
-(*************************     Definition 4.1 (2)    *************************)
+(*************************     Definition 3.1 (2)    *************************)
 Lemma wlp_weakest c (Q P : {hspace _}) :
   hoare P Q c -> P `<=` wlp c Q.
 Proof. by rewrite hoare_iff_post; exact: wlp_greatest. Qed.
@@ -489,7 +534,7 @@ Lemma sp_lbounded c (P : {hspace _}) E :
   fsem c E -> supph (E P) `<=` sp c P.
 Proof. by move=>Pe; rewrite /sp; apply: (cups_sup (i := E)). Qed.
 
-(*************************     Definition 4.3 (1)    *************************)
+(*************************     Definition 3.3 (1)    *************************)
 Lemma sp_hoare c P : hoare P (sp c P) c.
 Proof. rewrite hoare_iff_pre; exact: sp_lbounded. Qed.
 
@@ -497,7 +542,7 @@ Lemma sp_least c (P P' : {hspace _}) :
   (forall E, fsem c E -> supph (E P) `<=` P') -> sp c P `<=` P'.
 Proof. by move=>PQ; apply: cups_glb. Qed.
 
-(*************************     Definition 4.3 (2)    *************************)
+(*************************     Definition 3.3 (2)    *************************)
 Lemma sp_strongest c (P Q : {hspace _}) :
   hoare P Q c -> sp c P `<=` Q.
 Proof. by rewrite hoare_iff_pre; exact: sp_least. Qed.
@@ -511,7 +556,7 @@ Definition supph_init T (x : 'QReg[T]) (P : {hspace 'H[msys]_finset.setT}) :=
   supph (liftfso (initialso (tv2v x ''witness)) P).
 
 (*****************************************************************************)
-(*              Lemma 4.2 : structure representation of wlp                  *)
+(*                Lemma 3.2 : structure representation of wlp                 *)
 (*****************************************************************************)
 Lemma wlp_str_1 c : wlp c `1` = `1`.
 Proof.
@@ -724,7 +769,7 @@ by rewrite -kerh_cp_supp/= dualso_formE hermf_adjE/=
 Qed.
 
 (*****************************************************************************)
-(*              Lemma 4.4 : structure representation of sp                   *)
+(*                 Lemma 3.4 : structure representation of sp                 *)
 (*****************************************************************************)
 Lemma sp_str_0 c : sp c `0` = `0`.
 Proof.

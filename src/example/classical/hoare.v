@@ -1,4 +1,3 @@
-(* Classical: hoare. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -14,9 +13,64 @@ From quantum.dirac Require Import hstensor.
 From quantum.example.veri_QEC Require Import cqwhile.
 From quantum.example.classical Require Import language state assertion
   semantics.
+
+(**md**************************************************************************)
+(* # Hoare logic for classical-quantum programs                               *)
+(*                                                                            *)
+(* Independent partial- and total-correctness rules over full effect-valued   *)
+(* semantic assertions, with soundness and relative completeness.             *)
+(*                                                                            *)
+(* ## CQHoare                                                                 *)
+(*                                                                            *)
+(*                   run c d := CQKernel.apply (denote c) d                   *)
+(*         valid total P c Q == expectation correctness for all cq-inputs;    *)
+(*                              total selects total or partial correctness.   *)
+(*            wp_command c Q == total weakest precondition.                   *)
+(*           wlp_command c Q == liberal weakest precondition.                 *)
+(*             pre total c Q == weakest predicate for the chosen mode.        *)
+(*             ranking P b c == decreasing effect assertions, initially above *)
+(*                              P, with zero limit and a loop-step bound.     *)
+(*       derives total P c Q == independent syntax-directed derivation.       *)
+(*     CQHoare.derives_sound == derivability implies expectation validity.    *)
+(*  CQHoare.derives_complete == validity over semantic assertions implies an  *)
+(*                              independent derivation, in either mode.       *)
+(*    CQHoare.sound_complete == derivability is equivalent to validity.       *)
+(*                                                                            *)
+(* ## Auxiliary interfaces                                                    *)
+(*                                                                            *)
+(*      CQNormalizedValidity == validity tested on normalized point states.   *)
+(*                 CQRanking == infimum characterization and construction of  *)
+(*                              zero-limit quantum rankings.                  *)
+(*  CQStateUpdate.substitute == classical-store substitution in assertions.   *)
+(* CQStateUpdate.update_state                                                 *)
+(*                           == corresponding state update.                   *)
+(*       CQRankingComplement == rankings via complementary partial            *)
+(*                              assertions; derived total-while rule.         *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* CQNormalizedValidity.valid_normalized_iff                                  *)
+(*                           == all-input validity is equivalent to validity  *)
+(*                              on normalized point states.                   *)
+(* CQRankingComplement.ranking_iff_partial                                    *)
+(*                           == zero-limit rankings are equivalent to         *)
+(*                              complementary partial assertions increasing   *)
+(*                              to top.                                       *)
+(*                                                                            *)
+(* Partial correctness accounts for lost mass. Semantic validity is not a     *)
+(* constructor of derives. Feng and Ying (2021); see README.md and            *)
+(* PROOF_NOTES.md.                                                            *)
+(*                                                                            *)
+(* Source: Feng and Ying, Theorems 5.1/5.3 and Lemma 5.4,                     *)
+(* https://arxiv.org/abs/2008.06812v2.                                        *)
+(*                                                                            *)
+(* Soundness and relative completeness hold for this independent calculus     *)
+(* over all semantic effects; the paper restricted assertion domain is not    *)
+(* used for completeness.                                                     *)
+(******************************************************************************)
+
 Module CQHoare.
 Local Open Scope classical_set_scope.
-(* Core Hoare calculus, loop rankings, soundness, and relative completeness. See PROOF_NOTES.md. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -660,7 +714,8 @@ End CQNormalizedValidity.
 
 
 Module CQRanking.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Zero-limit quantum rankings and the ranking construction for total while
+   completeness. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -701,7 +756,8 @@ End CQRanking.
 
 
 Module CQRuleExamples.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Applications of the independent calculus to assignment, terminating loops,
+   and divergent loops. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.

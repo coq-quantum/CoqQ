@@ -1,4 +1,3 @@
-(* Classical: language. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -11,11 +10,51 @@ Require Import mcextra mcaextra notation mxpred extnum ctopology svd mxnorm
   hermitian inhabited prodvect tensor quantum hspace summable qreg qmem.
 From quantum.dirac Require Import hstensor.
 From quantum.example.veri_QEC Require Import cqwhile.
+
+(**md**************************************************************************)
+(* # Classical-quantum programs and footprints                                *)
+(*                                                                            *)
+(* Typed classical expressions and quantum commands, sharing the types and    *)
+(* state-dependent primitives of veri_QEC/cqwhile.v.                          *)
+(*                                                                            *)
+(* ## ClassicalLanguage                                                       *)
+(*                                                                            *)
+(*                      sort := cType                                         *)
+(*           variable, store == typed classical variables and stores.         *)
+(*          expression, eval == higher-order expressions and evaluation.      *)
+(*  EVar, EConst, EApp, ELam == expression constructors.                      *)
+(*               probability == state-dependent distribution of mass one.     *)
+(*                   command == classical-quantum primitive commands,         *)
+(*                              sequence, conditionals, and while loops.      *)
+(*              unroll b c n == n-fold loop unfolding, aborting at depth      *)
+(*                              zero.                                         *)
+(*                                                                            *)
+(* ## Footprints                                                              *)
+(*                                                                            *)
+(*                identifier == a classical name together with its type.      *)
+(*    expression_variables e == classical support of e; possibly infinite.    *)
+(*     writes c, variables c == possible writes and classical support.        *)
+(*       quantum_variables c == finite quantum-register footprint.            *)
+(* ClassicalFootprint.agree_on                                                *)
+(*                           == agreement of stores on a classical support.   *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* ClassicalFootprint.eval_local                                              *)
+(*                           == stores agreeing on expression support give    *)
+(*                              equal evaluation, including higher-order      *)
+(*                              lambdas.                                      *)
+(*                                                                            *)
+(* Feng and Ying (2021), Sections 3.1 and 4. See README.md and                *)
+(* PROOF_NOTES.md.                                                            *)
+(*                                                                            *)
+(* Source: Feng and Ying, Sections 3--4, https://arxiv.org/abs/2008.06812v2.  *)
+(*                                                                            *)
+(* Typed cqwhile expressions extend the paper syntax; eval_local is an        *)
+(* expression-locality lemma, rather than a separately named theorem.         *)
+(******************************************************************************)
+
 Module ClassicalLanguage.
-(* Classical-quantum language of Feng and Ying (2021), Sections 3.1 and 4.
-   The kernel combinators and unbounded loop construction are reused from
-   CoqQ's veri_QEC/cqwhile.v, including its classical types, higher-order
-   expressions and state-dependent quantum operations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.

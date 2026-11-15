@@ -1,4 +1,3 @@
-(* Distributive: confluence. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From Stdlib Require Import String.
@@ -20,10 +19,52 @@ Require Import mcextra extnum ctopology hermitian inhabited quantum hspace
 From quantum.example.distributive Require Import language operational.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Probabilistic diamonds for distributed execution                         *)
+(*                                                                            *)
+(* An abstract finite-horizon theorem and the concrete weighted diamond used  *)
+(* for distributed scheduler independence.                                    *)
+(*                                                                            *)
+(* ## Abstract strong diamond: ProbabilisticDiamond                           *)
+(*                                                                            *)
+(* horizon policy observe k x                                                 *)
+(*                           == k-stage observable under a fixed policy.      *)
+(*      evolution step mu nu == one lifted weighted evolution.                *)
+(* ProbabilisticDiamond.finite_horizon_unique                                 *)
+(*                           == under probability, one-step agreement, and    *)
+(*                              strong-diamond hypotheses, every evolution    *)
+(*                              has the policy horizon value.                 *)
+(*                                                                            *)
+(* ## Concrete distributed diamond                                            *)
+(*                                                                            *)
+(* DistributedLocalDiamond.pair_family                                        *)
+(*                           == joint family for commuting local instruments. *)
+(* DistributedSchedulerSemantics.failure                                      *)
+(*                           == frozen failed configuration.                  *)
+(*                  collapse == projection freezing success and failure.      *)
+(*            projected_step == global step after projection.                 *)
+(*                    policy == chosen enabled projected action.              *)
+(* DistributedConfluence.instrument_run                                       *)
+(*                           == run of an enabled global descriptor.          *)
+(* DistributedConfluence.projected_two_step_diamond                           *)
+(*                           == any two projected steps from an owned         *)
+(*                              configuration have a weighted two-step join.  *)
+(*                                                                            *)
+(* The abstract theorem alone is not the distributed scheduler theorem;       *)
+(* semantics.v assembles it with the concrete diamond.                        *)
+(*                                                                            *)
+(* Feng, Li and Ying (2022), Theorem 3.9 and Appendix C.1. See README.md and  *)
+(* PROOF_NOTES.md.                                                            *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, Appendix C.1,                                   *)
+(* https://arxiv.org/abs/2104.14796v1.                                        *)
+(*                                                                            *)
+(* The weighted strong-diamond argument supports distributed determinism. It  *)
+(* is not an invocation of the terminating-rewrite version of Newman's lemma. *)
+(******************************************************************************)
+
 Module ProbabilisticDiamond.
-(* A finite-horizon argument for probabilistic strong diamonds.
-   This abstract theorem is separate from establishing its hypotheses for
-   distributed program transitions; it is not itself Theorem 3.9. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory.
 Set Implicit Arguments.
@@ -147,9 +188,8 @@ End ProbabilisticDiamond.
 
 
 Module DistributedLocalDiamond.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Joint branch families and commutation of disjoint local and rendezvous
+   instruments, for Appendix C.1. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -417,9 +457,8 @@ End DistributedLocalDiamond.
 
 
 Module DistributedSchedulerSemantics.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* Projection of successful values, failure, policies, and instrument runs
+   for the scheduler argument. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -546,9 +585,8 @@ End DistributedSchedulerSemantics.
 
 
 Module DistributedConfluence.
-(* Enabled-action structure and finite interchanges for Appendix C.1.
-   The full scheduler theorem additionally needs the weighted operational
-   diamond and its finite-horizon induction, as recorded in PROOF_NOTES.md. *)
+(* The concrete weighted two-step diamond for owned configurations, including
+   failure and terminal stuttering. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.

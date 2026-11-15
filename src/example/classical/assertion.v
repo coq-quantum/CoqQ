@@ -1,4 +1,3 @@
-(* Classical: assertion. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -14,9 +13,73 @@ From quantum.example.veri_QEC Require Import cqwhile.
 Require Import mcextra mcaextra notation mxpred extnum ctopology hermitian cpo
   quantum summable hermitian quantum summable cpo.
 From quantum.example.classical Require Import language state.
+
+(**md**************************************************************************)
+(* # Classical-quantum assertions and expectation                             *)
+(*                                                                            *)
+(* Effect-valued assertions, trace expectation, and order continuity for      *)
+(* classical-quantum states.                                                  *)
+(*                                                                            *)
+(* ## CQAssertion                                                             *)
+(*                                                                            *)
+(*        semantic_assertion := I -> 'FO(H)                                   *)
+(*           semantic_le P Q == pointwise order on effects.                   *)
+(* semantic_bottom, semantic_top                                              *)
+(*                           == constant zero and identity assertions.        *)
+(*            semantic_sup c == supremum of an increasing assertion chain.    *)
+(*   assertion Formula holds == countable-range assertions with definable     *)
+(*                              fibers for the given satisfaction relation.   *)
+(*                expect P d == sum_i Tr(P i composed with d i).              *)
+(*                  mask b P == P where classical guard b holds; zero         *)
+(*                              elsewhere.                                    *)
+(*         conditional b P Q == P where b holds; Q elsewhere.                 *)
+(*              complement P == pointwise effect complement.                  *)
+(*                                                                            *)
+(* ## Pairing, mixtures, and limits                                           *)
+(*                                                                            *)
+(*     CQExpectation.pairing == continuous trace pairing and order            *)
+(*                              separation.                                   *)
+(* CQAssertionExamples.zero_test_assertion                                    *)
+(*                           == countable, definable assertion on nat memory. *)
+(* CQAssertionSeries.expect_series                                            *)
+(*                           == expectation commutes with a positive          *)
+(*                              pointwise-summable series of effects.         *)
+(* CQMixtureExpectation.expect_mix                                            *)
+(*                           == expectation of a subdistribution mixture is   *)
+(*                              the weighted sum of expectations.             *)
+(* CQExpectationLimits.semantic_inf                                           *)
+(*                           == infimum of a decreasing assertion chain.      *)
+(*        CQStateExpectation == state order and equality tested by            *)
+(*                              expectation.                                  *)
+(* CQStateDecreasingExpectation.expect_chain_inf                              *)
+(*                           == expectations converge to the infimum value    *)
+(*                              along a decreasing state sequence.            *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* CQAssertion.semantic_omega_cpo                                             *)
+(*                           == bottom and increasing suprema satisfy the     *)
+(*                              least-upper-bound laws for semantic           *)
+(*                              assertions.                                   *)
+(* CQStateExpectation.state_le_iff_expect                                     *)
+(*                           == state order is equivalent to expectation      *)
+(*                              order for every effect-valued assertion.      *)
+(*                                                                            *)
+(* Limits and the Hoare calculus use all semantic_assertion functions;        *)
+(* closure of the restricted assertion record is not asserted. Domain repair: *)
+(* 2026-10-03.                                                                *)
+(*                                                                            *)
+(* Feng and Ying (2021), Definitions 3.5 and 3.7. See README.md and           *)
+(* PROOF_NOTES.md.                                                            *)
+(*                                                                            *)
+(* Source: Feng and Ying, Lemmas 3.9--3.12,                                   *)
+(* https://arxiv.org/abs/2008.06812v2.                                        *)
+(*                                                                            *)
+(* Order and expectation results use all semantic effects. The restricted     *)
+(* paper assertion subclass is not claimed closed under chain suprema.        *)
+(******************************************************************************)
+
 Module CQAssertion.
-(* Classical-quantum assertions and expectation, following Feng and Ying,
-   Definitions 3.5 and 3.7. See PROOF_NOTES.md and README.md. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -274,7 +337,8 @@ End CQAssertion.
 
 
 Module CQAssertionAlgebra.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Finite linear combinations and classical-mask inequalities for
+   expectation. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -339,7 +403,7 @@ End CQAssertionAlgebra.
 
 
 Module CQExpectation.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Order separation by expectation and the continuous trace pairing. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -541,7 +605,8 @@ End CQAssertionExamples.
 
 
 Module CQAssertionSeries.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Positive operator series and expectation interchange by absolute
+   summability. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -650,7 +715,7 @@ End CQAssertionSeries.
 
 
 Module CQMixtureExpectation.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Linearity of the trace pairing and expectation of cq-state mixtures. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -695,7 +760,8 @@ End CQMixtureExpectation.
 
 
 Module CQExpectationLimits.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Increasing suprema and decreasing infima of semantic assertions, with
+   expectation continuity. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -807,7 +873,8 @@ End CQExpectationLimits.
 
 
 Module CQStateExpectation.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Order separation of cq-states by assertions and extensionality of the
+   trace pairing. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -877,7 +944,7 @@ End CQStateExpectation.
 
 
 Module CQStateDecreasingExpectation.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Continuity of expectation along decreasing cq-state sequences. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.

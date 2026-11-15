@@ -12,6 +12,38 @@ Require Import mcextra mcaextra notation mxpred extnum ctopology svd mxnorm
   inhabited summable qreg qmem cqwhile qtype.
 From quantum.dirac Require Import hstensor.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
+(**md**************************************************************************)
+(* # Gate and subspace preliminaries                                          *)
+(*                                                                            *)
+(* Gate identities and subspace lemmas for Pauli assertions and error         *)
+(* correction.                                                                *)
+(*                                                                            *)
+(* ## Constructions                                                           *)
+(*                                                                            *)
+(*                TGate, ''T == pi/4 phase gate.                              *)
+(*                     iSWAP == two-qubit swap gate with the defined phase    *)
+(*                              convention.                                   *)
+(*                    Gate_* == gate multiplication and conjugation           *)
+(*                              identities.                                   *)
+(*                 espace1 f == kerh (cplmt f), the eigenvalue-one subspace.  *)
+(*            measure_proj P == binary projective measurement of subspace P.  *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*                  espace1P == x is in espace1 f iff f x = x.                *)
+(* espace1_PauliZ, espace1_PauliZN                                            *)
+(*                           == the +1 eigenspaces of Z and -Z are the zero-  *)
+(*                              and one-bit basis lines.                      *)
+(*                  espace1N == for a normal involution A, the +1 eigenspaces *)
+(*                              of A and -A are orthocomplements.             *)
+(*                                                                            *)
+(* Source: Huang et al., Appendix A, https://arxiv.org/abs/2504.07732v3.      *)
+(*                                                                            *)
+(* CP_supph_le_kerh is the finite-dimensional support/dual-kernel             *)
+(* characterization of assertion satisfaction. espace1N requires a normal     *)
+(* involution; it is not a statement for arbitrary operators.                 *)
+(******************************************************************************)
+
 Local Notation R := hermitian.R.
 Local Notation C := hermitian.C.
 

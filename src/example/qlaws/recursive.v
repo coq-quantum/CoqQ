@@ -15,9 +15,67 @@ From quantum.example.qlaws Require Import basic_def circuit.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def HermitianTopology.
 Import DefaultQMem.Exports.
 
-(****************************************************************************)
-(*            Semantics and QLaws for Recursive Quantum Program             *)
-(****************************************************************************)
+(**md**************************************************************************)
+(* # Recursive quantum program laws                                           *)
+(*                                                                            *)
+(* Finite procedure families, unfolding semantics, and laws; no               *)
+(* nondeterministic choice.                                                   *)
+(*                                                                            *)
+(* ## Procedures and semantics                                                *)
+(*                                                                            *)
+(*                      cmd_ == quantum while commands with calls indexed by  *)
+(*                              F.                                            *)
+(*                   proc_ F == procedure bodies indexed by the finite type   *)
+(*                              F.                                            *)
+(*                 rep, repn == procedure substitution and finite unfolding.  *)
+(*                  no_call_ == absence of procedure calls.                   *)
+(*              fsem_no_call == call-free command denotation.                 *)
+(*                      fsem == recursive denotation from finite unfoldings.  *)
+(*               fXs, qo_fXs == procedure functionals and quantum-operation   *)
+(*                              restriction.                                  *)
+(*                   eq_fsem == denotation equality in a fixed environment.   *)
+(*                                                                            *)
+(* ## Register dependencies                                                   *)
+(*                                                                            *)
+(*              explicit_dep == registers used directly by a procedure.       *)
+(*              implicit_dep == dependencies propagated through calls.        *)
+(*                  cmd_vset == command registers in the procedure            *)
+(*                              environment.                                  *)
+(*    cmd_var_disj, cmd_disj == register and command disjointness.            *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*                   fsem_qo == recursive commands denote quantum operations. *)
+(*             fsem_fixpoint == semantic replacement by procedure denotations *)
+(*                              leaves command semantics unchanged.           *)
+(*              qo_fXs_scott == the procedure functional preserves increasing *)
+(*                              chains and their least upper bounds.          *)
+(*               fsem_fX_lfp == procedure denotations are least among         *)
+(*                              semantic fixed points represented by          *)
+(*                              procedure families.                           *)
+(*                                                                            *)
+(* ## Literature correspondences                                              *)
+(*                                                                            *)
+(*               qo_fXs_lubE == Kleene fixed-point construction for the       *)
+(*                              omega-continuous functional on finite         *)
+(*                              families of quantum operations, iterated from *)
+(*                              bottom.                                       *)
+(*            tail_recursive == Laws, Theorem 6.1: the stated single          *)
+(*                              tail-call body equals while followed by Q,    *)
+(*                              with P and Q call-free.                       *)
+(*                                                                            *)
+(* Source: Ying, Zhou and Barthe, Laws of Quantum Programming, Propositions   *)
+(* 6.1--6.2 and Theorem 6.1, https://arxiv.org/abs/2412.19463v1.              *)
+(*                                                                            *)
+(* The initialization, conditional, sequence, and loop laws below also apply  *)
+(* in the recursive environment. Register disjointness uses the propagated    *)
+(* procedure dependencies.                                                    *)
+(*                                                                            *)
+(* Kleene comparison: Isabelle HOL.Nat, section on omega-complete partial     *)
+(* orders and omega-continuous functions; cpo.v supplies the generic theorem. *)
+(*                                                                            *)
+(* https://isabelle.in.tum.de/library/HOL/HOL-Proofs/HOL.Nat.html             *)
+(******************************************************************************)
 
 Local Notation C := hermitian.C.
 Local Open Scope set_scope.
@@ -30,11 +88,7 @@ Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 Unset SsrOldRewriteGoalsOrder.
 
-(*****************************************************************************)
-(*                     recurive without nondeterministic                     *)
-(*****************************************************************************)
 
-(* F is the finite set of identifier *)
 Inductive cmd_ {F : finType} : Type :=
     | skip_ 
     | abort_
@@ -1653,12 +1707,12 @@ Lemma while_unfold T (x : 'QReg[T]) (M N : 'QM) P :
   M ∝ N -> <{[ N[x] ▷ (M[x] * P) ]}> =c <{[ N[x] ▷ (P ;; (M[x] * P)) ]}>.
 Proof. by rewrite {1}while_fixpoint; apply: if_weaker. Qed.
 
-(* proposition 6.3 (2) : loop law, elimination *)
+(*                proposition 6.3 (3) : loop law, elimination                 *)
 Lemma while_elim T (x : 'QReg[T]) (M N : 'QM) P :
   M ^m⟂ ∝ N -> <{[ N[x] ▷ (M[x] * P) ]}> =c <{[ '[ N[x] ] ]}>.
 Proof. by rewrite while_fixpoint; apply: if_weakerrl. Qed.
 
-(* proposition 6.3 (3) : loop law, postcondition *)
+(*               proposition 6.3 (4) : loop law, postcondition                *)
 Lemma while_post T (x : 'QReg[T]) (M N : 'QM) P :
   N ≫ M -> <{[ M[x] * P ]}> =c <{[ (M[x] * P) ;; ('[ N[x] ]) ]}>.
 Proof.

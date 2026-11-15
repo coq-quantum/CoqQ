@@ -1,4 +1,3 @@
-(* Distributive: language. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From Stdlib Require Import String.
@@ -16,11 +15,66 @@ Require Import extnum ctopology hermitian inhabited quantum hspace summable qreg
   qmem.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Distributed quantum programs and communication                           *)
+(*                                                                            *)
+(* Typed guarded processes, synchronous communication, and well-formed        *)
+(* point-to-point networks.                                                   *)
+(*                                                                            *)
+(* ## DistributedLanguage                                                     *)
+(*                                                                            *)
+(*          expression, eval == classical expressions shared with cqwhile.    *)
+(*                      atom == classical and quantum primitive commands.     *)
+(*                 statement == atoms, sequences, guarded alternatives, and   *)
+(*                              repetitions with indexed branch families.     *)
+(*               exclusive g == at most one guard of g holds in any store.    *)
+(*            statement_wf s == source well-formedness; excludes residual     *)
+(*                              Finished.                                     *)
+(*             Input, Output == typed communication guards.                   *)
+(*        matches a b effect == matching guards with their assignment effect. *)
+(*       process, process_wf == guarded process and its source conditions.    *)
+(*        pairwise_private p == private classical writes and disjoint quantum *)
+(*                              registers.                                    *)
+(*          point_to_point p == point-to-point channel ownership.             *)
+(*                   program == nonempty finite network with well-formed      *)
+(*                              processes, finite reads, and ownership.       *)
+(*                  term p m == all process guards are disabled at m.         *)
+(*                                                                            *)
+(* ## Footprints and matching                                                 *)
+(*                                                                            *)
+(*      DistributedFootprint == classical, quantum, and channel footprint     *)
+(*                              laws.                                         *)
+(* DistributedCommunication.communication_effect                              *)
+(*                           == assignment atom for a matching typed          *)
+(*                              rendezvous.                                   *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* DistributedFootprint.private_changes_disjoint                              *)
+(*                           == pairwise privacy implies disjoint classical   *)
+(*                              write sets for distinct processes.            *)
+(* DistributedCommunication.matching_effect                                   *)
+(*                           == matching guards produce exactly their         *)
+(*                              assignment effect.                            *)
+(* DistributedCommunication.effect_matches                                    *)
+(*                           == a returned communication effect certifies     *)
+(*                              typed matching.                               *)
+(*                                                                            *)
+(* Expression reads may be infinite; finite process reads are a program       *)
+(* condition. Exclusive source guards impose no priority convention.          *)
+(*                                                                            *)
+(* Feng, Li and Ying, Verification of Distributed Quantum Programs, ACM TOCL  *)
+(* 23(3), article 19 (2022), Sections 2.1--2.3. See README.md and             *)
+(* PROOF_NOTES.md.                                                            *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, Section 2, https://arxiv.org/abs/2104.14796v1.  *)
+(*                                                                            *)
+(* Finite read footprints and private ownership are explicit source-language  *)
+(* conditions; the locality and matching lemmas verify this representation.   *)
+(******************************************************************************)
+
 Module DistributedLanguage.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -212,10 +266,8 @@ End DistributedLanguage.
 
 
 Module DistributedFootprint.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Classical, quantum, and channel footprint laws for source processes and
+   networks. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -267,10 +319,8 @@ End DistributedFootprint.
 
 
 Module DistributedCommunication.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Typed communication casts and the assignment effect of matching
+   input/output guards. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.

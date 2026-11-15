@@ -1,4 +1,3 @@
-(* Distributive: protocols. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From Stdlib Require Import String.
@@ -19,8 +18,77 @@ From quantum.example.distributive Require Import language operational confluence
   semantics sequentialization hoare auxiliary.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Distributed teleportation and remote CNOT                                *)
+(*                                                                            *)
+(* Concrete two-party protocols, exact quantum branch identities, ownership,  *)
+(* and correctness in the distributed operational semantics.                  *)
+(*                                                                            *)
+(* ## Quantum branches and source processes                                   *)
+(*                                                                            *)
+(* DistributedProtocolQuantum.teleport_branch                                 *)
+(*                           == teleportation Kraus branch with Pauli         *)
+(*                              correction.                                   *)
+(*             remote_branch == remote-CNOT Kraus branch with correction.     *)
+(* DistributedProtocolProcesses.two_round                                     *)
+(*                           == two guarded communication rounds.             *)
+(* teleport_alice, teleport_bob                                               *)
+(*                           == source processes for teleportation.           *)
+(*  remote_alice, remote_bob == source processes for remote CNOT.             *)
+(* DistributedProtocolOwnership.teleport_program                              *)
+(*                           == well-formed ownership-certified               *)
+(*                              teleportation.                                *)
+(*            remote_program == well-formed ownership-certified remote CNOT.  *)
+(*                                                                            *)
+(* ## Preconditions and correctness                                           *)
+(*                                                                            *)
+(* DistributedProtocolLocal.teleport_local_pre                                *)
+(*                           == local teleportation success precondition.     *)
+(* DistributedProtocolRemoteLocal.remote_local_pre                            *)
+(*                           == local remote-CNOT success precondition.       *)
+(* DistributedProtocolSerial.teleport_serial                                  *)
+(*                           == serialized teleportation command.             *)
+(* DistributedProtocolRemoteSerial.remote_serial                              *)
+(*                           == serialized remote-CNOT command.               *)
+(* DistributedProtocolCorrectness.teleport_correct                            *)
+(*                           == for normalized input vectors, total and       *)
+(*                              partial correctness of the owned              *)
+(*                              teleportation network.                        *)
+(* DistributedProtocolCorrectness.remote_correct                              *)
+(*                           == for normalized, possibly entangled inputs,    *)
+(*                              total and partial correctness of the          *)
+(*                              remote-CNOT network.                          *)
+(* DistributedProtocolDerivations                                             *)
+(*                           == both modes derived in the independent network *)
+(*                              calculus.                                     *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* DistributedProtocolQuantum.teleport_branch_correct                         *)
+(*                           == each corrected branch maps the resource to    *)
+(*                              one half of the corresponding teleportation   *)
+(*                              embedding.                                    *)
+(* DistributedProtocolQuantum.remote_branch_correct                           *)
+(*                           == each corrected resource branch implements     *)
+(*                              embedded CNOT up to its explicit phase and    *)
+(*                              factor one half.                              *)
+(*                                                                            *)
+(* The branch and precondition proofs use the corrected protocol invariant;   *)
+(* see D6 in PROOF_NOTES.md.                                                  *)
+(*                                                                            *)
+(* Feng, Li and Ying (2022), Section 6, pages 23--26. See README.md and       *)
+(* PROOF_NOTES.md for source correspondence.                                  *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, Section 6 and Appendix E,                       *)
+(* https://arxiv.org/abs/2104.14796v1.                                        *)
+(*                                                                            *)
+(* Teleportation and remote CNOT are protocol correctness specifications for  *)
+(* the explicit source programs and resources. Branch identities retain       *)
+(* measurement amplitudes and the remote-CNOT branch phase.                   *)
+(******************************************************************************)
+
 Module DistributedProtocolQuantum.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -146,7 +214,7 @@ End DistributedProtocolQuantum.
 
 
 Module DistributedProtocolEffect.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Saturation of effects on embedded protocol states. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -191,10 +259,8 @@ End DistributedProtocolEffect.
 
 
 Module DistributedProtocolProcesses.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Two-round source processes for teleportation and remote CNOT, following
+   the paper, Section 6. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -396,7 +462,8 @@ End DistributedProtocolProcesses.
 
 
 Module DistributedProtocolState.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Resource embeddings and corrected-channel equations for normalized
+   protocol states. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -501,10 +568,7 @@ End DistributedProtocolState.
 
 
 Module DistributedProtocolExecution.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Synchronized rendezvous and exact execution of the two-round control loop. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -709,10 +773,8 @@ End DistributedProtocolExecution.
 
 
 Module DistributedProtocolOwnership.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Classical, quantum, and channel ownership for the concrete two-party
+   programs. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -902,7 +964,7 @@ End DistributedProtocolOwnership.
 
 
 Module DistributedProtocolLocal.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Teleportation output effects and the local success precondition. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -967,7 +1029,8 @@ End DistributedProtocolLocal.
 
 
 Module DistributedProtocolRemoteLocal.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Remote-CNOT output effects and local success, including entangled input
+   states. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1066,7 +1129,7 @@ End DistributedProtocolRemoteLocal.
 
 
 Module DistributedProtocolRegister.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Register-action identities and concrete physical branch equations. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1158,10 +1221,8 @@ End DistributedProtocolRegister.
 
 
 Module DistributedProtocolSuffix.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Execution and preconditions of the protocol corrections after
+   communication. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1309,7 +1370,7 @@ End DistributedProtocolSuffix.
 
 
 Module DistributedProtocolRemoteOutput.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* The remote-CNOT output effect restricted to the data registers. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1342,7 +1403,7 @@ End DistributedProtocolRemoteOutput.
 
 
 Module DistributedProtocolPredicate.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Register-level effect interpretation, order, and weakest preconditions. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1382,10 +1443,7 @@ End DistributedProtocolPredicate.
 
 
 Module DistributedProtocolRemoteSerial.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Exact serialized remote-CNOT execution and its precondition equation. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1443,10 +1501,7 @@ End DistributedProtocolRemoteSerial.
 
 
 Module DistributedProtocolSerial.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Exact serialized teleportation execution and its precondition equation. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1510,10 +1565,7 @@ End DistributedProtocolSerial.
 
 
 Module DistributedProtocolPre.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Unitary and measurement preconditions for the teleportation serializer. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1576,10 +1628,7 @@ End DistributedProtocolPre.
 
 
 Module DistributedProtocolRemotePre.
-(* Source: Feng, Li and Ying, Verification of Distributed Quantum Programs,
-   ACM TOCL 23(3), article 19 (2022), Sections 2.1--2.3.
-   The typed variables, expressions and quantum registers come from CoqQ's
-   existing veri_QEC/cqwhile example; that development is left unchanged. *)
+(* Precondition calculation for the remote-CNOT serializer. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Set Implicit Arguments.
@@ -1632,7 +1681,8 @@ End DistributedProtocolRemotePre.
 
 
 Module DistributedTeleportCorrectness.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Hoare derivations for the concrete teleportation source, in both
+   correctness modes. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1714,7 +1764,8 @@ End DistributedTeleportCorrectness.
 
 
 Module DistributedRemoteCorrectness.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Hoare derivations for the concrete remote-CNOT source, in both correctness
+   modes. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1798,7 +1849,8 @@ End DistributedRemoteCorrectness.
 
 
 Module DistributedOwnedProtocolCorrectness.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Ownership-certified networks and derivations for their successful
+   serializers. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1855,7 +1907,8 @@ End DistributedOwnedProtocolCorrectness.
 
 
 Module DistributedProtocolCorrectness.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Operational total and partial correctness of the actual distributed
+   protocol networks. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1895,7 +1948,8 @@ End DistributedProtocolCorrectness.
 
 
 Module DistributedProtocolDerivations.
-(* Branch equations for distributed protocols; see PROOF_NOTES.md. *)
+(* Derivations of both protocols in the independent distributed inference
+   system. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.

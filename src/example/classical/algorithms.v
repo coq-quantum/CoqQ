@@ -1,4 +1,3 @@
-(* Classical: algorithms. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect.
 From mathcomp.finmap Require Import finmap.
@@ -25,12 +24,86 @@ Require Import qtype mcextra mcaextra notation mxpred svd mxnorm hermitian
   ctopology quantum hspace inhabited.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Grover search, Fourier transform, and phase estimation                   *)
+(*                                                                            *)
+(* Concrete circuits and counted-loop programs with execution certificates    *)
+(* and Hoare correctness proofs.                                              *)
+(*                                                                            *)
+(* ## Grover search                                                           *)
+(*                                                                            *)
+(*  ClassicalGrover.rotation == oracle/reflection Grover iteration.           *)
+(*              grover K x y == counted search followed by measurement.       *)
+(*         iteration_state n == state after n rotations.                      *)
+(*     success_probability n == exact squared-sine success probability.       *)
+(* ClassicalGroverCorrectness.grover_correct                                  *)
+(*                           == in either mode, exact search-success bound    *)
+(*                              for a nonempty proper marked subset.          *)
+(*                                                                            *)
+(* ## Fourier transform                                                       *)
+(*                                                                            *)
+(* ClassicalFourier.fourier_circuit                                           *)
+(*                           == Hadamard/controlled-phase circuit with        *)
+(*                              reversal.                                     *)
+(* ClassicalFourier.fourier_circuit_correct                                   *)
+(*                           == the concrete circuit equals the Fourier       *)
+(*                              operator.                                     *)
+(* ClassicalFourierProgram.fourier_program                                    *)
+(*                           == nested-while Fourier implementation.          *)
+(* ClassicalFourierProgram.fourier_correct                                    *)
+(*                           == with distinct counters, a channel             *)
+(*                              precondition entails either-mode command      *)
+(*                              correctness.                                  *)
+(*                                                                            *)
+(* ## Phase estimation                                                        *)
+(*                                                                            *)
+(* ClassicalPhaseEstimation.output_state                                      *)
+(*                           == exact controlled-power/Fourier output.        *)
+(* ClassicalPhaseProgram.phase_estimation                                     *)
+(*                           == actual nested-loop phase-estimation command.  *)
+(* ClassicalPhaseBounds.probability_bound                                     *)
+(*                           == geometric amplitude bounds outcome            *)
+(*                              probability when the phase denominator is     *)
+(*                              nonzero.                                      *)
+(* ClassicalPhaseCorrectness.phase_estimation_correct                         *)
+(*                           == with distinct counters and a prepared         *)
+(*                              eigenstate, the outcome bound is a valid      *)
+(*                              precondition.                                 *)
+(* ClassicalPhaseCorrectness.phase_exact_correct                              *)
+(*                           == for an exactly representable eigenphase, the  *)
+(*                              specified outcome has probability one.        *)
+(* ClassicalPhaseCounterexample.ordinary_success_below_half                   *)
+(*                           == counterexample to the printed                 *)
+(*                              ordinary-distance concentration claim near    *)
+(*                              wraparound.                                   *)
+(*                                                                            *)
+(* Grover oracle/reflection algebra adapts upstream                           *)
+(* example/coqq_paper/example.v, GroverAlgorithm (MIT; see UPSTREAM-LICENSE). *)
+(*                                                                            *)
+(* Feng and Ying (2021), Examples 4.5/4.11 and Sections 7.1--7.3. See         *)
+(* README.md and PROOF_NOTES.md, including counterexample C6.                 *)
+(*                                                                            *)
+(* ## Literature correspondences                                              *)
+(*                                                                            *)
+(* ClassicalPhaseProbability.born_total                                       *)
+(*                           == finite-dimensional Parseval identity: squared *)
+(*                              ONB coefficients sum to the squared norm,     *)
+(*                              with no normalization premise.                *)
+(*                                                                            *)
+(* Source: Feng and Ying, Section 7.1--7.3,                                   *)
+(* https://arxiv.org/abs/2008.06812v2.                                        *)
+(*                                                                            *)
+(* Grover, Fourier, and phase-estimation names identify verified algorithm    *)
+(* variants. Their exact specifications and eigenstate/counter premises are   *)
+(* given above; runtime and query complexity are not theorems here.           *)
+(*                                                                            *)
+(* Parseval comparison: Axler, Linear Algebra Done Right, Section 6B.         *)
+(* https://linear.axler.net/LADR4e.pdf                                        *)
+(******************************************************************************)
+
 Module ClassicalGrover.
 Import trigo.
-(* Grover's search, classical.pdf Examples 4.5/4.11 and Section 7.1.
-   The concrete phase-oracle/reflection algebra adapts CoqQ's upstream
-   example/coqq_paper/example.v, GroverAlgorithm (MIT; see
-   UPSTREAM-LICENSE). The program uses a classical counted while loop. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.
@@ -1758,7 +1831,8 @@ End ClassicalPhaseStages.
 
 
 Module ClassicalPhaseCorrectness.
-(* Deterministic certificates for the actual nested phase-estimation loops. *)
+(* Hoare correctness of the actual phase-estimation loops, including exactly
+   representable phases. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports HermitianTopology ExtNumTopology.

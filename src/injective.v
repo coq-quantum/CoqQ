@@ -1,6 +1,42 @@
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect.
 
+(**md**************************************************************************)
+(* # Interfaces for injective and surjective functions                        *)
+(*                                                                            *)
+(* HB function interfaces for injectivity, surjectivity, bijectivity, and     *)
+(* involutions, connected to MathComp cancellation predicates.                *)
+(*                                                                            *)
+(*        {injection F -> G} == injective functions from F to G. The HB class *)
+(*                              is Injection.                                 *)
+(*              surjective f == existence of g with cancel g f                *)
+(*       {surjection F -> G} == functions with a right inverse. The HB class  *)
+(*                              is Surjection.                                *)
+(*        {bijection F -> G} == injective and surjective functions. The HB    *)
+(*                              class is Bijection.                           *)
+(*            {involution F} == involutive endofunctions of F. The HB class   *)
+(*                              is Involution.                                *)
+(*              inj_surj_bij == injectivity and surjectivity imply MathComp   *)
+(*                              bijectivity                                   *)
+(*               isBijective == factory constructing the bijection interfaces *)
+(*                                                                            *)
+(* Involutions inherit injection and surjection instances.                    *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*                 injf_card == finite pigeonhole principle, contrapositive:  *)
+(*                              an injection F -> G gives #|F| <= #|G|.       *)
+(*             injf_card_bij == finite pigeonhole corollary: an injection is  *)
+(*                              bijective when #|G| <= #|F|.                  *)
+(*              reindex_injf == reindex a commutative finite big operator by  *)
+(*                              an injective endofunction                     *)
+(*                                                                            *)
+(* ## Sources                                                                 *)
+(*                                                                            *)
+(* T. Sundstrom, Mathematical Reasoning, Theorem 9.9 (pigeonhole):            *)
+(* https://people.math.sc.edu/girardi/m300/book/Sundstrom2-1.pdf              *)
+(******************************************************************************)
+
 Set   Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.

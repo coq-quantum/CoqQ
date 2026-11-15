@@ -5,6 +5,32 @@ Require Import mcextra mcaextra notation convex hermitian lfpred quantum
   inhabited qreg qtype.
 From quantum.example.qlaws Require Import basic_def circuit nondeterministic.
 
+(**md**************************************************************************)
+(* # Three-qubit error-correction example                                     *)
+(*                                                                            *)
+(* Equational simplification using the nondeterministic circuit and program   *)
+(* laws.                                                                      *)
+(*                                                                            *)
+(* ## Example                                                                 *)
+(*                                                                            *)
+(*                       QEC == encode, allow at most one Pauli X error, then *)
+(*                              correct.                                      *)
+(*                QEC_simple == the data qubit is preserved; the output is a  *)
+(*                              choice of four basis initializations of the   *)
+(*                              ancillary pair.                               *)
+(*                                                                            *)
+(* The three qubit registers are assumed pairwise disjoint. Proof comments    *)
+(* identify the law used at each step.                                        *)
+(*                                                                            *)
+(* Source: Ying, Zhou and Barthe, Laws of Quantum Programming, Example 1.1,   *)
+(* https://arxiv.org/abs/2412.19463v1.                                        *)
+(*                                                                            *)
+(* QEC_simple is the three-qubit bit-flip-code program equation, leaving the  *)
+(* data register unchanged and simplifying the ancillary outcomes. It is an   *)
+(* application of the named laws, not a general error-correction criterion or *)
+(* threshold theorem.                                                         *)
+(******************************************************************************)
+
 Local Notation C := hermitian.C.
 Local Open Scope ring_scope.
 Local Open Scope lfun_scope.

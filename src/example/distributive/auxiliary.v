@@ -1,4 +1,3 @@
-(* Distributive: auxiliary. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -15,8 +14,62 @@ From quantum.example.distributive Require Import language operational confluence
   semantics sequentialization hoare.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Derived distributed rules and complementary rankings                     *)
+(*                                                                            *)
+(* Classical variants, fresh ghosts, and complementary quantum rankings as    *)
+(* derived rules of the independent distributed calculi.                      *)
+(*                                                                            *)
+(* ## DistributedClassicalAuxiliary                                           *)
+(*                                                                            *)
+(*  valid_fresh_guarded_loop == fresh integer-ghost rule for a guarded loop.  *)
+(* DistributedClassicalAuxiliary.classical_repetition                         *)
+(*                           == a nonnegative integer variant and fresh ghost *)
+(*                              prove total repetition correctness, given     *)
+(*                              invariant and strict-decrease premises.       *)
+(* DistributedClassicalAuxiliary.classical_distributed                        *)
+(*                           == integer-variant total rule with               *)
+(*                              initialization, fresh ghost, all-branch       *)
+(*                              decrease, and deadlock conditions.            *)
+(*                                                                            *)
+(* ## DistributedRankingComplement                                            *)
+(*                                                                            *)
+(* repetition_ranking_of_partial                                              *)
+(*                           == decreasing ranking from complementary partial *)
+(*                              assertions increasing to top.                 *)
+(* DistributedRankingComplement.repetition_ranking_iff_partial                *)
+(*                           == zero-limit rankings are equivalent to partial *)
+(*                              branch assertions increasing to top.          *)
+(* DistributedRankingComplement.list_ranking_iff_partial                      *)
+(*                           == the same equivalence for a guarded branch     *)
+(*                              list.                                         *)
+(* DistributedRankingComplement.network_ranking_iff_derivable                 *)
+(*                           == network rankings correspond to derivable      *)
+(*                              complementary partial branch assertions.      *)
+(* DistributedRankingComplement.derives_repetition_total_prime                *)
+(*                           == Rep-T' from exclusive guards, a total         *)
+(*                              invariant, and complementary partial ranking  *)
+(*                              premises.                                     *)
+(* DistributedRankingComplement.derives_distributed_total_prime               *)
+(*                           == Dist-T' from initialization, total            *)
+(*                              invariants, partial rankings, and the         *)
+(*                              deadlock condition.                           *)
+(*                                                                            *)
+(* Source exclusivity, initialization, all-branch invariants, and network     *)
+(* deadlock conditions remain explicit.                                       *)
+(*                                                                            *)
+(* Feng, Li and Ying (2022), Table 4. See README.md and PROOF_NOTES.md.       *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, Appendix D, https://arxiv.org/abs/2104.14796v1. *)
+(*                                                                            *)
+(* The RepT' and DistT' rules are derived through complementary quantum       *)
+(* rankings. Source well-formedness, initialization, all enabled branches,    *)
+(* and deadlock conditions remain premises.                                   *)
+(******************************************************************************)
+
 Module DistributedClassicalAuxiliary.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.

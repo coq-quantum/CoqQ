@@ -1,4 +1,3 @@
-(* Distributive: hoare. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -15,9 +14,83 @@ From quantum.example.distributive Require Import language operational confluence
   semantics sequentialization.
 From quantum.example.classical Require Import language state assertion semantics
   hoare auxiliary.
+
+(**md**************************************************************************)
+(* # Hoare logic for distributed quantum programs                             *)
+(*                                                                            *)
+(* Independent guarded-command and network rules, sound and relatively        *)
+(* complete for operational validity over semantic assertions.                *)
+(*                                                                            *)
+(* ## Local and network rules                                                 *)
+(*                                                                            *)
+(* DistributedGuardedRules.derives                                            *)
+(*                           == guarded-statement derivations, with exclusive *)
+(*                              guards and quantum loop rankings.             *)
+(* DistributedLocalHoare.valid                                                *)
+(*                           == operational correctness of a local statement. *)
+(* DistributedNetworkRules.derives                                            *)
+(*                           == network derivations with initialization,      *)
+(*                              deadlock, and all-rendezvous invariant        *)
+(*                              premises.                                     *)
+(*           network_ranking == zero-limit quantum ranking for the network.   *)
+(* DistributedNetworkValidity.valid                                           *)
+(*                           == network correctness for arbitrary cq-inputs.  *)
+(* DistributedNetworkValidity.valid_normalized_iff                            *)
+(*                           == validity on all cq-inputs is equivalent to    *)
+(*                              normalized point-state validity.              *)
+(*                                                                            *)
+(* ## Completeness construction                                               *)
+(*                                                                            *)
+(* DistributedGlobalPredicate.horizon_pre                                     *)
+(*                           == finite operational horizon represented by     *)
+(*                              effects.                                      *)
+(* DistributedHorizonRemainder.remainder                                      *)
+(*                           == remaining successful-state progress.          *)
+(* DistributedHorizonEffects.rank_assertion                                   *)
+(*                           == decreasing effect assertion from horizon      *)
+(*                              remainder.                                    *)
+(* DistributedNetworkRanking.tail_network_ranking                             *)
+(*                           == horizon effects yield a zero-limit ranking    *)
+(*                              for all enabled rendezvous.                   *)
+(* DistributedPartialCompleteness                                             *)
+(*                           == relative completeness in partial mode.        *)
+(* DistributedTotalCompleteness                                               *)
+(*                           == relative completeness in total mode.          *)
+(*                                                                            *)
+(* ## Public interfaces                                                       *)
+(*                                                                            *)
+(*    DistributedHoare.Local == guarded-statement derives, valid, soundness,  *)
+(*                              and completeness.                             *)
+(*  DistributedHoare.Network == network derives, valid, soundness, and        *)
+(*                              completeness in both modes.                   *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* DistributedLocalHoare.sound_complete                                       *)
+(*                           == for source-well-formed statements, local      *)
+(*                              derivability is equivalent to operational     *)
+(*                              validity.                                     *)
+(* DistributedTotalCompleteness.sound_complete                                *)
+(*                           == network derivability is equivalent to         *)
+(*                              operational validity in either correctness    *)
+(*                              mode.                                         *)
+(*                                                                            *)
+(* Validity is not a derivation constructor. Invariants cover every enabled   *)
+(* rendezvous, not only the serial scheduler choice (D5 repair).              *)
+(*                                                                            *)
+(* Feng, Li and Ying (2022), Section 5. See README.md and PROOF_NOTES.md for  *)
+(* source-rule conditions and horizon completeness.                           *)
+(*                                                                            *)
+(* Source: Feng, Li and Ying, soundness/relative-completeness theorems in     *)
+(* Section 5, https://arxiv.org/abs/2104.14796v1.                             *)
+(*                                                                            *)
+(* The independent rules use full semantic effects and require every enabled  *)
+(* rendezvous invariant. These repaired domain and invariant conditions       *)
+(* qualify the correspondence with the paper.                                 *)
+(******************************************************************************)
+
 Module DistributedGuardedRules.
-(* Independent guarded-command rules, quantum ranking assertions, and
-   soundness/completeness for their shared-language translation. *)
+
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -389,7 +462,8 @@ End DistributedGuardedRules.
 
 
 Module DistributedLocalHoare.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Operational validity and soundness/completeness for local guarded
+   statements. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -451,7 +525,8 @@ End DistributedLocalHoare.
 
 
 Module DistributedNetworkRules.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Independent network rules with initialization, deadlock, all-rendezvous
+   invariants, and quantum ranking premises. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -783,7 +858,8 @@ End DistributedNormalizedTests.
 
 
 Module DistributedNetworkPre.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Tail-precondition laws for termination, deadlock, and network
+   initialization. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -951,7 +1027,8 @@ End DistributedHorizonExpectation.
 
 
 Module DistributedNetworkValidity.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Validity on arbitrary cq-inputs, normalized tests, and soundness of
+   independent network derivations. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -1311,7 +1388,8 @@ End DistributedSerialHoare.
 
 
 Module DistributedPartialCompleteness.
-(* Independent Table-4 rules, quantum ranking assertions, and completeness. *)
+(* Weakest partial preconditions and relative completeness of the independent
+   network rules. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
@@ -1530,7 +1608,7 @@ End DistributedHorizonEffects.
 
 
 Module DistributedNetworkRanking.
-(* Finite operational horizons as effects; see the D5 completeness argument. *)
+(* Horizon-derived zero-limit rankings for all enabled rendezvous. *)
 
 From Stdlib Require List.
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.

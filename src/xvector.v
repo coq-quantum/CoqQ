@@ -1,6 +1,16 @@
 From mathcomp Require Import all_ssreflect all_algebra.
 From Stdlib Require Import Setoid.
 
+(**md**************************************************************************)
+(* # Elementary finite-dimensional vector-space facts                         *)
+(*                                                                            *)
+(* Two auxiliary facts for a vector space over a field.                       *)
+(*                                                                            *)
+(*                 spanZ x u == nonzero scaling preserves the subspace        *)
+(*                              spanned by u                                  *)
+(*             size_vbasis U == size (vbasis U) = \dim U                      *)
+(******************************************************************************)
+
 Set   Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.

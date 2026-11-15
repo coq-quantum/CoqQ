@@ -1,4 +1,3 @@
-(* Classical: auxiliary. See README.md and PROOF_NOTES.md. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect all_algebra sesquilinear.
 From mathcomp.finmap Require Import finmap.
@@ -16,11 +15,88 @@ Require Import mcextra mcaextra notation mxpred extnum ctopology svd mxnorm
   hermitian inhabited prodvect tensor quantum hspace summable qreg qmem.
 From quantum.example.classical Require Import language state assertion semantics
   hoare.
+
+(**md**************************************************************************)
+(* # Auxiliary classical-quantum proof rules                                  *)
+(*                                                                            *)
+(* Derived classical, probabilistic, and quantum rules over the independent   *)
+(* Hoare calculus.                                                            *)
+(*                                                                            *)
+(* ## Classical and probabilistic rules                                       *)
+(*                                                                            *)
+(*               CQInvariant == non-modification and invariant rules.         *)
+(*               CQAuxiliary == bottom, top, disjunction, linear, and series  *)
+(*                              rules.                                        *)
+(* CQParameterized.selector_command                                           *)
+(*                           == guarded finite selection, aborting if         *)
+(*                              unmatched.                                    *)
+(*     parameterized_unitary == classically selected unitary command.         *)
+(* CQAssertionLocality.exists_update                                          *)
+(*                           == existential assertion over store updates.     *)
+(*        CQClassicalRanking == classical and integer loop variants.          *)
+(*            CQGhostRanking == fresh integer-ghost variant rules.            *)
+(* CQProbabilisticPure.pure_success_effect                                    *)
+(*                           == pure-register success effect for composition. *)
+(*                                                                            *)
+(* ## Quantum rules                                                           *)
+(*                                                                            *)
+(*            CQQuantumFrame == disjoint-memory commutation and frames.       *)
+(*         CQQuantumSelector == completely positive selection; LSum rule.     *)
+(*       CQQuantumSpaceRules == lifted tensor effects; Tens rule.             *)
+(*    CQQuantumSuperposition == selected-vector superposition rule.           *)
+(* CQQuantumTrace.trace_assertion                                             *)
+(*                           == assertion for the partial-trace rule.         *)
+(*          CQPrimitiveFrame == framed initialization, unitary, and           *)
+(*                              measurement.                                  *)
+(* CQQuantumCrossSpace.cross_assertion                                        *)
+(*                           == cross-space assertion under a rectangular CP  *)
+(*                              subunital map; entanglement is allowed.       *)
+(* CQMemoryExtension.normalized_memory_extension                              *)
+(*                           == after tracing out unused T, output is         *)
+(*                              independent of the normalized state placed on *)
+(*                              T.                                            *)
+(* CQPredicateAlgebra, CQPredicateSupport                                     *)
+(*                           == predicate algebra and locality conditions.    *)
+(*                                                                            *)
+(* ## Main results                                                            *)
+(*                                                                            *)
+(* CQInvariant.derives_invariant                                              *)
+(*                           == an unmodified Boolean expression may mask     *)
+(*                              both assertions of a derivable triple.        *)
+(* CQQuantumSpaceRules.derives_tens                                           *)
+(*                           == a tensor effect frames a derived triple when  *)
+(*                              its subsystem is disjoint from both the       *)
+(*                              assertion subsystem and the command           *)
+(*                              footprint.                                    *)
+(* CQQuantumCrossSpace.derives_supoper_cross                                  *)
+(*                           == rectangular CP subunital maps preserve        *)
+(*                              derived cross-space triples outside the       *)
+(*                              command footprint.                            *)
+(* CQParameterizedCounterexample.parameterized_zero_counterexample            *)
+(*                           == the printed partial precondition disagrees    *)
+(*                              with the actual zero-parameter liberal        *)
+(*                              precondition.                                 *)
+(*                                                                            *)
+(* C4: parameter zero selects abort, whose liberal precondition is top; the   *)
+(* printed guarded sum is zero. CQParameterizedCounterexample proves the      *)
+(* mismatch.                                                                  *)
+(*                                                                            *)
+(* Feng and Ying (2021), Table 5 and Sections 5--6. See README.md and         *)
+(* PROOF_NOTES.md for side conditions and references.                         *)
+(*                                                                            *)
+(* Source: Feng and Ying, Table 5 and Section 6,                              *)
+(* https://arxiv.org/abs/2008.06812v2.                                        *)
+(*                                                                            *)
+(* The invariance, disjunction, parameter, frame, tensor, superposition,      *)
+(* trace, and superoperator rules are derived with their stated locality,     *)
+(* weight, and support premises. C4 concerns the printed wlp equality, not    *)
+(* the proved inference rule.                                                 *)
+(******************************************************************************)
+
 Local Notation "f \⊗ g" := (ten_lfun f g)
   (at level 45, left associativity) : lfun_scope.
 Local Notation tenv := hstensor.tenv.
 Module CQInvariant.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -107,7 +183,8 @@ End CQInvariant.
 
 
 Module CQAuxiliary.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Derived bottom, top, disjunction, finite-linear, and summable-series
+   rules. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -828,7 +905,7 @@ End CQAssertionLocality.
 
 
 Module CQClassicalRanking.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Classical and integer-valued variants for total while loops. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -959,7 +1036,7 @@ End CQClassicalRanking.
 
 
 Module CQQuantumFrame.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Disjoint-register commutation and quantum frame rules. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -1242,7 +1319,8 @@ End CQParameterizedCounterexample.
 
 
 Module CQProbabilisticPure.
-(* Probabilistic composition via saturated projector support. See PROOF_NOTES.md. *)
+(* Pure-register effects and probabilistic composition through a saturated
+   projection. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -1432,7 +1510,7 @@ End CQGhostRanking.
 
 
 Module CQQuantumSelector.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Completely positive selector maps and the derived LSum rule. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -1532,7 +1610,7 @@ End CQQuantumSelector.
 
 
 Module CQQuantumSpaceRules.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Lifted tensor effects and the derived Tens rule. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.
@@ -1619,7 +1697,7 @@ End CQQuantumSpaceRules.
 
 
 Module CQQuantumSuperposition.
-(* Order separation and continuous expectations. See PROOF_NOTES.md. *)
+(* Selected vectors, entangled assertions, and the superposition rule. *)
 
 Import Order.LTheory GRing.Theory Num.Def Num.Theory DefaultQMem.Exports.
 Import Summable.Exports VDistr.Exports ExtNumTopology HermitianTopology.

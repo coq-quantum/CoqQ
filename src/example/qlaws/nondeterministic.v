@@ -15,9 +15,57 @@ From quantum.example.qlaws Require Import basic_def circuit.
 Import Order.TTheory GRing.Theory Num.Theory Num.Def HermitianTopology.
 Import DefaultQMem.Exports.
 
-(****************************************************************************)
-(*            Semantics and QLaws for Recursive Quantum Program             *)
-(****************************************************************************)
+(**md**************************************************************************)
+(* # Nondeterministic quantum program laws                                    *)
+(*                                                                            *)
+(* Set-valued semantics, algebraic laws, and convex refinement for            *)
+(* nondeterministic and probabilistic quantum while programs.                 *)
+(*                                                                            *)
+(* ## Semantics and relations                                                 *)
+(*                                                                            *)
+(*            set_compso A B == pointwise composition of superoperator sets.  *)
+(*                      cmd_ == quantum while syntax with nchoice_ and        *)
+(*                              pchoice_.                                     *)
+(*             no_nchoice_ c == absence of nondeterministic choice.           *)
+(*                    fsem c == set of superoperator denotations.             *)
+(*               eq_fsem c d := fsem c = fsem d                               *)
+(*            refine_cmd c d == fsem c included in conv (fsem d).             *)
+(*      NonDeterministicAuto == register and syntactic side-condition checks. *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*                   fsem_qo == every member of a command denotation is a     *)
+(*                              quantum operation.                            *)
+(* nchoiceC, nchoiceA, nchoicexx                                              *)
+(*                           == choice is commutative, associative, and       *)
+(*                              idempotent.                                   *)
+(* nchoice_seqc_distrl, nchoice_seqc_distrr                                   *)
+(*                           == sequencing distributes over nondeterministic  *)
+(*                              choice.                                       *)
+(*            eq_fsem_refine == semantic equality entails refinement in both  *)
+(*                              directions.                                   *)
+(*                                                                            *)
+(* ## Literature correspondences                                              *)
+(*                                                                            *)
+(* nchoice_if_distrr, nchoice_seqc_distrr                                     *)
+(*                           == nondeterministic choice distributes through   *)
+(*                              conditionals and sequencing; opposite-side    *)
+(*                              variants are also proved.                     *)
+(*                prop_7_3_1 == probabilistic choice is below                 *)
+(*                              nondeterministic choice in the                *)
+(*                              finite-convex-hull preorder.                  *)
+(*    prop_7_3_3, prop_7_3_4 == measurement and initialized quantum-choice    *)
+(*                              refinement laws in the finite-convex-hull     *)
+(*                              preorder.                                     *)
+(*                                                                            *)
+(* Source: Ying, Zhou and Barthe, Laws of Quantum Programming, Sections 5--7  *)
+(* and Appendix B, https://arxiv.org/abs/2412.19463v1.                        *)
+(*                                                                            *)
+(* The earlier named initialization, conditional, sequence, and loop laws are *)
+(* set-valued variants, with their displayed side conditions. Refinement uses *)
+(* finite convex hulls here; the source Appendix B uses closed convex hulls.  *)
+(* Loop refinement monotonicity is not proved in this file.                   *)
+(******************************************************************************)
 
 Local Notation C := hermitian.C.
 Local Open Scope set_scope.
@@ -1544,12 +1592,12 @@ Lemma while_unfold T (x : 'QReg[T]) (M N : 'QM) P :
   M ∝ N -> <{[ N[x] ▷ (M[x] * P) ]}> =c <{[ N[x] ▷ (P ;; (M[x] * P)) ]}>.
 Proof. by rewrite {1}while_fixpoint; apply: if_weaker. Qed.
 
-(* proposition 6.3 (2) : loop law, elimination *)
+(*                proposition 6.3 (3) : loop law, elimination                 *)
 Lemma while_elim T (x : 'QReg[T]) (M N : 'QM) P :
   M ^m⟂ ∝ N -> <{[ N[x] ▷ (M[x] * P) ]}> =c <{[ '[ N[x] ] ]}>.
 Proof. by rewrite while_fixpoint; apply: if_weakerrl. Qed.
 
-(* proposition 6.3 (3) : loop law, postcondition *)
+(*               proposition 6.3 (4) : loop law, postcondition                *)
 Lemma while_post T (x : 'QReg[T]) (M N : 'QM) P :
   N ≫ M -> <{[ M[x] * P ]}> =c <{[ (M[x] * P) ;; ('[ N[x] ]) ]}>.
 Proof.
@@ -1748,7 +1796,7 @@ have: <{[M[q] * x]}> =c <{[M[q] * y]}> by rewrite Pxy.
 rewrite eq_fsem.unlock=>->; apply subset_refl.
 Qed.
 
-(* proposition B.1 (3) *)
+(* proposition B.1 (4) *)
 Add Parametric Morphism : nchoice_
   with signature refine_cmd ==> refine_cmd ==> refine_cmd as refine_cmd_nchoice.
 Proof. 
@@ -1819,7 +1867,7 @@ Proof. by move=>->->. Qed.
   c1 <=c c2 -> <{[ M[q] * c1 ]}> <=c <{[ M[q] * c2 ]}>.
 Proof. by move=>->. Qed. *)
 
-(* proposition B.1 (3) : refinement law: nondeterministic choice *)
+(* proposition B.1 (4) : refinement law: nondeterministic choice *)
 Lemma refine_nchoicel c1 c2 c :
   c1 <=c c2 -> <{[ c1 ⊔ c ]}> <=c <{[ c2 ⊔ c ]}>.
 Proof. by move=>->. Qed.

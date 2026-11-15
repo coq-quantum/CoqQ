@@ -1,13 +1,3 @@
-(*  TODO 
-  - add support to F_True and F_False
-  - cut rules
-  - optimize autorewrite
-  - subst in setform (to speed up the decision procedure)
-  - optimize br_ext_single 
-*)
-
-(*  Proof by reflection implementation of
-    Anisimov, Alexander. Proof Automation for Typed Finite Sets. 2015. *)
 From HB Require Import structures.
 From mathcomp Require Import all_ssreflect.
 From elpi Require Import elpi.
@@ -19,54 +9,39 @@ Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 Unset SsrOldRewriteGoalsOrder.
 
-(* -------------------------------------------------------------------- *)
-
-(*
-  The tactic setdec solves goals of the form F :
-
-  F ::=
-  | P
-  | ~ F
-  | F /\ F'
-  | F \/ F'
-  | F -> F'
-  | F <-> F'
-
-  P ::=
-  | X = X'
-  | S = S'
-  | X \in S
-  | S \subset S'
-
-  S ::=
-  | V
-  | set0
-  | setT
-  | set1 X
-  | setC S
-  | setU F F'
-  | setI F F'
-  | setD F F'
-
-  X ::= x1 | ... | xm (element variables)
-  V ::= v1 | ... | vn (set variables)
-
-
-  The tactic setdec_bool solves goals of the form Fb :
-
-  Fb ::=
-  | Pb
-  | ~~ Fb
-  | Fb && Fb'
-  | Fb || Fb'
-  | Fb ==> Fb'
-
-  Pb ::=
-  | X == X'
-  | S == S'
-  | X \in S
-  | S \subset S'
-*)
+(**md**************************************************************************)
+(* # Decision procedures for typed finite sets                                *)
+(*                                                                            *)
+(* Proof by reflection, with tableau methods based on Alexander Anisimov,     *)
+(* Proof Automation for Finite Sets (2015).                                   *)
+(*                                                                            *)
+(* ## Tactics                                                                 *)
+(*                                                                            *)
+(*                    setdec == decide propositional finite-set formulas.     *)
+(*               setdec_bool == decide Boolean finite-set formulas.           *)
+(*             setform_reify == Elpi reifier for the reflected syntax.        *)
+(*                                                                            *)
+(* ## Supported syntax                                                        *)
+(*                                                                            *)
+(*           setdec formulas == atoms, ~, /\, \/, ->, and <->.                *)
+(*      setdec_bool formulas == atoms, ~~, &&, ||, and ==>.                   *)
+(*                     atoms == element/set equality, membership, and         *)
+(*                              inclusion.                                    *)
+(*           set expressions == variables, set0, setT, set1, setC, setU,      *)
+(*                              setI, setD.                                   *)
+(*       element expressions == reified as variables.                         *)
+(*                    setsyn == syntax of set expressions.                    *)
+(*                                                                            *)
+(* TODO: F_True/F_False, cut rules, autorewrite and br_ext_single             *)
+(* optimizations, and substitution within setform.                            *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*            saturate_sound == saturation preserves existence of a valid     *)
+(*                              branch.                                       *)
+(*          set_decide_sound == every accepted formula is valid under its     *)
+(*                              interpretation.                               *)
+(******************************************************************************)
 
 Notation eltvar := positive.
 

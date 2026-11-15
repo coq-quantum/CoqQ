@@ -11,9 +11,41 @@ Require Import mcextra mcaextra notation hermitian superop lfpred quantum
 From quantum.dirac Require Import hstensor.
 From quantum.example.refinement Require Import language.
 
-(************************************************************************)
-(*                   Formalization of Section 5                         *)
-(************************************************************************)
+(**md**************************************************************************)
+(* # Quantum program refinement                                               *)
+(*                                                                            *)
+(* Refinement relation and derivations for Section 4 of the refinement        *)
+(* development.                                                               *)
+(*                                                                            *)
+(* ## Relations and proof systems                                             *)
+(*                                                                            *)
+(*      refined c c', c ⊑ c' := forall P Q, hoare P Q c -> hoare P Q c'       *)
+(*    eq_refine c c', c ≡ c' == refinement in both directions.                *)
+(*                 Wpc_Proof == weakest-precondition refinement derivations.  *)
+(*                 Spc_Proof == strongest-postcondition refinement            *)
+(*                              derivations.                                  *)
+(*           Wpc_Proof_sound == soundness of weakest-precondition             *)
+(*                              derivations.                                  *)
+(*           Spc_Proof_sound == soundness of strongest-postcondition          *)
+(*                              derivations.                                  *)
+(*                                                                            *)
+(* ## Selected results                                                        *)
+(*                                                                            *)
+(*               refined_wlp == c ⊑ c' iff wlp c Q <= wlp c' Q for every Q.   *)
+(*                refined_sp == c ⊑ c' iff sp c' P <= sp c P for every P.     *)
+(* Wpc_Proof_complete, Spc_Proof_complete                                     *)
+(*                           == every valid triple gives a refinement         *)
+(*                              derivation from its prescription in either    *)
+(*                              proof system.                                 *)
+(*                                                                            *)
+(* Source: Feng, Zhou and Xu, Refinement Calculus of Quantum Programs with    *)
+(* Projective Assertions, Theorems 4.1/4.2/4.4/4.5,                           *)
+(* https://arxiv.org/abs/2311.14215v1.                                        *)
+(*                                                                            *)
+(* The refinement characterizations and relative-completeness results use     *)
+(* projective assertions and partial correctness; semantic consequence is a   *)
+(* premise of the proof rules.                                                *)
+(******************************************************************************)
 
 Import Order.TTheory GRing.Theory Num.Theory Num.Def.
 Import DefaultQMem.Exports.
@@ -30,7 +62,7 @@ Unset SsrOldRewriteGoalsOrder.
 
 (************************************************************************)
 (*                   Definition of Refinement Relation                  *)
-(* We use HB.lock to avoid unexpected simplifation during proofs, it's  *)
+(* The locked relation unfolds with refined.unlock. *)
 (* equivalent to define it without HB.lock by rewrite refined.unlcok    *)
 (************************************************************************)
 HB.lock
@@ -112,7 +144,7 @@ Lemma sp_mono c : {homo (sp c) : P Q / P `<=` Q}.
 Proof. by move=>P Q H; apply/sp_strongestP/(hoare_homo_pre H)/sp_hoare. Qed.
 
 (*****************************************************************************)
-(*                                Theorem 5.1                                *)
+(*                                Theorem 4.1                                 *)
 (*****************************************************************************)
 Lemma refined_wlp c c' :
   c ⊑ c' <-> (forall Q, wlp c Q `<=` wlp c' Q).
@@ -131,7 +163,7 @@ by move=>Q /sp_strongest PW; apply/sp_strongestP/(le_trans (IH _)).
 Qed.
 
 (*****************************************************************************)
-(*                                Theorem 5.2                                *)
+(*                                Theorem 4.2                                 *)
 (*****************************************************************************)
 Lemma refined_prescription_wlp P Q c :
   prescription_ P Q ⊑ c <-> P `<=` wlp c Q.
@@ -394,7 +426,7 @@ Inductive Wpc_Proof : cmd_ -> cmd_ -> Type :=
                                         ((liftfh x (~` P)) `=>` R)))).
 
 (*****************************************************************************)
-(*                Theorem 5.4:  Soundness of Wpc proof system                *)
+(*                Theorem 4.4:  Soundness of Wpc proof system                 *)
 (*****************************************************************************)
 Lemma Wpc_Proof_sound c1 c2 : 
   Wpc_Proof c1 c2 -> c1 ⊑ c2.
@@ -446,7 +478,7 @@ rewrite caps_setU caps_set1/= cap1h caps_image//.
 Qed.
 
 (*****************************************************************************)
-(*               Theorem 5.5:  Completeness of Wpc proof system              *)
+(*               Theorem 4.5:  Completeness of Wpc proof system               *)
 (*****************************************************************************)
 Lemma Wpc_Proof_complete P Q c :
   hoare P Q c -> Wpc_Proof (prescription_ P Q) c.
@@ -526,7 +558,7 @@ Inductive Spc_Proof : cmd_ -> cmd_ -> Type :=
           (while_ x P (prescription_ (liftfh x P `&&` Inv) Inv)).
 
 (*****************************************************************************)
-(*                Theorem 5.4:  Soundness of Spc proof system                *)
+(*                Theorem 4.4:  Soundness of Spc proof system                 *)
 (*****************************************************************************)
 Lemma Spc_Proof_sound c1 c2 : 
   Spc_Proof c1 c2 -> c1 ⊑ c2.
@@ -563,7 +595,7 @@ by rewrite cups_setU cups_set1 /= cup0h cups_image.
 Qed.
 
 (*****************************************************************************)
-(*               Theorem 5.5:  Completeness of Spc proof system              *)
+(*               Theorem 4.5:  Completeness of Spc proof system               *)
 (*****************************************************************************)
 Lemma Spc_Proof_complete P Q c :
   hoare P Q c -> Spc_Proof (prescription_ P Q) c.
