@@ -32,3 +32,8 @@
 /src/TODO.txt
 /src/note.txt
 /src/topic.txt
+
+# Local relational development history and read-only backups
+/src/example/relation/
+/src/example/relation_backup_2026-11-17_033736/
+/src/example/relation_before_spec_update_20261122T144927Z/
