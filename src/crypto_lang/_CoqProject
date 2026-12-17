@@ -1,0 +1,10 @@
+-R ../../_build/default/src quantum
+syntax.v
+typing.v
+permission.v
+module_types.v
+semantics/Kernels.v
+semantics/Execution.v
+semantics/Denotations.v
+semantics/Locality.v
+semantics/Semantics.v
